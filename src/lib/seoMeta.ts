@@ -21,7 +21,7 @@ export const SEO_METADATA: Record<string, SeoRouteMeta> = {
   "/tarifs": {
     path: "tarifs",
     title: "Tarifs Bylz : Logiciel de Facturation pour Micro-Entrepreneurs",
-    description: "Tarifs transparents et sans engagement : Starter gratuit, Solo 50 €/an (ou 8,90 €/mois) et Pro 80 €/an (ou 12,90 €/mois) avec 14 jours d'essai offerts.",
+    description: "Tarifs transparents et sans engagement : Starter gratuit, Solo 50 €/an (ou 8,90 €/mois) et Pro 80 €/an (ou 12,90 €/mois) avec 14 jours d'essai offerts pour un premier abonnement.",
     canonical: "/tarifs",
     ogType: "website"
   },

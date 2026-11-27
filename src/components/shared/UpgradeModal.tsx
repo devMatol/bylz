@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Sparkles, Check, Loader2, ShieldCheck, X } from "lucide-react";
 import { Modal } from "../ui/Modal";
 import { Button } from "../ui/Button";
+import { useAuth } from "../../contexts/AuthContext";
 import {
   STRIPE_PRICE_SOLO_ANNUAL,
   STRIPE_PRICE_SOLO_MONTHLY,
@@ -136,6 +137,8 @@ export function UpgradeModal({
   const [billingCycle, setBillingCycle] = useState<BillingCycle>("annual");
   const [selectedPlanOverride, setSelectedPlanOverride] = useState<"solo" | "pro" | null>(null);
   const { toast } = useToast();
+  const { profile } = useAuth();
+  const isTrialEligible = !profile?.trial_used && !profile?.stripe_subscription_id;
 
   const config = FEATURE_CONFIG[feature] || FEATURE_CONFIG.invoices;
   const targetPlan = selectedPlanOverride || customTargetPlan || config.targetPlan;
@@ -272,7 +275,11 @@ export function UpgradeModal({
         {/* Trial Guarantee Note */}
         <div className="flex items-center gap-2 p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-xs font-semibold justify-center text-center">
           <ShieldCheck className="w-4 h-4 flex-shrink-0" />
-          <span>Essai gratuit de 14 jours (0 € prélevé aujourd'hui) • Résiliable à tout moment depuis vos paramètres</span>
+          <span>
+            {isTrialEligible
+              ? "14 jours d'essai gratuit (0 € prélevé aujourd'hui) • Sans engagement • Résiliable à tout moment depuis vos paramètres"
+              : "Paiement immédiat via Stripe, résiliable à tout moment depuis vos paramètres"}
+          </span>
         </div>
 
         {/* Action Buttons */}
@@ -295,8 +302,10 @@ export function UpgradeModal({
                 <Loader2 className="w-4 h-4 mr-2 animate-spin" />
                 Redirection vers Stripe...
               </>
+            ) : isTrialEligible ? (
+              "Commencer les 14 jours gratuits"
             ) : (
-              `Commencer les 14 jours gratuits`
+              `Passer au plan ${targetPlan === "pro" ? "Pro" : "Solo"}`
             )}
           </Button>
         </div>
