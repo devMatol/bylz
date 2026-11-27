@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import {
   FileText,
   Bell,
@@ -54,6 +54,7 @@ import { PaTimeline } from "../components/documents/PaTimeline";
 
 export function InvoiceDetailPage() {
   const { id } = useParams();
+  const [searchParams] = useSearchParams();
   const { company, profile, user } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -340,6 +341,15 @@ export function InvoiceDetailPage() {
       title={`Facture ${invoice.number.startsWith("DRAFT-") ? "Brouillon" : invoice.number}`}
       subtitle={client?.name || ""}
     >
+      {searchParams.get("notice") === "client_check" && (
+        <div
+          role="status"
+          className="mb-6 p-4 rounded-xl border border-amber-500/30 bg-amber-500/10 text-amber-900 dark:text-amber-200 flex items-center gap-3 text-sm font-medium w-full"
+        >
+          <AlertTriangle className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0" />
+          <span>Choisissez ou complétez le client avant d'émettre</span>
+        </div>
+      )}
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_300px] gap-6 items-start">
         {/* Document */}
         <div className="mx-auto w-full" style={{ maxWidth: "640px" }}>

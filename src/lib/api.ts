@@ -1722,82 +1722,67 @@ export async function downloadPdf(
   return data.url;
 }
 
+import { planDraftMigration, LOCAL_STORAGE_KEY } from "./guestDraft";
+
 export async function migrateGuestDraft(companyId: string): Promise<string | null> {
-  const LOCAL_STORAGE_KEY = "bylz-guest-draft";
   const stored = localStorage.getItem(LOCAL_STORAGE_KEY);
   if (!stored) return null;
 
   try {
     const draft = JSON.parse(stored);
-    if (!draft || (!draft.clientName && (!draft.lines || draft.lines.length === 0))) return null;
+    const plan = planDraftMigration(draft);
+    if (!plan) return null;
 
-    const clientName = draft.clientName?.trim() || "Acme Studio SARL";
-    const clientType = draft.clientType === "b2c" ? "b2c" : "b2b";
+    if (plan.shouldCreateClient && plan.clientName && plan.clientType) {
+      // 1. Visiteur avec SIREN valide (Luhn) ou client B2C : création du client et de la facture en base
+      const { data: client, error: clientErr } = await supabase
+        .from("clients")
+        .insert({
+          company_id: companyId,
+          name: plan.clientName,
+          type: plan.clientType,
+          email: plan.clientEmail || null,
+          siren: plan.clientSiren || null,
+        })
+        .select("*")
+        .single();
 
-    // Contrainte PostgreSQL : b2b_requires_siren check (type = 'b2c' or siren is not null)
-    let siren: string | null = null;
-    if (clientType === "b2b") {
-      const rawSiren = draft.clientSiren ? String(draft.clientSiren).replace(/\s/g, "") : "";
-      if (rawSiren && rawSiren.length === 9) {
-        siren = rawSiren;
-      } else if (clientName.toLowerCase().includes("acme")) {
-        siren = "803245912";
-      } else {
-        siren = "000000000";
-      }
+      if (clientErr) throw clientErr;
+
+      const today = new Date().toISOString().slice(0, 10);
+      const savedInvoice = await saveInvoice(companyId, {
+        client_id: client.id,
+        issue_date: draft.issueDate || today,
+        due_date: draft.dueDate || today,
+        payment_terms: draft.paymentTerms || "30d",
+        note: plan.note || null,
+        lines: plan.lines.map((l, idx) => ({
+          description: l.description,
+          quantity: Number(l.quantity),
+          unit_price: Number(l.unitPrice),
+          nature: l.nature === "goods" ? ("goods" as const) : ("service" as const),
+          position: idx,
+        })),
+      });
+
+      localStorage.removeItem(LOCAL_STORAGE_KEY);
+      return savedInvoice.id;
+    } else {
+      // 2. Client de démo Acme non modifié OU client B2B sans SIREN valide :
+      // On NE crée PAS de client en base et on n'invente aucun faux SIREN.
+      // On conserve les lignes et la note dans le localStorage pour l'éditeur de facture.
+      const preserved = {
+        ...draft,
+        clientName: "",
+        clientSiren: "",
+        clientEmail: "",
+        note: plan.note,
+        lines: plan.lines,
+        fromGuestTransfer: true,
+      };
+      localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(preserved));
+      return "new";
     }
-
-    // Create client
-    const { data: client, error: clientErr } = await supabase
-      .from("clients")
-      .insert({
-        company_id: companyId,
-        name: clientName,
-        type: clientType,
-        email: draft.clientEmail || null,
-        siren: siren,
-      })
-      .select("*")
-      .single();
-
-    if (clientErr) throw clientErr;
-
-    // Filter valid lines (invoice_lines requires quantity > 0 and description text not null)
-    const rawLines = Array.isArray(draft.lines) ? draft.lines : [];
-    const validLines = rawLines
-      .filter((l: any) => l && typeof l.description === "string" && l.description.trim() !== "" && Number(l.quantity) > 0 && Number(l.unitPrice) >= 0)
-      .map((l: any, idx: number) => ({
-        description: l.description.trim(),
-        quantity: Number(l.quantity),
-        unit_price: Number(l.unitPrice),
-        nature: l.nature === "goods" ? ("goods" as const) : ("service" as const),
-        position: idx,
-      }));
-
-    const finalLines = validLines.length > 0 ? validLines : [
-      {
-        description: "Création de site vitrine responsive",
-        quantity: 1,
-        unit_price: 1200,
-        nature: "service" as const,
-        position: 0,
-      }
-    ];
-
-    const today = new Date().toISOString().slice(0, 10);
-
-    // Save invoice draft
-    const savedInvoice = await saveInvoice(companyId, {
-      client_id: client.id,
-      issue_date: draft.issueDate || today,
-      due_date: draft.dueDate || today,
-      payment_terms: draft.paymentTerms || "30d",
-      note: draft.note || null,
-      lines: finalLines,
-    });
-
-    localStorage.removeItem(LOCAL_STORAGE_KEY);
-    return savedInvoice.id;
   } catch (err) {
     console.error("Failed to migrate guest draft:", err);
     return null;
