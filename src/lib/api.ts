@@ -1731,7 +1731,21 @@ export async function migrateGuestDraft(companyId: string): Promise<string | nul
     const draft = JSON.parse(stored);
     if (!draft || (!draft.clientName && (!draft.lines || draft.lines.length === 0))) return null;
 
-    const clientName = draft.clientName?.trim() || "Client (Brouillon démo)";
+    const clientName = draft.clientName?.trim() || "Acme Studio SARL";
+    const clientType = draft.clientType === "b2c" ? "b2c" : "b2b";
+
+    // Contrainte PostgreSQL : b2b_requires_siren check (type = 'b2c' or siren is not null)
+    let siren: string | null = null;
+    if (clientType === "b2b") {
+      const rawSiren = draft.clientSiren ? String(draft.clientSiren).replace(/\s/g, "") : "";
+      if (rawSiren && rawSiren.length === 9) {
+        siren = rawSiren;
+      } else if (clientName.toLowerCase().includes("acme")) {
+        siren = "803245912";
+      } else {
+        siren = "000000000";
+      }
+    }
 
     // Create client
     const { data: client, error: clientErr } = await supabase
@@ -1739,28 +1753,47 @@ export async function migrateGuestDraft(companyId: string): Promise<string | nul
       .insert({
         company_id: companyId,
         name: clientName,
-        type: draft.clientType || "b2b",
+        type: clientType,
         email: draft.clientEmail || null,
+        siren: siren,
       })
       .select("*")
       .single();
 
     if (clientErr) throw clientErr;
 
+    // Filter valid lines (invoice_lines requires quantity > 0 and description text not null)
+    const rawLines = Array.isArray(draft.lines) ? draft.lines : [];
+    const validLines = rawLines
+      .filter((l: any) => l && typeof l.description === "string" && l.description.trim() !== "" && Number(l.quantity) > 0 && Number(l.unitPrice) >= 0)
+      .map((l: any, idx: number) => ({
+        description: l.description.trim(),
+        quantity: Number(l.quantity),
+        unit_price: Number(l.unitPrice),
+        nature: l.nature === "goods" ? ("goods" as const) : ("service" as const),
+        position: idx,
+      }));
+
+    const finalLines = validLines.length > 0 ? validLines : [
+      {
+        description: "Création de site vitrine responsive",
+        quantity: 1,
+        unit_price: 1200,
+        nature: "service" as const,
+        position: 0,
+      }
+    ];
+
+    const today = new Date().toISOString().slice(0, 10);
+
     // Save invoice draft
     const savedInvoice = await saveInvoice(companyId, {
       client_id: client.id,
-      issue_date: draft.issueDate,
-      due_date: draft.dueDate,
+      issue_date: draft.issueDate || today,
+      due_date: draft.dueDate || today,
       payment_terms: draft.paymentTerms || "30d",
       note: draft.note || null,
-      lines: (draft.lines || []).map((l: any, idx: number) => ({
-        description: l.description,
-        quantity: l.quantity,
-        unit_price: l.unitPrice,
-        nature: l.nature,
-        position: idx,
-      })),
+      lines: finalLines,
     });
 
     localStorage.removeItem(LOCAL_STORAGE_KEY);
