@@ -57,7 +57,7 @@ export function LockedFeatureOverlay({
           <span>{buttonText}</span>
         </button>
         <p className="text-xs text-muted font-medium">
-          14 jours d'essai gratuit • Sans engagement • Résiliable en 1 clic
+          14 jours d'essai gratuit (0 € prélevé aujourd'hui) • Sans engagement • Résiliable à tout moment depuis vos paramètres
         </p>
       </div>
     </div>

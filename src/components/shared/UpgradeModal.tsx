@@ -272,7 +272,7 @@ export function UpgradeModal({
         {/* Trial Guarantee Note */}
         <div className="flex items-center gap-2 p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-xs font-semibold justify-center text-center">
           <ShieldCheck className="w-4 h-4 flex-shrink-0" />
-          <span>Essai gratuit de 14 jours • Résiliable en 1 clic à tout moment</span>
+          <span>Essai gratuit de 14 jours (0 € prélevé aujourd'hui) • Résiliable à tout moment depuis vos paramètres</span>
         </div>
 
         {/* Action Buttons */}
