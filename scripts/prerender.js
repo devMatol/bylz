@@ -284,6 +284,10 @@ const staticPages = [
     ...getSeo("essai"),
   },
   {
+    path: "signup",
+    ...getSeo("signup"),
+  },
+  {
     path: "confidentialite",
     ...getSeo("confidentialite"),
   }
@@ -306,7 +310,7 @@ function renderNavbar() {
         </nav>
         <div class="flex items-center space-x-3">
           <a href="/login" class="text-sm font-semibold text-slate-700 hover:text-slate-950 px-3 py-2 transition-colors">Se connecter</a>
-          <a href="/essai" class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold px-4 py-2 rounded-full shadow-md transition-all">Essayer gratuitement</a>
+          <a href="/signup" class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold px-4 py-2 rounded-full shadow-md transition-all">Créer mon compte gratuit</a>
         </div>
       </div>
     </header>
@@ -366,33 +370,65 @@ function renderFooter() {
 }
 
 function renderPageBody(routePath, meta, articles) {
-  if (routePath === "essai") {
-    return "";
-  }
   const navbar = renderNavbar();
   const footer = renderFooter();
 
   let mainContent = "";
 
-  if (routePath === "") {
+  if (routePath === "essai") {
+    mainContent = `
+      <section class="text-center max-w-3xl mx-auto space-y-4 pt-8 pb-12">
+        <div class="inline-flex items-center space-x-2 px-3.5 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-bold border border-blue-200">
+          <span>Démo Interactive Sans Inscription</span>
+        </div>
+        <h1 class="text-3xl sm:text-5xl font-black tracking-tight text-slate-900">
+          Démo interactive Bylz : testez en direct
+        </h1>
+        <p class="text-base sm:text-lg text-slate-700">
+          Testez l'éditeur de factures en direct : choisissez un client, ajoutez une prestation et visualisez l'aperçu PDF immédiatement.
+        </p>
+        <div class="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4">
+          <a href="/signup" class="w-full sm:w-auto px-8 py-3.5 rounded-full bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-lg transition-all text-center">
+            Créer mon compte gratuit
+          </a>
+        </div>
+      </section>
+    `;
+  } else if (routePath === "signup") {
+    mainContent = `
+      <section class="text-center max-w-xl mx-auto space-y-6 pt-12 pb-16">
+        <h1 class="text-3xl sm:text-4xl font-black tracking-tight text-slate-900">
+          Créez votre espace Bylz
+        </h1>
+        <p class="text-base text-slate-700">
+          Gratuit pour toujours jusqu'à 3 factures par mois, sans carte bancaire requise.
+        </p>
+        <div class="pt-4 flex flex-col items-center gap-4">
+          <a href="/signup" class="w-full sm:w-auto px-8 py-3.5 rounded-full bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-lg transition-all text-center">
+            Créer mon compte gratuit
+          </a>
+          <a href="/login" class="text-sm font-semibold text-blue-700 hover:underline">
+            Déjà un compte ? Se connecter
+          </a>
+        </div>
+      </section>
+    `;
+  } else if (routePath === "") {
     // 1. Home Page
     mainContent = `
       <section class="text-center max-w-4xl mx-auto space-y-6 pt-8 pb-16">
-        <div class="inline-flex items-center space-x-2 px-4 py-1.5 rounded-full bg-blue-50 text-blue-700 text-xs font-bold border border-blue-200">
-          <span>Prêt pour la Réforme Facturation Électronique 2026</span>
-        </div>
         <h1 class="text-4xl sm:text-6xl font-black tracking-tight text-slate-900 leading-tight">
-          Vos factures. Votre fiscalité. <span class="text-blue-700">Tout en un.</span>
+          Vos factures en 3 clics, même si vous venez de vous lancer
         </h1>
         <p class="text-lg sm:text-xl text-slate-700 max-w-2xl mx-auto leading-relaxed">
-          Créez vos factures PDF avec les mentions légales essentielles, suivez votre CA en temps réel et anticipez vos cotisations URSSAF & impôts en 2 minutes par jour.
+          Créez vos devis et factures conformes, suivez votre chiffre d'affaires et estimez vos cotisations sans jargon.
         </p>
         <div class="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4">
-          <a href="/essai" class="w-full sm:w-auto px-8 py-4 rounded-full bg-blue-600 hover:bg-blue-700 text-white font-bold text-base shadow-xl shadow-[#6e7cf0]/25 transition-all text-center">
-            Tester gratuitement sans carte bancaire
+          <a href="/signup" class="w-full sm:w-auto px-8 py-4 rounded-full bg-blue-600 hover:bg-blue-700 text-white font-bold text-base shadow-xl shadow-[#6e7cf0]/25 transition-all text-center">
+            Créer mon compte gratuit
           </a>
-          <a href="/tarifs" class="w-full sm:w-auto px-8 py-4 rounded-full border border-slate-200 hover:bg-slate-100 text-slate-900 font-bold text-base transition-all text-center">
-            Voir les tarifs (dès 0 €)
+          <a href="/essai" class="w-full sm:w-auto px-8 py-4 rounded-full border border-slate-200 hover:bg-slate-100 text-slate-900 font-bold text-base transition-all text-center">
+            Voir Bylz en 30 secondes
           </a>
         </div>
       </section>
@@ -400,18 +436,18 @@ function renderPageBody(routePath, meta, articles) {
       <section class="grid grid-cols-1 md:grid-cols-3 gap-8 pb-20">
         <div class="bg-white border border-slate-200 rounded-2xl p-8 space-y-4">
           <div class="w-12 h-12 rounded-xl bg-blue-50 flex items-center justify-center text-blue-700 text-2xl font-bold">⚡</div>
-          <h2 class="text-xl font-bold text-slate-900">Facturation PDF</h2>
-          <p class="text-sm text-slate-700 leading-relaxed">Générez vos factures PDF avec les mentions légales essentielles et préparez la facturation électronique.</p>
+          <h2 class="text-xl font-bold text-slate-900">Factures en 3 clics</h2>
+          <p class="text-sm text-slate-700 leading-relaxed">Sélectionnez un client, ajoutez une prestation et téléchargez votre facture PDF conforme.</p>
         </div>
         <div class="bg-white border border-slate-200 rounded-2xl p-8 space-y-4">
           <div class="w-12 h-12 rounded-xl bg-blue-50 flex items-center justify-center text-blue-700 text-2xl font-bold">📊</div>
-          <h2 class="text-xl font-bold text-slate-900">Pilotage URSSAF & TVA en direct</h2>
-          <p class="text-sm text-slate-700 leading-relaxed">Calcul au centime près de vos cotisations sociales (BNC, BIC) et alertes en direct à l'approche du seuil de TVA de 37 500 € (ou 85 000 € en vente).</p>
+          <h2 class="text-xl font-bold text-slate-900">Cotisations calculées automatiquement</h2>
+          <p class="text-sm text-slate-700 leading-relaxed">Estimation en direct de vos cotisations URSSAF selon votre activité, sans calcul manuel.</p>
         </div>
         <div class="bg-white border border-slate-200 rounded-2xl p-8 space-y-4">
           <div class="w-12 h-12 rounded-xl bg-blue-50 flex items-center justify-center text-blue-700 text-2xl font-bold">🤖</div>
-          <h2 class="text-xl font-bold text-slate-900">Pilote IA & Encaissement en ligne</h2>
-          <p class="text-sm text-slate-700 leading-relaxed">Commandez vos factures par message WhatsApp et encaissez par carte bancaire avec Stripe Connect.</p>
+          <h2 class="text-xl font-bold text-slate-900">Assistant WhatsApp</h2>
+          <p class="text-sm text-slate-700 leading-relaxed">Créez vos factures et devis directement par message texte ou vocal depuis votre téléphone.</p>
         </div>
       </section>
     `;
@@ -423,10 +459,10 @@ function renderPageBody(routePath, meta, articles) {
           <span>Tarifs Simples & Sans Engagement</span>
         </div>
         <h1 class="text-3xl sm:text-5xl font-black tracking-tight text-slate-900">
-          Un tarif transparent pour piloter votre activité en toute conformité
+          Des tarifs simples, sans engagement
         </h1>
         <p class="text-base sm:text-lg text-slate-700">
-          Tout ce dont votre micro-entreprise a besoin pour être conforme 2026, sans frais cachés ni engagement.
+          Démarrez gratuitement avec le plan Starter ou libérez tout le potentiel de votre entreprise avec 14 jours d'essai offerts.
         </p>
       </section>
 
@@ -443,7 +479,7 @@ function renderPageBody(routePath, meta, articles) {
               <li>✓ Sans carte bancaire requise</li>
             </ul>
           </div>
-          <a href="/essai" class="w-full py-3 rounded-full border border-slate-200 hover:bg-slate-100 text-slate-900 font-bold text-sm text-center transition-all">
+          <a href="/signup" class="w-full py-3 rounded-full border border-slate-200 hover:bg-slate-100 text-slate-900 font-bold text-sm text-center transition-all">
             Commencer gratuitement
           </a>
         </div>
@@ -462,7 +498,7 @@ function renderPageBody(routePath, meta, articles) {
               <li>✓ Importation de factures PDF historiques</li>
             </ul>
           </div>
-          <a href="/essai" class="w-full py-3 rounded-full bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm text-center shadow-lg transition-all">
+          <a href="/signup?plan=solo&billing=annual" class="w-full py-3 rounded-full bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm text-center shadow-lg transition-all">
             Essai 14 jours offerts
           </a>
         </div>
@@ -480,7 +516,7 @@ function renderPageBody(routePath, meta, articles) {
               <li>✓ Factures PDF avec mentions légales</li>
             </ul>
           </div>
-          <a href="/essai" class="w-full py-3 rounded-full border border-slate-200 hover:bg-slate-100 text-slate-900 font-bold text-sm text-center transition-all">
+          <a href="/signup?plan=pro&billing=annual" class="w-full py-3 rounded-full border border-slate-200 hover:bg-slate-100 text-slate-900 font-bold text-sm text-center transition-all">
             Essai 14 jours offerts
           </a>
         </div>
@@ -491,10 +527,10 @@ function renderPageBody(routePath, meta, articles) {
     mainContent = `
       <section class="text-center max-w-3xl mx-auto space-y-4 pt-8 pb-12">
         <h1 class="text-3xl sm:text-5xl font-black tracking-tight text-slate-900">
-          Toutes les Fonctionnalités pour Piloter votre Micro-Entreprise
+          Toutes les fonctionnalités dont votre micro-entreprise a besoin
         </h1>
         <p class="text-base sm:text-lg text-slate-700">
-          De l'édition de factures PDF avec mentions légales obligatoires au calcul au centime près de vos cotisations URSSAF.
+          Bylz combine un outil de facturation légal ultra-rapide et un véritable copilote fiscal automatisé.
         </p>
       </section>
 
