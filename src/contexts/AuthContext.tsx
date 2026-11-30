@@ -117,10 +117,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const refreshProfile = useCallback(async () => {
-    if (user) {
+    if (session?.access_token && user) {
       await Promise.all([fetchProfile(user.id), fetchCompany(user.id)]);
     }
-  }, [user, fetchProfile, fetchCompany]);
+  }, [session, user, fetchProfile, fetchCompany]);
 
   useEffect(() => {
     let mounted = true;
@@ -130,7 +130,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!mounted) return;
       setSession(currentSession);
       setUser(currentUser);
-      if (currentUser) {
+      if (currentSession?.access_token && currentUser) {
         await Promise.all([fetchProfile(currentUser.id), fetchCompany(currentUser.id)]);
       }
       setLoading(false);
@@ -141,7 +141,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const newUser = newSession?.user ?? null;
         setSession(newSession);
         setUser(newUser);
-        if (newUser) {
+        if (newSession?.access_token && newUser) {
           await Promise.all([fetchProfile(newUser.id), fetchCompany(newUser.id)]);
         } else {
           setProfile(null);

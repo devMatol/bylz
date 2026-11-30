@@ -108,17 +108,20 @@ export function ImpersonationProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const raw = sessionStorage.getItem(SESSION_STORAGE_KEY);
     if (raw) {
-      try {
-        const parsed = JSON.parse(raw);
-        const expTime = new Date(parsed.expiresAt).getTime();
-        if (expTime > Date.now()) {
-          void loadSessionDetails(parsed.sessionId, parsed.expiresAt, parsed.targetUserId);
-        } else {
+      void supabase.auth.getSession().then(({ data }) => {
+        if (!data.session) return;
+        try {
+          const parsed = JSON.parse(raw);
+          const expTime = new Date(parsed.expiresAt).getTime();
+          if (expTime > Date.now()) {
+            void loadSessionDetails(parsed.sessionId, parsed.expiresAt, parsed.targetUserId);
+          } else {
+            sessionStorage.removeItem(SESSION_STORAGE_KEY);
+          }
+        } catch {
           sessionStorage.removeItem(SESSION_STORAGE_KEY);
         }
-      } catch {
-        sessionStorage.removeItem(SESSION_STORAGE_KEY);
-      }
+      });
     }
   }, [loadSessionDetails]);
 

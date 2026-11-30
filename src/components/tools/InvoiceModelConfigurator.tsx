@@ -122,6 +122,15 @@ interface InvoiceModelConfiguratorProps {
   sourcePage?: string;
 }
 
+function formatPriceFr(val: number): string {
+  return (
+    Number(val || 0).toLocaleString("fr-FR", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }) + " €"
+  );
+}
+
 export function InvoiceModelConfigurator({
   initialPreset = "auto_entrepreneur",
   sourcePage = "/outils/modele-facture-gratuit"
@@ -586,9 +595,9 @@ export function InvoiceModelConfigurator({
                     <div key={l.id} className="flex justify-between py-2 text-slate-800">
                       <span className="flex-1 font-medium pr-2 truncate">{l.description}</span>
                       <span className="w-12 text-center text-slate-500 font-mono">{l.quantity}</span>
-                      <span className="w-20 text-right text-slate-500 font-mono">{Number(l.unitPrice).toFixed(2)} €</span>
+                      <span className="w-20 text-right text-slate-500 font-mono">{formatPriceFr(Number(l.unitPrice))}</span>
                       <span className="w-24 text-right font-bold text-slate-900 font-mono">
-                        {(Number(l.quantity) * Number(l.unitPrice)).toFixed(2)} €
+                        {formatPriceFr(Number(l.quantity) * Number(l.unitPrice))}
                       </span>
                     </div>
                   ))}
@@ -599,20 +608,23 @@ export function InvoiceModelConfigurator({
               <div className="border-t border-slate-200 pt-3 space-y-1.5 max-w-xs ml-auto">
                 <div className="flex justify-between text-slate-600">
                   <span>Total HT</span>
-                  <span className="font-mono font-semibold">{totalHt.toFixed(2)} €</span>
+                  <span className="font-mono font-semibold">{formatPriceFr(totalHt)}</span>
                 </div>
                 {vatRegime === "franchise" ? (
-                  <p className="text-[10px] text-slate-600 italic text-right">TVA non applicable, art. 293 B du CGI</p>
+                  <div className="flex justify-between text-slate-600">
+                    <span>TVA (0 %)</span>
+                    <span className="font-mono">{formatPriceFr(0)}</span>
+                  </div>
                 ) : (
                   <div className="flex justify-between text-slate-600">
-                    <span>TVA ({(vatRate * 100).toFixed(0)}%)</span>
-                    <span className="font-mono">{totalVat.toFixed(2)} €</span>
+                    <span>TVA ({(vatRate * 100).toFixed(0)} %)</span>
+                    <span className="font-mono">{formatPriceFr(totalVat)}</span>
                   </div>
                 )}
                 <div className="flex justify-between items-center pt-2 border-t border-slate-200 text-sm font-black">
                   <span className="text-slate-900">Net à payer (TTC)</span>
                   <span className="font-mono text-base" style={{ color: accentColor }}>
-                    {totalTtc.toFixed(2)} €
+                    {formatPriceFr(totalTtc)}
                   </span>
                 </div>
               </div>

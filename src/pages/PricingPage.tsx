@@ -276,21 +276,51 @@ export function PricingPage() {
                             <td className="p-4 font-medium text-slate-900">{feat.name}</td>
                             <td className="p-4 text-center">
                               {typeof feat.starter === "boolean" ? (
-                                feat.starter ? <Check className="w-4 h-4 text-emerald-700 mx-auto" /> : <X className="w-4 h-4 text-slate-300 mx-auto" />
+                                feat.starter ? (
+                                  <>
+                                    <Check className="w-4 h-4 text-emerald-700 mx-auto" aria-hidden="true" />
+                                    <span className="sr-only">Inclus</span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <X className="w-4 h-4 text-slate-300 mx-auto" aria-hidden="true" />
+                                    <span className="sr-only">Non inclus</span>
+                                  </>
+                                )
                               ) : (
                                 <span className="font-bold text-slate-900">{feat.starter}</span>
                               )}
                             </td>
                             <td className="p-4 text-center">
                               {typeof feat.solo === "boolean" ? (
-                                feat.solo ? <Check className="w-4 h-4 text-blue-700 mx-auto" /> : <X className="w-4 h-4 text-slate-300 mx-auto" />
+                                feat.solo ? (
+                                  <>
+                                    <Check className="w-4 h-4 text-blue-700 mx-auto" aria-hidden="true" />
+                                    <span className="sr-only">Inclus</span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <X className="w-4 h-4 text-slate-300 mx-auto" aria-hidden="true" />
+                                    <span className="sr-only">Non inclus</span>
+                                  </>
+                                )
                               ) : (
                                 <span className="font-bold text-blue-700">{feat.solo}</span>
                               )}
                             </td>
                             <td className="p-4 text-center">
                               {typeof feat.pro === "boolean" ? (
-                                feat.pro ? <Check className="w-4 h-4 text-blue-700 mx-auto" /> : <X className="w-4 h-4 text-slate-300 mx-auto" />
+                                feat.pro ? (
+                                  <>
+                                    <Check className="w-4 h-4 text-blue-700 mx-auto" aria-hidden="true" />
+                                    <span className="sr-only">Inclus</span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <X className="w-4 h-4 text-slate-300 mx-auto" aria-hidden="true" />
+                                    <span className="sr-only">Non inclus</span>
+                                  </>
+                                )
                               ) : (
                                 <span className="font-bold text-blue-800">{feat.pro}</span>
                               )}

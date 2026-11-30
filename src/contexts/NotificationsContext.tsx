@@ -20,13 +20,13 @@ interface NotificationsContextValue {
 const NotificationsContext = createContext<NotificationsContextValue | null>(null);
 
 export function NotificationsProvider({ children }: { children: ReactNode }) {
-  const { company } = useAuth();
+  const { session, company } = useAuth();
   const [lateInvoicesCount, setLateInvoicesCount] = useState(0);
   const [urssafDueSoon, setUrssafDueSoon] = useState(false);
   const [loading, setLoading] = useState(true);
 
   const poll = useCallback(async () => {
-    if (!company) {
+    if (!session || !company) {
       setLateInvoicesCount(0);
       setUrssafDueSoon(false);
       setLoading(false);

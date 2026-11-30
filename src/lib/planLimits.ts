@@ -67,6 +67,10 @@ let rawPlansCache: Plan[] | null = null;
 
 export async function loadPlansFromDB(): Promise<Plan[]> {
   try {
+    const { data: sessData } = await supabase.auth.getSession();
+    if (!sessData?.session) {
+      return [];
+    }
     const { data, error } = await supabase.from("plans").select("*").eq("is_active", true);
     if (error || !data || data.length === 0) {
       return [];

@@ -332,10 +332,10 @@ export function SignupPage() {
           <div className="space-y-1">
             <div className="flex items-center gap-1.5 font-black text-sm text-slate-900">
               <CheckCircle2 className="w-4 h-4 text-blue-600 shrink-0" />
-              <span>{planName} — {planPrice}</span>
+              <span>{planPrice}</span>
             </div>
             <p className="text-xs font-semibold text-slate-700">
-              14 jours d'essai offerts pour un premier abonnement (0 € prélevé aujourd'hui), résiliable à tout moment depuis vos paramètres.
+              Résiliable à tout moment depuis vos paramètres.
             </p>
           </div>
           <Link

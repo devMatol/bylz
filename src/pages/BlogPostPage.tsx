@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useParams, Link, Navigate } from "react-router-dom";
-import { ArrowLeft, Calendar, Clock, User, Sparkles, ArrowRight, Eye } from "lucide-react";
+import { ArrowLeft, Calendar, Clock, User, Sparkles, ArrowRight } from "lucide-react";
 import { SEO } from "../components/seo/SEO";
 import { MarketingNavbar } from "../components/marketing/MarketingNavbar";
 import { MarketingFooter } from "../components/marketing/MarketingFooter";
@@ -226,11 +226,6 @@ export function BlogPostPage() {
               <span className="flex items-center">
                 <Clock className="w-3.5 h-3.5 mr-1" /> {article.readTime}
               </span>
-              {article.views != null && (
-                <span className="flex items-center">
-                  <Eye className="w-3.5 h-3.5 mr-1 text-emerald-700" /> {article.views} lectures
-                </span>
-              )}
             </div>
           </div>
 
