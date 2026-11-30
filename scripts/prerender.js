@@ -41,7 +41,7 @@ const STATIC_BLOG_ARTICLES = BLOG_ARTICLES.map(art => ({
 function getSeo(p) {
   const key = p === "" ? "/" : (p.startsWith("/") ? p : `/${p}`);
   const m = SEO_METADATA[key] || {};
-  return { title: m.title, description: m.description, ogType: m.ogType || "website" };
+  return { title: m.title, description: m.description, ogType: m.ogType || "website", noindex: m.noindex };
 }
 
 // Static pages metadata and JSON-LD schemas with exact matching prices
@@ -881,6 +881,7 @@ async function prerender() {
   let appHtml = templateHtml;
   appHtml = appHtml.replace('style="background-color: #ffffff; color: #0f172a;"', 'style="background-color: #0a0e1a; color: #ffffff;"');
   appHtml = appHtml.replace('<meta name="theme-color" content="#ffffff" />', '<meta name="theme-color" content="#0a0e1a" />');
+  appHtml = appHtml.replace(/<meta\s+name="robots"\s+content=".*?"\s*\/?>/gi, '<meta name="robots" content="noindex, follow" />');
   fs.writeFileSync(appShellPath, appHtml, "utf8");
   console.log("Created pristine SPA app shell: dist/app.html");
 
@@ -952,6 +953,7 @@ async function prerender() {
     html = html.replace(/<link\s+rel="canonical"\s+href=".*?"\s*\/?>/gi, "");
     html = html.replace(/<meta\s+property="og:.*?"\s+content=".*?"\s*\/?>/gi, "");
     html = html.replace(/<meta\s+name="twitter:.*?"\s+content=".*?"\s*\/?>/gi, "");
+    html = html.replace(/<meta\s+name="robots"\s+content=".*?"\s*\/?>/gi, "");
     html = html.replace(/<script\s+type="application\/ld\+json">.*?<\/script>/gis, "");
 
     const url = routePath === "" ? `${SITE_URL}/` : `${SITE_URL}/${routePath}`;
@@ -959,13 +961,14 @@ async function prerender() {
     const description = meta.description;
     const ogImage = meta.ogImage || DEFAULT_OG_IMAGE;
     const ogType = meta.ogType || "website";
+    const robotsDirective = meta.noindex ? "noindex, follow" : "index, follow, max-image-preview:large";
 
     // Build the SEO tags
     let seoTags = `
     <title>${title}</title>
     <meta name="description" content="${description}" />
     <link rel="canonical" href="${url}" />
-    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <meta name="robots" content="${robotsDirective}" />
     <meta property="og:type" content="${ogType}" />
     <meta property="og:title" content="${title}" />
     <meta property="og:description" content="${description}" />

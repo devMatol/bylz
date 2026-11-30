@@ -232,6 +232,12 @@ export function GuestEditorPageContent() {
 
   return (
     <div className="min-h-screen bg-bg flex flex-col md:flex-row text-text selection:bg-primary/20 selection:text-primary">
+      <SEO
+        title={SEO_METADATA["/essai"].title}
+        description={SEO_METADATA["/essai"].description}
+        canonical={SEO_METADATA["/essai"].canonical}
+        noindex={true}
+      />
       {/* ========================================================= */}
       {/* 1. SIDEBAR FOR DESKTOP (Fidèle à la vraie app)           */}
       {/* ========================================================= */}
