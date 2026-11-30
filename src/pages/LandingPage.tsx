@@ -133,7 +133,7 @@ export function LandingPage() {
   const faqs = [
     {
       q: "Comment Bylz prépare la facturation électronique ?",
-      a: "Factures Factur-X générées et validées, transmission via partenaire en cours d'activation.",
+      a: "Vos factures PDF intègrent dès aujourd'hui toutes les mentions légales obligatoires 2026, et l'intégration du standard Factur-X est en cours de finalisation.",
     },
     {
       q: "Puis-je utiliser Bylz gratuitement ?",
@@ -147,11 +147,11 @@ export function LandingPage() {
     },
     {
       q: "Comment fonctionne le calcul des cotisations URSSAF ?",
-      a: "Bylz applique les barèmes officiels 2026 selon la nature de votre activité (services BNC, prestations BIC ou vente) pour calculer votre charge sociale réelle au centime près.",
+      a: "Bylz applique les barèmes officiels 2026 selon la nature de votre activité (services BNC, prestations BIC ou vente) pour fournir une estimation indicative de vos cotisations sociales.",
     },
     {
       q: "Où sont hébergées mes données ?",
-      a: "Vos données et factures sont hébergées exclusivement au sein de l'Union Européenne (serveurs certifiés ISO 27001 et conformes RGPD). Vos documents sont sauvegardés quotidiennement.",
+      a: "Votre base de données et vos factures sont hébergées dans l'Union Européenne (datacenter Supabase / AWS certifié ISO 27001 et conforme RGPD). Les sous-traitants techniques (hébergement web, paiements Stripe, e-mails transactionnels) sont encadrés par des clauses contractuelles conformes au RGPD.",
     },
     {
       q: "Puis-je résilier mon abonnement à tout moment ?",
@@ -242,7 +242,7 @@ export function LandingPage() {
           <div className="max-w-5xl mx-auto space-y-6 md:space-y-8">
             <div className="text-center space-y-1.5 max-w-2xl mx-auto">
               <span className="inline-block px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-blue-100 text-blue-700">
-                Aperçu en direct
+                Exemple d'écran
               </span>
               <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
                 Une interface claire conçue pour aller vite
@@ -802,7 +802,7 @@ export function LandingPage() {
           <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-1.5 sm:space-y-2">
             <p className="text-xs sm:text-base font-bold text-white flex items-center justify-center gap-2">
               <ShieldCheck className="w-4 h-4 sm:w-5 sm:h-5 text-blue-300 flex-shrink-0" />
-              <span>Facturation électronique 2026 : vos factures Factur-X sont générées et validées selon les formats officiels.</span>
+              <span>Facturation 2026 : mentions légales obligatoires prêtes aujourd'hui, format Factur-X en préparation.</span>
             </p>
             <p className="text-[11px] sm:text-sm text-blue-200">
               La transmission via partenaire est en cours d'activation pour l'entrée en vigueur de la réforme. Bylz n'est pas une plateforme agréée.{" "}

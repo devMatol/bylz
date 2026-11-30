@@ -736,7 +736,7 @@ function renderPageBody(routePath, meta, articles) {
         <h2 class="text-xl sm:text-2xl font-bold text-slate-900">Où en est Bylz ?</h2>
         <div class="bg-white border border-slate-200 rounded-2xl p-8 space-y-4">
           <div class="p-4 rounded-xl bg-blue-50 border border-blue-300 space-y-3">
-            <p class="text-sm font-semibold text-white leading-relaxed">Bylz produit aujourd'hui des factures PDF avec les mentions légales essentielles. La génération du format Factur-X et le raccordement à une plateforme agréée sont en préparation.</p>
+            <p class="text-sm font-semibold text-slate-900 leading-relaxed">Bylz produit aujourd'hui des factures PDF avec les mentions légales obligatoires 2026. La génération du format Factur-X et le raccordement à une plateforme agréée sont en préparation.</p>
             <p class="text-xs text-slate-700 leading-relaxed pt-1 border-t border-slate-200">Bylz ne propose pas encore la réception de factures électroniques. Pour recevoir des factures dès le 1er septembre 2026, vous devez disposer d'une adresse de réception sur une plateforme agréée de votre choix.</p>
           </div>
           <p class="text-xs sm:text-sm text-slate-700 leading-relaxed">Bylz intègre dès aujourd'hui les mentions légales essentielles (taux de pénalités de retard, indemnité de 40 €, mention EI, date de vente ou de prestation), le livre chronologique des recettes avec export CSV, le calcul des cotisations URSSAF (plans Solo et Pro) et le suivi des seuils de TVA (plans Solo et Pro).</p>

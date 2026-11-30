@@ -221,7 +221,7 @@ export function PricingPage() {
                   )}
                 </div>
                 <p className="text-xs text-slate-600 leading-relaxed border-t border-slate-200 pt-4 font-normal">
-                  Pour les activités en forte croissance avec paiements en ligne et support VIP.
+                  Pour les activités en forte croissance avec paiements en ligne et support prioritaire par email.
                 </p>
                 <ul className="space-y-2.5 text-xs text-slate-700 font-medium pt-2">
                   {PLANS_DATA.pro.features.map((feat, i) => (

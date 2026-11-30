@@ -38,7 +38,7 @@ export function FeaturesPage() {
       bgColor: "bg-blue-50 border border-blue-200",
       title: "Pilotage fiscal & Santé financière",
       description:
-        "Consultez à tout moment votre chiffre d'affaires cumulé, votre bénéfice net estimé et le montant exact de vos cotisations sociales.",
+        "Consultez à tout moment votre chiffre d'affaires cumulé, votre bénéfice net estimé et l'estimation de vos cotisations sociales.",
       bullets: [
         "Jauge visuelle d'approche du seuil de TVA 2026 (37 500 € en services, 85 000 € en vente)",
         "Calcul des cotisations URSSAF (mensuel ou trimestriel)",
@@ -90,7 +90,7 @@ export function FeaturesPage() {
       bgColor: "bg-blue-50 border border-blue-200",
       title: "Support Multi-activités (BNC / BIC)",
       description:
-        "Que vous soyez développeur freelance, consultant (BNC), artisan ou commerçant (BIC), Bylz applique les taux d'abattement et de cotisations exacts pour votre catégorie.",
+        "Que vous soyez développeur freelance, consultant (BNC), artisan ou commerçant (BIC), Bylz applique les taux légaux d'abattement et de cotisations pour votre catégorie.",
       bullets: [
         "Ventilation automatique des lignes d'articles par nature",
         "Calcul combiné pour activités mixtes (Vente + Prestation)",

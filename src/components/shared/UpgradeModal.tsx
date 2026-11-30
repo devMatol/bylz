@@ -60,7 +60,7 @@ const FEATURE_CONFIG: Record<
   fiscalDashboard: {
     badge: "Plan Solo ⚡",
     title: "Pilotage fiscal & URSSAF en temps réel",
-    description: "Suivez votre Chiffre d'Affaires, vos seuils de TVA et anticipez exactement vos cotisations URSSAF au centime près.",
+    description: "Suivez votre Chiffre d'Affaires, vos seuils de TVA et obtenez une estimation indicative de vos cotisations URSSAF.",
     targetPlan: "solo",
     highlights: [
       "Calcul automatique et prévisionnel de vos cotisations URSSAF",

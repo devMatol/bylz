@@ -63,6 +63,19 @@ export function SimulateurUrssafPage() {
   const selectedRate = rates[activity];
   const effectiveRate = acacre ? selectedRate.acacre : selectedRate.normal;
 
+  // Plafonds légaux de chiffre d'affaires 2026 par activité
+  const activityCeilings: Record<UrssafActivityKey, number> = {
+    bnc_ssi: 83600,
+    bnc_cipav: 83600,
+    bic_service: 83600,
+    bic_vente: 203100,
+  };
+  const maxCa = activityCeilings[activity];
+
+  const presets = maxCa === 203100
+    ? [20000, 50000, 85000, 150000, 203100]
+    : [10000, 25000, 37500, 50000, 83600];
+
   // Calculs financiers
   const urssafAmount = Math.round(ca * effectiveRate);
   const taxableBase = Math.round(ca * (1 - selectedRate.abattement));
@@ -108,7 +121,7 @@ export function SimulateurUrssafPage() {
               Simulateur de Cotisations URSSAF 2026
             </h1>
             <p className="text-base text-slate-600 leading-relaxed font-medium">
-              Estimez exactement vos charges sociales, votre abattement fiscal et votre reste à vivre net en fonction de votre Chiffre d'Affaires.
+              Obtenez une estimation indicative de vos charges sociales, votre abattement fiscal et votre reste à vivre net en fonction de votre Chiffre d'Affaires.
             </p>
           </div>
 
@@ -125,6 +138,7 @@ export function SimulateurUrssafPage() {
                     type="number"
                     value={ca}
                     onChange={(e) => setCa(Math.max(0, Number(e.target.value)))}
+                    aria-label="Chiffre d'Affaires annuel en euros"
                     className="w-36 bg-slate-50 border border-blue-300 rounded-xl px-3 py-2 text-right font-mono font-black text-blue-700 text-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600"
                   />
                   <span className="font-bold text-slate-900 text-sm">€</span>
@@ -134,15 +148,16 @@ export function SimulateurUrssafPage() {
               <input
                 type="range"
                 min={0}
-                max={100000}
+                max={maxCa}
                 step={1000}
-                value={ca}
+                value={Math.min(ca, maxCa)}
                 onChange={(e) => setCa(Number(e.target.value))}
+                aria-label="Curseur du chiffre d'affaires annuel"
                 className="w-full h-3 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-blue-600"
               />
 
               <div className="flex flex-wrap gap-2 pt-1">
-                {[10000, 25000, 38500, 50000, 77700].map((val) => (
+                {presets.map((val) => (
                   <button
                     key={val}
                     type="button"
@@ -208,11 +223,14 @@ export function SimulateurUrssafPage() {
                 <select
                   value={tmi}
                   onChange={(e) => setTmi(Number(e.target.value))}
+                  aria-label="Tranche Marginale d'Impôt"
                   className="bg-white border border-slate-300 rounded-xl px-2 py-1.5 font-bold text-blue-700 focus:outline-none"
                 >
                   <option value={0}>0 % (Non imposable)</option>
                   <option value={11}>11 % (Tranche standard)</option>
-                  <option value={30}>30 % (Tranche supérieure)</option>
+                  <option value={30}>30 % (Tranche intermédiaire)</option>
+                  <option value={41}>41 % (Tranche supérieure)</option>
+                  <option value={45}>45 % (Tranche maximale)</option>
                 </select>
               </div>
             </div>

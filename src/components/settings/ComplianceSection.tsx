@@ -108,11 +108,11 @@ export function ComplianceSection() {
           <p className="text-xs font-bold text-muted uppercase">Norme Européenne EN 16931 / Factur-X</p>
           <div className="flex items-center space-x-2">
             <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-pill bg-primary/20 text-primary font-bold text-xs border border-primary/30">
-              <ShieldCheck className="w-3.5 h-3.5" /> Factures Factur-X générées et validées
+              <ShieldCheck className="w-3.5 h-3.5" /> Mentions obligatoires 2026 & Factur-X en préparation
             </span>
           </div>
           <p className="text-xs text-muted leading-relaxed">
-            Factures Factur-X générées et validées, transmission via partenaire en cours d'activation.
+            Mentions légales obligatoires 2026 intégrées sur vos factures PDF, standard Factur-X en préparation.
           </p>
         </div>
 
