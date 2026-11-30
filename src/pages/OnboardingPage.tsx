@@ -127,7 +127,11 @@ export function OnboardingPage() {
     }
 
     if (targetInvoiceId) {
-      navigate(`/invoices/${targetInvoiceId}`, { replace: true });
+      if (targetInvoiceId === "new") {
+        navigate("/invoices/new?from_draft=true&notice=client_check", { replace: true });
+      } else {
+        navigate(`/invoices/${targetInvoiceId}?notice=client_check`, { replace: true });
+      }
     } else {
       navigate("/invoices", { replace: true });
     }

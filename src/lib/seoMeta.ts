@@ -13,22 +13,22 @@ export interface SeoRouteMeta {
 export const SEO_METADATA: Record<string, SeoRouteMeta> = {
   "/": {
     path: "",
-    title: "Bylz : Facturation & Pilotage Fiscal pour Micro-Entrepreneurs",
-    description: "Créez vos factures PDF avec les mentions légales essentielles, suivez votre CA et anticipez vos cotisations URSSAF en 2 min/jour. Essai gratuit sans carte bancaire.",
+    title: "Bylz : Vos factures en 3 clics pour micro-entrepreneurs",
+    description: "Créez vos factures en 3 clics, suivez votre chiffre d'affaires et estimez vos cotisations URSSAF en toute simplicité. Gratuit jusqu'à 3 factures/mois.",
     canonical: "/",
     ogType: "website"
   },
   "/tarifs": {
     path: "tarifs",
-    title: "Tarifs Bylz : Logiciel de Facturation et Pilotage Fiscal pour Micro-Entrepreneurs",
-    description: "Découvrez nos tarifs simples et sans engagement : Solo 50€/an (ou 8,90€/mois) et Pro 80€/an (ou 12,90€/mois). 14 jours d'essai offerts.",
+    title: "Tarifs Bylz : Logiciel de Facturation pour Micro-Entrepreneurs",
+    description: "Tarifs transparents et sans engagement : Starter gratuit, Solo 50 €/an (ou 8,90 €/mois) et Pro 80 €/an (ou 12,90 €/mois) avec 14 jours d'essai offerts pour un premier abonnement.",
     canonical: "/tarifs",
     ogType: "website"
   },
   "/fonctionnalites": {
     path: "fonctionnalites",
     title: "Fonctionnalités Bylz : Facturation, TVA et Cotisations URSSAF",
-    description: "Découvrez l'ensemble des fonctionnalités de Bylz : édition de factures PDF, suivi des plafonds de TVA, calcul URSSAF, relances et import PDF historique.",
+    description: "Découvrez l'ensemble des fonctionnalités de Bylz : édition de factures PDF en 3 clics, suivi des plafonds de TVA, calcul URSSAF et assistant WhatsApp.",
     canonical: "/fonctionnalites",
     ogType: "website"
   },
@@ -98,8 +98,15 @@ export const SEO_METADATA: Record<string, SeoRouteMeta> = {
   "/essai": {
     path: "essai",
     title: "Démo Interactive Bylz : Facturation & Pilotage Micro-Entreprise",
-    description: "Testez immédiatement le logiciel de facturation Bylz sans inscription : créez une facture Factur-X en direct et visualisez vos cotisations.",
+    description: "Testez immédiatement le logiciel de facturation Bylz sans inscription : créez une facture en 3 clics et visualisez vos cotisations.",
     canonical: "/essai",
+    ogType: "website"
+  },
+  "/signup": {
+    path: "signup",
+    title: "Créer un compte gratuit | Bylz",
+    description: "Créez votre compte gratuit Bylz en 30 secondes. Facturez jusqu'à 3 factures par mois sans carte bancaire.",
+    canonical: "/signup",
     ogType: "website"
   },
   "/confidentialite": {

@@ -51,7 +51,10 @@ export function ProtectedRoute() {
   }
 
   if (migratedId) {
-    return <Navigate to={`/invoices/${migratedId}`} replace />;
+    if (migratedId === "new") {
+      return <Navigate to="/invoices/new?from_draft=true&notice=client_check" replace />;
+    }
+    return <Navigate to={`/invoices/${migratedId}?notice=client_check`} replace />;
   }
 
   if (!company && location.pathname !== "/onboarding") {

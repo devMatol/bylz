@@ -1722,49 +1722,67 @@ export async function downloadPdf(
   return data.url;
 }
 
+import { planDraftMigration, LOCAL_STORAGE_KEY } from "./guestDraft";
+
 export async function migrateGuestDraft(companyId: string): Promise<string | null> {
-  const LOCAL_STORAGE_KEY = "bylz-guest-draft";
   const stored = localStorage.getItem(LOCAL_STORAGE_KEY);
   if (!stored) return null;
 
   try {
     const draft = JSON.parse(stored);
-    if (!draft || (!draft.clientName && (!draft.lines || draft.lines.length === 0))) return null;
+    const plan = planDraftMigration(draft);
+    if (!plan) return null;
 
-    const clientName = draft.clientName?.trim() || "Client (Brouillon démo)";
+    if (plan.shouldCreateClient && plan.clientName && plan.clientType) {
+      // 1. Visiteur avec SIREN valide (Luhn) ou client B2C : création du client et de la facture en base
+      const { data: client, error: clientErr } = await supabase
+        .from("clients")
+        .insert({
+          company_id: companyId,
+          name: plan.clientName,
+          type: plan.clientType,
+          email: plan.clientEmail || null,
+          siren: plan.clientSiren || null,
+        })
+        .select("*")
+        .single();
 
-    // Create client
-    const { data: client, error: clientErr } = await supabase
-      .from("clients")
-      .insert({
-        company_id: companyId,
-        name: clientName,
-        type: draft.clientType || "b2b",
-        email: draft.clientEmail || null,
-      })
-      .select("*")
-      .single();
+      if (clientErr) throw clientErr;
 
-    if (clientErr) throw clientErr;
+      const today = new Date().toISOString().slice(0, 10);
+      const savedInvoice = await saveInvoice(companyId, {
+        client_id: client.id,
+        issue_date: draft.issueDate || today,
+        due_date: draft.dueDate || today,
+        payment_terms: draft.paymentTerms || "30d",
+        note: plan.note || null,
+        lines: plan.lines.map((l, idx) => ({
+          description: l.description,
+          quantity: Number(l.quantity),
+          unit_price: Number(l.unitPrice),
+          nature: l.nature === "goods" ? ("goods" as const) : ("service" as const),
+          position: idx,
+        })),
+      });
 
-    // Save invoice draft
-    const savedInvoice = await saveInvoice(companyId, {
-      client_id: client.id,
-      issue_date: draft.issueDate,
-      due_date: draft.dueDate,
-      payment_terms: draft.paymentTerms || "30d",
-      note: draft.note || null,
-      lines: (draft.lines || []).map((l: any, idx: number) => ({
-        description: l.description,
-        quantity: l.quantity,
-        unit_price: l.unitPrice,
-        nature: l.nature,
-        position: idx,
-      })),
-    });
-
-    localStorage.removeItem(LOCAL_STORAGE_KEY);
-    return savedInvoice.id;
+      localStorage.removeItem(LOCAL_STORAGE_KEY);
+      return savedInvoice.id;
+    } else {
+      // 2. Client de démo Acme non modifié OU client B2B sans SIREN valide :
+      // On NE crée PAS de client en base et on n'invente aucun faux SIREN.
+      // On conserve les lignes et la note dans le localStorage pour l'éditeur de facture.
+      const preserved = {
+        ...draft,
+        clientName: "",
+        clientSiren: "",
+        clientEmail: "",
+        note: plan.note,
+        lines: plan.lines,
+        fromGuestTransfer: true,
+      };
+      localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(preserved));
+      return "new";
+    }
   } catch (err) {
     console.error("Failed to migrate guest draft:", err);
     return null;

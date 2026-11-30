@@ -456,6 +456,7 @@ export function SettingsPage() {
   };
 
   const currentPlan = profile?.plan || "starter";
+  const isTrialEligible = !profile?.trial_used && !profile?.stripe_subscription_id;
 
   const isMatthias =
     user?.email?.toLowerCase() === "matthiasollivier123@gmail.com" ||
@@ -953,9 +954,16 @@ export function SettingsPage() {
                     Plan actuel
                   </div>
                 ) : (
-                  <Button onClick={() => void handleCheckout(billingCycle === "annual" ? STRIPE_PRICE_SOLO_ANNUAL : STRIPE_PRICE_SOLO_MONTHLY)} className="mt-6 w-full">
-                    Choisir Solo
-                  </Button>
+                  <div className="mt-6 space-y-2">
+                    <Button onClick={() => void handleCheckout(billingCycle === "annual" ? STRIPE_PRICE_SOLO_ANNUAL : STRIPE_PRICE_SOLO_MONTHLY)} className="w-full">
+                      Choisir Solo
+                    </Button>
+                    <p className="text-[11px] text-muted text-center leading-tight">
+                      {isTrialEligible
+                        ? "14 jours d'essai gratuit (0 € prélevé aujourd'hui) • Sans engagement • Résiliable à tout moment depuis vos paramètres"
+                        : "Paiement immédiat via Stripe, résiliable à tout moment depuis vos paramètres"}
+                    </p>
+                  </div>
                 )}
               </Card>
 
@@ -997,9 +1005,16 @@ export function SettingsPage() {
                     Plan actuel
                   </div>
                 ) : (
-                  <Button onClick={() => void handleCheckout(billingCycle === "annual" ? STRIPE_PRICE_PRO_ANNUAL : STRIPE_PRICE_PRO_MONTHLY)} className="mt-6 w-full bylz-glow-cta">
-                    Choisir Pro
-                  </Button>
+                  <div className="mt-6 space-y-2">
+                    <Button onClick={() => void handleCheckout(billingCycle === "annual" ? STRIPE_PRICE_PRO_ANNUAL : STRIPE_PRICE_PRO_MONTHLY)} className="w-full bylz-glow-cta">
+                      Choisir Pro
+                    </Button>
+                    <p className="text-[11px] text-muted text-center leading-tight">
+                      {isTrialEligible
+                        ? "14 jours d'essai gratuit (0 € prélevé aujourd'hui) • Sans engagement • Résiliable à tout moment depuis vos paramètres"
+                        : "Paiement immédiat via Stripe, résiliable à tout moment depuis vos paramètres"}
+                    </p>
+                  </div>
                 )}
               </Card>
             </div>

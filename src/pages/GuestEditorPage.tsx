@@ -104,6 +104,15 @@ export function GuestEditorPageContent() {
 
   useEffect(() => {
     trackDemoStart();
+    const today = new Date().toISOString().slice(0, 10);
+    const terms = (draft?.paymentTerms || "30d") as PaymentTerms;
+    const freshDueDate = paymentTermsToDate(today, terms);
+    if (draft?.issueDate !== today || draft?.dueDate !== freshDueDate) {
+      updateDraft({
+        issueDate: today,
+        dueDate: freshDueDate,
+      });
+    }
   }, []);
 
   // Handle query params (?tab=invoice & ?prefill=true)
@@ -652,6 +661,7 @@ export function GuestEditorPageContent() {
                               clientName: DEMO_PRELOADED_CLIENT.name,
                               clientEmail: DEMO_PRELOADED_CLIENT.email,
                               clientType: DEMO_PRELOADED_CLIENT.type,
+                              clientSiren: DEMO_PRELOADED_CLIENT.siren,
                             })
                           }
                           className="text-xs h-7 px-2.5 font-semibold text-primary hover:bg-primary/10 border-primary/30"
@@ -1042,6 +1052,7 @@ export function GuestEditorPageContent() {
                                 clientName: DEMO_PRELOADED_CLIENT.name,
                                 clientEmail: DEMO_PRELOADED_CLIENT.email,
                                 clientType: DEMO_PRELOADED_CLIENT.type,
+                                clientSiren: DEMO_PRELOADED_CLIENT.siren,
                               });
                               setActiveTab("invoice");
                             }}

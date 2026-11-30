@@ -95,7 +95,7 @@ export function PricingPage() {
               Des tarifs simples, sans engagement
             </h1>
             <p className="text-sm sm:text-base text-slate-600 font-medium">
-              Démarrez gratuitement avec le plan Starter ou libérez tout le potentiel de votre entreprise avec 14 jours d'essai offerts.
+              Démarrez gratuitement avec le plan Starter ou libérez tout le potentiel de votre entreprise avec 14 jours d'essai offerts pour un premier abonnement.
             </p>
             <p className="text-xs text-slate-500 font-normal">
               {VAT_MENTION_FRANCHISE}
@@ -191,7 +191,7 @@ export function PricingPage() {
                   </Button>
                 </Link>
                 <p className="text-[11px] text-slate-500 text-center mt-2">
-                  Redirection vers le paiement sécurisé Stripe après inscription, résiliable à tout moment depuis vos paramètres.
+                  Redirection vers Stripe : 14 jours d'essai offerts pour un premier abonnement (0 € prélevé aujourd'hui), résiliable à tout moment depuis vos paramètres.
                 </p>
               </div>
             </div>
@@ -239,7 +239,7 @@ export function PricingPage() {
                   </Button>
                 </Link>
                 <p className="text-[11px] text-slate-500 text-center mt-2">
-                  Redirection vers le paiement sécurisé Stripe après inscription, résiliable à tout moment depuis vos paramètres.
+                  Redirection vers Stripe : 14 jours d'essai offerts pour un premier abonnement (0 € prélevé aujourd'hui), résiliable à tout moment depuis vos paramètres.
                 </p>
               </div>
             </div>

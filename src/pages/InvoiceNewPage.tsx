@@ -123,6 +123,41 @@ export function InvoiceNewPage() {
     setDueDate(paymentTermsToDate(issueDate, paymentTerms));
   }, [issueDate, paymentTerms]);
 
+  // Support guest draft import (quand aucun client n'a été inséré en base)
+  useEffect(() => {
+    if (!isEdit && params.get("from_draft") === "true") {
+      const stored = localStorage.getItem("bylz-guest-draft");
+      if (stored) {
+        try {
+          const draft = JSON.parse(stored);
+          if (Array.isArray(draft.lines) && draft.lines.length > 0) {
+            setLines(
+              draft.lines
+                .filter((l: any) => l && typeof l.description === "string" && l.description.trim() !== "" && Number(l.quantity) > 0 && Number(l.unitPrice) >= 0)
+                .map((l: any, i: number) => ({
+                  description: l.description.trim(),
+                  quantity: Number(l.quantity),
+                  unit_price: Number(l.unitPrice),
+                  nature: l.nature === "goods" ? "goods" : "service",
+                  position: i,
+                }))
+            );
+          }
+          if (draft.note) {
+            setNote(draft.note);
+          }
+          if (draft.paymentTerms) {
+            setPaymentTerms(draft.paymentTerms);
+          }
+        } catch (e) {
+          console.error("Erreur lors de la récupération du brouillon invité :", e);
+        } finally {
+          localStorage.removeItem("bylz-guest-draft");
+        }
+      }
+    }
+  }, [isEdit, params]);
+
   if (!company) return null;
   if (loading)
     return (
@@ -254,6 +289,15 @@ export function InvoiceNewPage() {
       subtitle="Rédigez votre facture"
       actions={previewActions}
     >
+      {(params.get("notice") === "client_check" || params.get("from_draft") === "true") && (
+        <div
+          role="status"
+          className="mb-6 p-4 rounded-xl border border-amber-500/30 bg-amber-500/10 text-amber-900 dark:text-amber-200 flex items-center gap-3 text-sm font-medium max-w-[880px] mx-auto w-full"
+        >
+          <AlertTriangle className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0" />
+          <span>Choisissez ou complétez le client avant d'émettre</span>
+        </div>
+      )}
       {isProfileIncomplete && (
         <div className="mb-6 p-4 rounded-xl border border-amber-500/20 bg-amber-500/5 text-amber-800 dark:text-amber-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 max-w-[880px] mx-auto w-full">
           <div className="flex items-center space-x-3">

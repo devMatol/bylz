@@ -1,36 +1,16 @@
 import { createContext, useContext, useState, useEffect, type ReactNode } from "react";
-import type { ClientType, ItemNature } from "../types/database";
+import {
+  type GuestInvoiceDraft,
+  type GuestInvoiceLine,
+  LOCAL_STORAGE_KEY,
+  defaultGuestDraft,
+  hydrateGuestDraft,
+  DEMO_PRELOADED_CLIENT,
+  DEMO_PRELOADED_LINES,
+} from "../lib/guestDraft";
 
-export interface GuestInvoiceLine {
-  description: string;
-  quantity: number;
-  unitPrice: number;
-  nature: ItemNature;
-}
-
-export interface GuestInvoiceDraft {
-  clientName: string;
-  clientEmail: string;
-  clientType: ClientType;
-  lines: GuestInvoiceLine[];
-  issueDate: string;
-  dueDate: string;
-  paymentTerms: string;
-  note: string;
-}
-
-const LOCAL_STORAGE_KEY = "bylz-guest-draft";
-
-const defaultDraft = (): GuestInvoiceDraft => ({
-  clientName: "",
-  clientEmail: "",
-  clientType: "b2b",
-  lines: [{ description: "", quantity: 1, unitPrice: 0, nature: "service" }],
-  issueDate: new Date().toISOString().slice(0, 10),
-  dueDate: new Date().toISOString().slice(0, 10),
-  paymentTerms: "30d",
-  note: "",
-});
+export type { GuestInvoiceDraft, GuestInvoiceLine };
+export { DEMO_PRELOADED_CLIENT, DEMO_PRELOADED_LINES };
 
 interface GuestDraftContextValue {
   draft: GuestInvoiceDraft;
@@ -42,35 +22,13 @@ const GuestDraftContext = createContext<GuestDraftContextValue | null>(null);
 
 export function GuestDraftProvider({ children }: { children: ReactNode }) {
   const [draft, setDraft] = useState<GuestInvoiceDraft>(() => {
-    const fallback = defaultDraft();
     try {
       const stored = localStorage.getItem(LOCAL_STORAGE_KEY);
-      if (stored) {
-        const parsed = JSON.parse(stored);
-        if (parsed && typeof parsed === "object") {
-          return {
-            clientName: typeof parsed.clientName === "string" ? parsed.clientName : fallback.clientName,
-            clientEmail: typeof parsed.clientEmail === "string" ? parsed.clientEmail : fallback.clientEmail,
-            clientType: parsed.clientType === "b2b" || parsed.clientType === "b2c" ? parsed.clientType : fallback.clientType,
-            lines: Array.isArray(parsed.lines)
-              ? parsed.lines.map((l: any) => ({
-                  description: l && typeof l.description === "string" ? l.description : "",
-                  quantity: l && typeof l.quantity === "number" ? l.quantity : 1,
-                  unitPrice: l && typeof l.unitPrice === "number" ? l.unitPrice : 0,
-                  nature: l && (l.nature === "goods" || l.nature === "service") ? l.nature : "service",
-                }))
-              : fallback.lines,
-            issueDate: typeof parsed.issueDate === "string" ? parsed.issueDate : fallback.issueDate,
-            dueDate: typeof parsed.dueDate === "string" ? parsed.dueDate : fallback.dueDate,
-            paymentTerms: typeof parsed.paymentTerms === "string" ? parsed.paymentTerms : fallback.paymentTerms,
-            note: typeof parsed.note === "string" ? parsed.note : fallback.note,
-          };
-        }
-      }
+      return hydrateGuestDraft(stored);
     } catch (e) {
       console.error("Error reading guest draft from localStorage", e);
+      return defaultGuestDraft();
     }
-    return fallback;
   });
 
   useEffect(() => {
@@ -78,12 +36,17 @@ export function GuestDraftProvider({ children }: { children: ReactNode }) {
   }, [draft]);
 
   const updateDraft = (patch: Partial<GuestInvoiceDraft>) => {
-    setDraft((prev) => ({ ...prev, ...patch }));
+    setDraft((prev) => ({
+      ...prev,
+      ...patch,
+      updated_at: Date.now(),
+    }));
   };
 
   const clearDraft = () => {
-    setDraft(defaultDraft());
-    localStorage.removeItem(LOCAL_STORAGE_KEY);
+    const reset = defaultGuestDraft();
+    setDraft(reset);
+    localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(reset));
   };
 
   return (
