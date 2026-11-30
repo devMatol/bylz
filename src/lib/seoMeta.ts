@@ -8,6 +8,7 @@ export interface SeoRouteMeta {
   description: string;
   canonical: string;
   ogType?: "website" | "article" | "product";
+  noindex?: boolean;
 }
 
 export const SEO_METADATA: Record<string, SeoRouteMeta> = {
@@ -100,14 +101,16 @@ export const SEO_METADATA: Record<string, SeoRouteMeta> = {
     title: "Démo Interactive Bylz : Facturation & Pilotage Micro-Entreprise",
     description: "Testez immédiatement le logiciel de facturation Bylz sans inscription : créez une facture en 3 clics et visualisez vos cotisations.",
     canonical: "/essai",
-    ogType: "website"
+    ogType: "website",
+    noindex: true,
   },
   "/signup": {
     path: "signup",
     title: "Créer un compte gratuit | Bylz",
     description: "Créez votre compte gratuit Bylz en 30 secondes. Facturez jusqu'à 3 factures par mois sans carte bancaire.",
     canonical: "/signup",
-    ogType: "website"
+    ogType: "website",
+    noindex: true,
   },
   "/confidentialite": {
     path: "confidentialite",

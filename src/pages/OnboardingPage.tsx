@@ -1,5 +1,6 @@
 import { useState, useCallback } from "react";
 import { useSearchParams, useNavigate } from "react-router-dom";
+import { SEO } from "../components/seo/SEO";
 import { Step1Company } from "../components/onboarding/Step1Company";
 import { INITIAL_ONBOARDING_DATA, buildInvoiceFooter, type OnboardingData } from "../lib/onboarding";
 import { useAuth } from "../contexts/AuthContext";
@@ -137,5 +138,10 @@ export function OnboardingPage() {
     }
   }, [user, data, refreshProfile, searchParams, navigate, toast]);
 
-  return <Step1Company data={data} update={update} onNext={handleSubmit} />;
+  return (
+    <>
+      <SEO title="Configuration de votre entreprise | Bylz" noindex={true} />
+      <Step1Company data={data} update={update} onNext={handleSubmit} />
+    </>
+  );
 }

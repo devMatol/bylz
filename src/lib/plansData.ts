@@ -178,7 +178,7 @@ export const FEATURE_MATRIX: FeatureMatrixCategory[] = [
         starter: true,
         solo: true,
         pro: true,
-        hint: "Factures Factur-X générées et validées, transmission via partenaire en cours d'activation",
+        hint: "Mentions obligatoires 2026 prêtes aujourd'hui, standard Factur-X en préparation",
       },
     ],
   },

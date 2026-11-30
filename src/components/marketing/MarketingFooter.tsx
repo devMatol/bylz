@@ -48,7 +48,7 @@ export function MarketingFooter({ theme }: MarketingFooterProps = {}) {
               }`}
             >
               <ShieldCheck className={`w-4 h-4 ${isLight ? "text-emerald-700" : "text-emerald-400"}`} />
-              <span>Factures Factur-X générées et validées, transmission via partenaire en cours d'activation</span>
+              <span>Mentions légales obligatoires 2026 intégrées, standard Factur-X en préparation</span>
             </div>
           </div>
 

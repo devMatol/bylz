@@ -41,7 +41,7 @@ const STATIC_BLOG_ARTICLES = BLOG_ARTICLES.map(art => ({
 function getSeo(p) {
   const key = p === "" ? "/" : (p.startsWith("/") ? p : `/${p}`);
   const m = SEO_METADATA[key] || {};
-  return { title: m.title, description: m.description, ogType: m.ogType || "website" };
+  return { title: m.title, description: m.description, ogType: m.ogType || "website", noindex: m.noindex };
 }
 
 // Static pages metadata and JSON-LD schemas with exact matching prices
@@ -499,7 +499,7 @@ function renderPageBody(routePath, meta, articles) {
             </ul>
           </div>
           <a href="/signup?plan=solo&billing=annual" class="w-full py-3 rounded-full bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm text-center shadow-lg transition-all">
-            Essai 14 jours offerts
+            Essayer Solo 14 jours
           </a>
         </div>
 
@@ -517,7 +517,7 @@ function renderPageBody(routePath, meta, articles) {
             </ul>
           </div>
           <a href="/signup?plan=pro&billing=annual" class="w-full py-3 rounded-full border border-slate-200 hover:bg-slate-100 text-slate-900 font-bold text-sm text-center transition-all">
-            Essai 14 jours offerts
+            Essayer Pro 14 jours
           </a>
         </div>
       </section>
@@ -736,7 +736,7 @@ function renderPageBody(routePath, meta, articles) {
         <h2 class="text-xl sm:text-2xl font-bold text-slate-900">Où en est Bylz ?</h2>
         <div class="bg-white border border-slate-200 rounded-2xl p-8 space-y-4">
           <div class="p-4 rounded-xl bg-blue-50 border border-blue-300 space-y-3">
-            <p class="text-sm font-semibold text-white leading-relaxed">Bylz produit aujourd'hui des factures PDF avec les mentions légales essentielles. La génération du format Factur-X et le raccordement à une plateforme agréée sont en préparation.</p>
+            <p class="text-sm font-semibold text-slate-900 leading-relaxed">Bylz produit aujourd'hui des factures PDF avec les mentions légales obligatoires 2026. La génération du format Factur-X et le raccordement à une plateforme agréée sont en préparation.</p>
             <p class="text-xs text-slate-700 leading-relaxed pt-1 border-t border-slate-200">Bylz ne propose pas encore la réception de factures électroniques. Pour recevoir des factures dès le 1er septembre 2026, vous devez disposer d'une adresse de réception sur une plateforme agréée de votre choix.</p>
           </div>
           <p class="text-xs sm:text-sm text-slate-700 leading-relaxed">Bylz intègre dès aujourd'hui les mentions légales essentielles (taux de pénalités de retard, indemnité de 40 €, mention EI, date de vente ou de prestation), le livre chronologique des recettes avec export CSV, le calcul des cotisations URSSAF (plans Solo et Pro) et le suivi des seuils de TVA (plans Solo et Pro).</p>
@@ -818,6 +818,46 @@ function renderPageBody(routePath, meta, articles) {
         </div>
       </section>
     `;
+  } else if (routePath === "cgu") {
+    mainContent = `
+      <section class="max-w-4xl mx-auto space-y-8 pt-8 pb-20">
+        <header class="space-y-4">
+          <h1 class="text-3xl sm:text-5xl font-black tracking-tight text-slate-900">
+            Conditions Générales d'Utilisation (CGU)
+          </h1>
+          <p class="text-xs text-slate-500">Dernière mise à jour : 21 août 2026</p>
+        </header>
+        <div class="space-y-6 text-sm text-slate-700 leading-relaxed">
+          <div class="bg-white border border-slate-200 rounded-2xl p-8 space-y-4">
+            <h2 class="text-xl font-bold text-slate-900">1. Objet du service & Prestataire</h2>
+            <p>Le service en ligne Bylz.fr est édité et fourni par la société <strong>ARABACI HOLDING</strong>, SASU au capital de 1 000 €, immatriculée au RCS de Bordeaux sous le numéro 908 662 950 (SIRET 908 662 950 00017), siège social : 21 B rue Général de Castelnau, 33700 Mérignac.</p>
+            <p>Bylz fournit une plateforme SaaS d'édition de factures PDF avec mentions légales obligatoires, de devis, d'aide au calcul indicatif des cotisations sociales et de suivi des seuils de franchise en base de TVA pour les indépendants et micro-entrepreneurs.</p>
+          </div>
+          <div class="bg-white border border-slate-200 rounded-2xl p-8 space-y-4">
+            <h2 class="text-xl font-bold text-slate-900">2. Accès et inscription</h2>
+            <p>L'accès aux offres Starter (Gratuit), Solo et Pro nécessite la création d'un compte utilisateur. L'utilisateur s'engage à fournir des informations réelles, exactes et légales (numéro SIRET, identité) lors de son inscription.</p>
+          </div>
+          <div class="bg-white border border-slate-200 rounded-2xl p-8 space-y-4">
+            <h2 class="text-xl font-bold text-slate-900">3. Rapprochement Bancaire (DSP2)</h2>
+            <p>L'accès aux fonctionnalités de synchronisation et de rapprochement bancaire automatique repose sur l'intégration d'Enable Banking, partenaire d'agrégation d'informations sur les comptes (AIS) agréé conformément à la réglementation européenne DSP2.</p>
+          </div>
+          <div class="bg-white border border-slate-200 rounded-2xl p-8 space-y-4">
+            <h2 class="text-xl font-bold text-slate-900">4. Assistant IA & Messagerie Instantanée</h2>
+            <p>Bylz met à disposition un assistant IA accessible via WhatsApp permettant d'exécuter des actions à la demande de l'utilisateur. L'assistant opère strictement sous le contrôle et les droits d'accès du compte de l'utilisateur.</p>
+          </div>
+          <div class="bg-white border border-slate-200 rounded-2xl p-8 space-y-4">
+            <h2 class="text-xl font-bold text-slate-900">5. Abonnements & Résiliation</h2>
+            <p>Les abonnements payants sont souscrits sans engagement de durée. L'utilisateur peut interrompre ou modifier son abonnement à tout moment sans aucun frais depuis son espace de gestion Stripe Customer Portal ou depuis les paramètres de son compte.</p>
+          </div>
+          <div class="bg-white border border-slate-200 rounded-2xl p-8 space-y-4">
+            <h2 class="text-xl font-bold text-slate-900">6. Essai gratuit de 14 jours</h2>
+            <p>Une période d'essai gratuit de quatorze (14) jours est proposée lors de la première souscription à un forfait payant (Solo ou Pro). Cette offre d'essai est strictement réservée aux nouveaux abonnés et n'est éligible qu'une seule fois par utilisateur (compte et identifiant de paiement uniques).</p>
+            <p>Lors de la souscription, les coordonnées de carte bancaire sont renseignées de façon sécurisée via l'infrastructure de paiement Stripe. Aucun montant (0,00 €) n'est débité au moment de la souscription.</p>
+            <p>À l'issue des 14 jours d'essai, le premier prélèvement correspondant au montant du forfait sélectionné intervient automatiquement à J+14, sauf si l'utilisateur résilie son abonnement avant l'échéance des 14 jours depuis ses paramètres de compte. La résiliation pendant la période d'essai interrompt immédiatement l'abonnement sans aucun frais ni débit.</p>
+          </div>
+        </div>
+      </section>
+    `;
   } else {
     // 7. Generic pages (outils, contact, mentions légales)
     mainContent = `
@@ -881,6 +921,7 @@ async function prerender() {
   let appHtml = templateHtml;
   appHtml = appHtml.replace('style="background-color: #ffffff; color: #0f172a;"', 'style="background-color: #0a0e1a; color: #ffffff;"');
   appHtml = appHtml.replace('<meta name="theme-color" content="#ffffff" />', '<meta name="theme-color" content="#0a0e1a" />');
+  appHtml = appHtml.replace(/<meta\s+name="robots"\s+content=".*?"\s*\/?>/gi, '<meta name="robots" content="noindex, follow" />');
   fs.writeFileSync(appShellPath, appHtml, "utf8");
   console.log("Created pristine SPA app shell: dist/app.html");
 
@@ -952,6 +993,7 @@ async function prerender() {
     html = html.replace(/<link\s+rel="canonical"\s+href=".*?"\s*\/?>/gi, "");
     html = html.replace(/<meta\s+property="og:.*?"\s+content=".*?"\s*\/?>/gi, "");
     html = html.replace(/<meta\s+name="twitter:.*?"\s+content=".*?"\s*\/?>/gi, "");
+    html = html.replace(/<meta\s+name="robots"\s+content=".*?"\s*\/?>/gi, "");
     html = html.replace(/<script\s+type="application\/ld\+json">.*?<\/script>/gis, "");
 
     const url = routePath === "" ? `${SITE_URL}/` : `${SITE_URL}/${routePath}`;
@@ -959,13 +1001,14 @@ async function prerender() {
     const description = meta.description;
     const ogImage = meta.ogImage || DEFAULT_OG_IMAGE;
     const ogType = meta.ogType || "website";
+    const robotsDirective = meta.noindex ? "noindex, follow" : "index, follow, max-image-preview:large";
 
     // Build the SEO tags
     let seoTags = `
     <title>${title}</title>
     <meta name="description" content="${description}" />
     <link rel="canonical" href="${url}" />
-    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <meta name="robots" content="${robotsDirective}" />
     <meta property="og:type" content="${ogType}" />
     <meta property="og:title" content="${title}" />
     <meta property="og:description" content="${description}" />

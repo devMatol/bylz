@@ -14,7 +14,7 @@ export const FAQS_LIST: FaqItem[] = [
   },
   {
     q: "Comment fonctionne le calcul des cotisations URSSAF ?",
-    a: "Bylz applique les barèmes officiels 2026 selon la nature de votre activité (services BNC, prestations BIC ou vente) pour calculer votre charge sociale réelle au centime près.",
+    a: "Bylz applique les barèmes officiels 2026 selon la nature de votre activité (services BNC, prestations BIC ou vente) pour fournir une estimation indicative de vos cotisations sociales.",
   },
   {
     q: "Où sont hébergées mes données ?",

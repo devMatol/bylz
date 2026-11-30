@@ -76,6 +76,7 @@ export function SimulateurTvaPage() {
                     type="number"
                     value={ca}
                     onChange={(e) => setCa(Math.max(0, Number(e.target.value)))}
+                    aria-label="Chiffre d'Affaires cumulé annuel en euros"
                     className="w-36 bg-slate-50 border border-blue-300 rounded-xl px-3 py-2 text-right font-mono font-black text-blue-700 text-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600"
                   />
                   <span className="font-bold text-slate-900 text-sm">€</span>
@@ -85,10 +86,11 @@ export function SimulateurTvaPage() {
               <input
                 type="range"
                 min={0}
-                max={activity === "service" ? 50000 : 130000}
+                max={activity === "service" ? 100000 : 150000}
                 step={500}
                 value={ca}
                 onChange={(e) => setCa(Number(e.target.value))}
+                aria-label="Curseur du chiffre d'affaires cumulé annuel"
                 className="w-full h-3 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-blue-600"
               />
             </div>

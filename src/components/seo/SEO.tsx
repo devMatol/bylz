@@ -61,7 +61,7 @@ export function SEO({
       robotsMeta.setAttribute("name", "robots");
       document.head.appendChild(robotsMeta);
     }
-    robotsMeta.setAttribute("content", noindex ? "noindex, nofollow" : "index, follow, max-image-preview:large");
+    robotsMeta.setAttribute("content", noindex ? "noindex, follow" : "index, follow, max-image-preview:large");
 
     // OpenGraph tags
     const setMetaProperty = (prop: string, val: string) => {
@@ -105,7 +105,7 @@ export function SEO({
 
       {/* Robots Directive */}
       {noindex ? (
-        <meta name="robots" content="noindex, nofollow" />
+        <meta name="robots" content="noindex, follow" />
       ) : (
         <meta name="robots" content="index, follow, max-image-preview:large" />
       )}

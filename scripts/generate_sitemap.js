@@ -1,5 +1,6 @@
 import fs from "fs";
 import path from "path";
+import { execSync } from "child_process";
 import { createClient } from "@supabase/supabase-js";
 import { BLOG_SLUG_REDIRECTS } from "../src/lib/blogSlugs.ts";
 import { BLOG_ARTICLES } from "../src/data/blogArticles.ts";
@@ -33,20 +34,33 @@ const supabase = (supabaseUrl && anonKey && !supabaseUrl.includes("placeholder")
 const today = new Date().toISOString().slice(0, 10);
 const publicPath = path.join(process.cwd(), "public", "sitemap.xml");
 
+function getGitLastMod(fileRelPath) {
+  try {
+    const full = path.resolve(process.cwd(), fileRelPath);
+    if (!fs.existsSync(full)) return null;
+    const out = execSync(`git log -1 --format=%cs -- "${fileRelPath}"`, {
+      encoding: "utf8",
+      stdio: ["pipe", "pipe", "ignore"],
+    }).trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(out)) return out;
+  } catch (e) {}
+  return null;
+}
+
 const staticUrls = [
-  { loc: "https://bylz.fr/", priority: "1.0", changefreq: "daily" },
-  { loc: "https://bylz.fr/tarifs", priority: "0.9", changefreq: "weekly" },
-  { loc: "https://bylz.fr/fonctionnalites", priority: "0.9", changefreq: "weekly" },
-  { loc: "https://bylz.fr/conformite", priority: "0.9", changefreq: "weekly" },
-  { loc: "https://bylz.fr/facturation-electronique", priority: "0.9", changefreq: "weekly" },
-  { loc: "https://bylz.fr/outils/simulateur-urssaf", priority: "0.9", changefreq: "weekly" },
-  { loc: "https://bylz.fr/outils/simulateur-seuil-tva", priority: "0.9", changefreq: "weekly" },
-  { loc: "https://bylz.fr/outils/modele-facture-gratuit", priority: "0.9", changefreq: "weekly" },
-  { loc: "https://bylz.fr/blog", priority: "0.8", changefreq: "daily" },
-  { loc: "https://bylz.fr/contact", priority: "0.6", changefreq: "monthly" },
-  { loc: "https://bylz.fr/mentions-legales", priority: "0.3", changefreq: "yearly" },
-  { loc: "https://bylz.fr/cgu", priority: "0.3", changefreq: "yearly" },
-  { loc: "https://bylz.fr/confidentialite", priority: "0.3", changefreq: "yearly" },
+  { loc: "https://bylz.fr/", priority: "1.0", changefreq: "daily", file: "src/pages/LandingPage.tsx" },
+  { loc: "https://bylz.fr/tarifs", priority: "0.9", changefreq: "weekly", file: "src/pages/PricingPage.tsx" },
+  { loc: "https://bylz.fr/fonctionnalites", priority: "0.9", changefreq: "weekly", file: "src/pages/FeaturesPage.tsx" },
+  { loc: "https://bylz.fr/conformite", priority: "0.9", changefreq: "weekly", file: "src/pages/SecurityCompliancePage.tsx" },
+  { loc: "https://bylz.fr/facturation-electronique", priority: "0.9", changefreq: "weekly", file: "src/pages/FacturationElectroniquePage.tsx" },
+  { loc: "https://bylz.fr/outils/simulateur-urssaf", priority: "0.9", changefreq: "weekly", file: "src/pages/outils/SimulateurUrssafPage.tsx" },
+  { loc: "https://bylz.fr/outils/simulateur-seuil-tva", priority: "0.9", changefreq: "weekly", file: "src/pages/outils/SimulateurTvaPage.tsx" },
+  { loc: "https://bylz.fr/outils/modele-facture-gratuit", priority: "0.9", changefreq: "weekly", file: "src/pages/outils/ModeleFacturePage.tsx" },
+  { loc: "https://bylz.fr/blog", priority: "0.8", changefreq: "daily", file: "src/pages/BlogListPage.tsx" },
+  { loc: "https://bylz.fr/contact", priority: "0.6", changefreq: "monthly", file: "src/pages/ContactPage.tsx" },
+  { loc: "https://bylz.fr/mentions-legales", priority: "0.3", changefreq: "yearly", file: "src/pages/MentionsLegalesPage.tsx" },
+  { loc: "https://bylz.fr/cgu", priority: "0.3", changefreq: "yearly", file: "src/pages/CGUPage.tsx" },
+  { loc: "https://bylz.fr/confidentialite", priority: "0.3", changefreq: "yearly", file: "src/pages/ConfidentialitePage.tsx" },
 ];
 
 async function generateSitemap() {
@@ -63,12 +77,14 @@ async function generateSitemap() {
 
   const blogMap = new Map();
 
+  const blogLastMod = getGitLastMod("src/data/blogArticles.ts") || today;
+
   // Populate from static blog articles fallback copy
   for (const art of BLOG_ARTICLES) {
     const slug = BLOG_SLUG_REDIRECTS[art.slug] || art.slug;
     blogMap.set(slug, {
       loc: `https://bylz.fr/blog/${slug}`,
-      lastmod: today,
+      lastmod: blogLastMod,
       priority: "0.7",
       changefreq: "monthly",
     });
@@ -94,7 +110,7 @@ async function generateSitemap() {
           const canonicalSlug = BLOG_SLUG_REDIRECTS[p.slug] || p.slug;
           blogMap.set(canonicalSlug, {
             loc: `https://bylz.fr/blog/${canonicalSlug}`,
-            lastmod: (p.updated_at || p.published_at || today).slice(0, 10),
+            lastmod: (p.updated_at || p.published_at || blogLastMod).slice(0, 10),
             priority: "0.7",
             changefreq: "monthly",
           });
@@ -116,7 +132,14 @@ async function generateSitemap() {
     console.warn("AVERTISSEMENT [generate_sitemap]: Supabase non configuré en contexte (" + (process.env.CONTEXT || 'local') + "). Repli sur la copie statique src/data/blogArticles.ts.");
   }
 
-  const allUrls = [...staticUrls, ...Array.from(blogMap.values())];
+  const resolvedStaticUrls = staticUrls.map((u) => ({
+    loc: u.loc,
+    lastmod: (u.file && getGitLastMod(u.file)) || today,
+    changefreq: u.changefreq,
+    priority: u.priority,
+  }));
+
+  const allUrls = [...resolvedStaticUrls, ...Array.from(blogMap.values())];
 
   let xml = `<?xml version="1.0" encoding="UTF-8"?>\n`;
   xml += `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n`;

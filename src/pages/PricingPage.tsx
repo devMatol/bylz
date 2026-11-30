@@ -187,7 +187,7 @@ export function PricingPage() {
               <div className="pt-8">
                 <Link to={`/signup?plan=solo&billing=${billingCycle}`} className="block w-full">
                   <Button variant="primary" className="w-full justify-center min-h-[44px] bg-blue-600 hover:bg-blue-700 text-white font-bold shadow-md">
-                    Choisir Solo
+                    Essayer Solo 14 jours
                   </Button>
                 </Link>
                 <p className="text-[11px] text-slate-500 text-center mt-2">
@@ -221,7 +221,7 @@ export function PricingPage() {
                   )}
                 </div>
                 <p className="text-xs text-slate-600 leading-relaxed border-t border-slate-200 pt-4 font-normal">
-                  Pour les activités en forte croissance avec paiements en ligne et support VIP.
+                  Pour les activités en forte croissance avec paiements en ligne et support prioritaire par email.
                 </p>
                 <ul className="space-y-2.5 text-xs text-slate-700 font-medium pt-2">
                   {PLANS_DATA.pro.features.map((feat, i) => (
@@ -235,7 +235,7 @@ export function PricingPage() {
               <div className="pt-8">
                 <Link to={`/signup?plan=pro&billing=${billingCycle}`} className="block w-full">
                   <Button variant="primary" className="w-full justify-center min-h-[44px] bg-blue-600 hover:bg-blue-700 text-white font-bold">
-                    Choisir Pro
+                    Essayer Pro 14 jours
                   </Button>
                 </Link>
                 <p className="text-[11px] text-slate-500 text-center mt-2">
@@ -276,21 +276,51 @@ export function PricingPage() {
                             <td className="p-4 font-medium text-slate-900">{feat.name}</td>
                             <td className="p-4 text-center">
                               {typeof feat.starter === "boolean" ? (
-                                feat.starter ? <Check className="w-4 h-4 text-emerald-700 mx-auto" /> : <X className="w-4 h-4 text-slate-300 mx-auto" />
+                                feat.starter ? (
+                                  <>
+                                    <Check className="w-4 h-4 text-emerald-700 mx-auto" aria-hidden="true" />
+                                    <span className="sr-only">Inclus</span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <X className="w-4 h-4 text-slate-300 mx-auto" aria-hidden="true" />
+                                    <span className="sr-only">Non inclus</span>
+                                  </>
+                                )
                               ) : (
                                 <span className="font-bold text-slate-900">{feat.starter}</span>
                               )}
                             </td>
                             <td className="p-4 text-center">
                               {typeof feat.solo === "boolean" ? (
-                                feat.solo ? <Check className="w-4 h-4 text-blue-700 mx-auto" /> : <X className="w-4 h-4 text-slate-300 mx-auto" />
+                                feat.solo ? (
+                                  <>
+                                    <Check className="w-4 h-4 text-blue-700 mx-auto" aria-hidden="true" />
+                                    <span className="sr-only">Inclus</span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <X className="w-4 h-4 text-slate-300 mx-auto" aria-hidden="true" />
+                                    <span className="sr-only">Non inclus</span>
+                                  </>
+                                )
                               ) : (
                                 <span className="font-bold text-blue-700">{feat.solo}</span>
                               )}
                             </td>
                             <td className="p-4 text-center">
                               {typeof feat.pro === "boolean" ? (
-                                feat.pro ? <Check className="w-4 h-4 text-blue-700 mx-auto" /> : <X className="w-4 h-4 text-slate-300 mx-auto" />
+                                feat.pro ? (
+                                  <>
+                                    <Check className="w-4 h-4 text-blue-700 mx-auto" aria-hidden="true" />
+                                    <span className="sr-only">Inclus</span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <X className="w-4 h-4 text-slate-300 mx-auto" aria-hidden="true" />
+                                    <span className="sr-only">Non inclus</span>
+                                  </>
+                                )
                               ) : (
                                 <span className="font-bold text-blue-800">{feat.pro}</span>
                               )}

@@ -21,7 +21,7 @@ export function PageContainer({
   useSetPageHeader({ title, subtitle, actions });
   return (
     <div className={cn("flex flex-col gap-6", className)}>
-      <SEO title={`${title} | Bylz`} />
+      <SEO title={`${title} | Bylz`} noindex={true} />
       <div className="flex-1">{children}</div>
     </div>
   );
