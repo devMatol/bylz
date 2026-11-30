@@ -4,3 +4,34 @@
 
 [build.environment]
   NODE_VERSION = "22"
+
+# Redirections 301 des campagnes Google Ads / adresses mortes (query string conservée automatiquement)
+[[redirects]]
+  from = "/facture/entrepreneur"
+  to = "/"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/facture/electronique"
+  to = "/facturation-electronique"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/facture/logiciel"
+  to = "/"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/facture/artisan"
+  to = "/"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/cgv"
+  to = "/cgu"
+  status = 301
+  force = true

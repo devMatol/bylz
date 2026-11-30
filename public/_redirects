@@ -1,3 +1,9 @@
+# Redirections 301 des anciennes campagnes Google Ads / adresses mortes (conservation de la query string)
+/facture/entrepreneur  /  301!
+/facture/electronique  /facturation-electronique  301!
+/facture/logiciel  /  301!
+/facture/artisan  /  301!
+
 # Redirections 301 des anciens slugs de blog
 /blog/franchise-en-base-de-tva-2026 /blog/franchise-tva-2026-seuils-et-regles 301!
 /blog/calcul-cotisations-urssaf-bnc-2026 /blog/calcul-cotisations-urssaf-bnc-bic 301!
@@ -9,5 +15,39 @@
 # Redirection légale CGV -> CGU
 /cgv /cgu 301!
 
-# Fallback SPA pour les routes dynamiques et privées sans fichier pré-rendu
-/* /app.html 200
+# Routes SPA dynamiques et protégées (servent le shell app.html)
+/dashboard/*  /app.html  200
+/dashboard  /app.html  200
+/quotes/*  /app.html  200
+/quotes  /app.html  200
+/invoices/*  /app.html  200
+/invoices  /app.html  200
+/assistant/*  /app.html  200
+/assistant  /app.html  200
+/bank/*  /app.html  200
+/bank  /app.html  200
+/reminders/*  /app.html  200
+/reminders  /app.html  200
+/clients/*  /app.html  200
+/clients  /app.html  200
+/catalog/*  /app.html  200
+/catalog  /app.html  200
+/livre-recettes/*  /app.html  200
+/livre-recettes  /app.html  200
+/urssaf/*  /app.html  200
+/urssaf  /app.html  200
+/settings/*  /app.html  200
+/settings  /app.html  200
+/login  /app.html  200
+/signup  /app.html  200
+/forgot-password  /app.html  200
+/reset-password  /app.html  200
+/onboarding/*  /app.html  200
+/onboarding  /app.html  200
+/admin/*  /app.html  200
+/admin  /app.html  200
+/v/*  /app.html  200
+/essai  /app.html  200
+
+# Vraie réponse 404 pour toutes les adresses inconnues
+/* /404.html 404
