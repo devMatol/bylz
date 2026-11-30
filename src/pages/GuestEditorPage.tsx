@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import {
   LayoutDashboard,
@@ -43,6 +43,7 @@ import { signInWithGoogle } from "../lib/auth";
 import type { Company, Client, PaymentTerms } from "../types/database";
 import { computeTotals } from "../lib/api";
 import { VAT_THRESHOLDS_2026, URSSAF_RATES_2026 } from "../lib/fiscalRates";
+import { getDemoDashboardMetrics } from "../lib/demoMetrics";
 import { todayISO, paymentTermsToDate, isValidDate } from "../lib/date";
 import { formatAmount } from "../lib/utils";
 import { NAV_ITEMS } from "../lib/constants";
@@ -94,7 +95,14 @@ export function GuestEditorPageContent() {
   const { draft, updateDraft } = useGuestDraft();
   const navigate = useNavigate();
   const location = useLocation();
-  const [activeTab, setActiveTab] = useState<GuestTab>("dashboard");
+  const [activeTab, setActiveTab] = useState<GuestTab>(() => {
+    const searchParams = new URLSearchParams(window.location.search);
+    const tabParam = searchParams.get("tab");
+    if (tabParam === "dashboard" || tabParam === "quotes" || tabParam === "clients" || tabParam === "catalog") {
+      return tabParam;
+    }
+    return "invoice";
+  });
   const [mobileView, setMobileView] = useState<"form" | "preview">("form");
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
@@ -221,14 +229,24 @@ export function GuestEditorPageContent() {
     }
   };
 
-  // Mock data for the Demo Dashboard (Authentic to real Bylz app)
-  const mockMonthlyCa = [
-    { month: "Janv.", ca: 1800 },
-    { month: "Févr.", ca: 2400 },
-    { month: "Mars", ca: 2900 },
-    { month: "Avr.", ca: 3400 },
-    { month: "Mai", ca: 4250, current: true },
-  ];
+  // Mock data for the Demo Dashboard (Authentic to real Bylz app via official calculation engine)
+  const demoMetrics = useMemo(() => getDemoDashboardMetrics(), []);
+
+  const sampleDates = useMemo(() => {
+    const now = new Date();
+    const curYear = now.getFullYear();
+    const curMonth = now.getMonth();
+    return {
+      fac1Date: new Date(curYear, curMonth, 18).toLocaleDateString("fr-FR", { day: "2-digit", month: "short", year: "numeric" }),
+      fac1Due: new Date(curYear, curMonth + 1, 18).toLocaleDateString("fr-FR", { day: "2-digit", month: "short", year: "numeric" }),
+      fac2Date: new Date(curYear, curMonth, 2).toLocaleDateString("fr-FR", { day: "2-digit", month: "short", year: "numeric" }),
+      fac2Due: new Date(curYear, curMonth, 15).toLocaleDateString("fr-FR", { day: "2-digit", month: "short", year: "numeric" }),
+      fac3Date: new Date(curYear, curMonth - 1, 28).toLocaleDateString("fr-FR", { day: "2-digit", month: "short", year: "numeric" }),
+      fac3Due: new Date(curYear, curMonth, 5).toLocaleDateString("fr-FR", { day: "2-digit", month: "short", year: "numeric" }),
+      dev1Date: new Date(curYear, curMonth, 15).toLocaleDateString("fr-FR", { day: "2-digit", month: "short", year: "numeric" }),
+      dev2Date: new Date(curYear, curMonth, 10).toLocaleDateString("fr-FR", { day: "2-digit", month: "short", year: "numeric" }),
+    };
+  }, []);
 
   return (
     <div className="min-h-screen bg-bg flex flex-col md:flex-row text-text selection:bg-primary/20 selection:text-primary">
@@ -404,11 +422,13 @@ export function GuestEditorPageContent() {
                     <span className="text-[11px] font-bold uppercase tracking-wider">CA encaissé</span>
                     <TrendingUp className="w-3.5 h-3.5 text-primary" />
                   </div>
-                  <div className="text-xl sm:text-2xl font-black text-text font-mono">4 250,00 €</div>
+                  <div className="text-xl sm:text-2xl font-black text-text font-mono">
+                    {demoMetrics.caEncaisse.toLocaleString("fr-FR", { minimumFractionDigits: 2 })} €
+                  </div>
                   <div className="text-[10px] text-emerald-400 font-bold flex items-center gap-1">
                     <span>+25% vs mois dernier</span>
                   </div>
-                  <p className="text-[10px] text-muted">Ce mois-ci</p>
+                  <p className="text-[10px] text-muted">Ce mois-ci ({demoMetrics.currentMonthLabel})</p>
                 </Card>
 
                 <Card className="p-4 space-y-1.5 bg-surface border-border">
@@ -416,8 +436,10 @@ export function GuestEditorPageContent() {
                     <span className="text-[11px] font-bold uppercase tracking-wider">Bénéfice fiscal</span>
                     <Wallet className="w-3.5 h-3.5 text-accent" />
                   </div>
-                  <div className="text-xl sm:text-2xl font-black text-text font-mono">2 805,00 €</div>
-                  <p className="text-[10px] text-muted">Abattement 34% (BNC)</p>
+                  <div className="text-xl sm:text-2xl font-black text-text font-mono">
+                    {demoMetrics.beneficeFiscal.toLocaleString("fr-FR", { minimumFractionDigits: 2 })} €
+                  </div>
+                  <p className="text-[10px] text-muted">Abattement {demoMetrics.abattementPercent}% (BNC)</p>
                   <p className="text-[10px] text-muted">Revenu imposable</p>
                 </Card>
 
@@ -426,9 +448,13 @@ export function GuestEditorPageContent() {
                     <span className="text-[11px] font-bold uppercase tracking-wider">Cotisations URSSAF</span>
                     <Landmark className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
                   </div>
-                  <div className="text-xl sm:text-2xl font-black text-text font-mono">981,75 €</div>
-                  <div className="text-[10px] text-amber-700 dark:text-amber-400 font-bold">Échéance: 30 nov. 2026</div>
-                  <p className="text-[10px] text-muted">Taux légal 2026 : {URSSAF_RATES_2026.bnc_ssi.labelPercent}</p>
+                  <div className="text-xl sm:text-2xl font-black text-text font-mono">
+                    {demoMetrics.cotisationsUrssaf.toLocaleString("fr-FR", { minimumFractionDigits: 2 })} €
+                  </div>
+                  <div className="text-[10px] text-amber-700 dark:text-amber-400 font-bold">
+                    Échéance : {demoMetrics.urssafDueDateLabel}
+                  </div>
+                  <p className="text-[10px] text-muted">Taux légal 2026 : {demoMetrics.urssafRateLabel}</p>
                 </Card>
 
                 <Card className="p-4 space-y-1.5 bg-surface border-border">
@@ -436,9 +462,13 @@ export function GuestEditorPageContent() {
                     <span className="text-[11px] font-bold uppercase tracking-wider">Net estimé</span>
                     <Receipt className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                   </div>
-                  <div className="text-xl sm:text-2xl font-black text-emerald-700 dark:text-emerald-400 font-mono">2 959,70 €</div>
-                  <p className="text-[10px] text-muted">Après cotisations et IR</p>
-                  <p className="text-[10px] text-slate-600 dark:text-slate-300 font-mono">TMI estimé : 11%</p>
+                  <div className="text-xl sm:text-2xl font-black text-emerald-700 dark:text-emerald-400 font-mono">
+                    {demoMetrics.netEstime.toLocaleString("fr-FR", { minimumFractionDigits: 2 })} €
+                  </div>
+                  <p className="text-[10px] text-muted">avant impôt • Ce mois-ci</p>
+                  <p className="text-[10px] text-slate-600 dark:text-slate-300 font-mono">
+                    CA ({demoMetrics.caEncaisse.toLocaleString("fr-FR")} €) - Cotisations ({demoMetrics.cotisationsUrssaf.toLocaleString("fr-FR")} €)
+                  </p>
                 </Card>
               </div>
 
@@ -448,11 +478,11 @@ export function GuestEditorPageContent() {
                 <Card className="lg:col-span-3 p-5 space-y-4 bg-surface border-border">
                   <div className="flex items-center justify-between">
                     <h3 className="text-sm font-bold text-text">Évolution du CA</h3>
-                    <span className="text-xs text-muted font-medium">Année 2026</span>
+                    <span className="text-xs text-muted font-medium">Année {demoMetrics.currentYear}</span>
                   </div>
                   <div className="w-full pt-2">
                     <div className="h-44 flex items-end justify-between gap-3 px-2 pb-2 border-b border-border">
-                      {mockMonthlyCa.map((item, idx) => {
+                      {demoMetrics.monthlyCa.map((item, idx) => {
                         const heightPct = (item.ca / 5000) * 100;
                         return (
                           <div key={idx} className="flex-1 flex flex-col items-center gap-2 group">
@@ -479,11 +509,13 @@ export function GuestEditorPageContent() {
                     <div className="flex justify-around mt-4 pt-2 text-xs">
                       <div className="text-center">
                         <p className="text-muted text-[11px]">Meilleur mois</p>
-                        <p className="font-bold text-text mt-0.5">Mai : 4 250,00 €</p>
+                        <p className="font-bold text-text mt-0.5">{demoMetrics.bestMonthLabel}</p>
                       </div>
                       <div className="text-center">
                         <p className="text-muted text-[11px]">Moyenne mensuelle</p>
-                        <p className="font-bold text-text mt-0.5">2 950,00 €</p>
+                        <p className="font-bold text-text mt-0.5">
+                          {demoMetrics.averageMonthlyCa.toLocaleString("fr-FR", { minimumFractionDigits: 2 })} €
+                        </p>
                       </div>
                     </div>
                   </div>
@@ -509,14 +541,14 @@ export function GuestEditorPageContent() {
                     <div className="space-y-2">
                       <div className="flex justify-between text-xs font-semibold">
                         <span className="text-text">Franchise de TVA</span>
-                        <span className="text-muted font-mono">{VAT_THRESHOLDS_2026.services.base.toLocaleString("fr-FR", { minimumFractionDigits: 2 })} €</span>
+                        <span className="text-muted font-mono">{demoMetrics.vatThreshold.toLocaleString("fr-FR", { minimumFractionDigits: 2 })} €</span>
                       </div>
                       <div className="h-2.5 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
-                        <div className="h-full bg-blue-600 rounded-full" style={{ width: "10.8%" }} />
+                        <div className="h-full bg-blue-600 rounded-full" style={{ width: `${demoMetrics.vatGaugePct}%` }} />
                       </div>
                       <div className="flex justify-between text-[11px] text-muted pt-1">
-                        <span>CA Actuel: <strong>4 250,00 €</strong></span>
-                        <span>Reste: <strong>{(VAT_THRESHOLDS_2026.services.base - 4250).toLocaleString("fr-FR", { minimumFractionDigits: 2 })} €</strong></span>
+                        <span>CA annuel cumulé: <strong>{demoMetrics.cumulativeAnnualCa.toLocaleString("fr-FR", { minimumFractionDigits: 2 })} €</strong></span>
+                        <span>Reste: <strong>{demoMetrics.vatRemaining.toLocaleString("fr-FR", { minimumFractionDigits: 2 })} €</strong></span>
                       </div>
                     </div>
 
@@ -574,8 +606,8 @@ export function GuestEditorPageContent() {
                       <tr className="hover:bg-surface-hover transition-colors">
                         <td className="py-3 px-3 font-mono font-bold text-text">FAC-2026-003</td>
                         <td className="py-3 px-3 font-semibold text-text">Aura Conseil SAS</td>
-                        <td className="py-3 px-3 text-muted">18 mai 2026</td>
-                        <td className="py-3 px-3 text-muted">18 juin 2026</td>
+                        <td className="py-3 px-3 text-muted">{sampleDates.fac1Date}</td>
+                        <td className="py-3 px-3 text-muted">{sampleDates.fac1Due}</td>
                         <td className="py-3 px-3 font-mono font-bold text-text text-right">1 800,00 €</td>
                         <td className="py-3 px-3 text-center">
                           <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 dark:bg-amber-500/15 text-amber-800 dark:text-amber-400 border border-amber-300 dark:border-amber-500/30">
@@ -586,8 +618,8 @@ export function GuestEditorPageContent() {
                       <tr className="hover:bg-surface-hover transition-colors">
                         <td className="py-3 px-3 font-mono font-bold text-text">FAC-2026-002</td>
                         <td className="py-3 px-3 font-semibold text-text">Studio Apex SAS</td>
-                        <td className="py-3 px-3 text-muted">02 mai 2026</td>
-                        <td className="py-3 px-3 text-muted">15 mai 2026</td>
+                        <td className="py-3 px-3 text-muted">{sampleDates.fac2Date}</td>
+                        <td className="py-3 px-3 text-muted">{sampleDates.fac2Due}</td>
                         <td className="py-3 px-3 font-mono font-bold text-text text-right">2 750,00 €</td>
                         <td className="py-3 px-3 text-center">
                           <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 dark:bg-emerald-500/15 text-emerald-800 dark:text-emerald-400 border border-emerald-300 dark:border-emerald-500/30">
@@ -598,8 +630,8 @@ export function GuestEditorPageContent() {
                       <tr className="hover:bg-surface-hover transition-colors">
                         <td className="py-3 px-3 font-mono font-bold text-text">FAC-2026-001</td>
                         <td className="py-3 px-3 font-semibold text-text">Nexus Digital SARL</td>
-                        <td className="py-3 px-3 text-muted">28 avr. 2026</td>
-                        <td className="py-3 px-3 text-muted">05 mai 2026</td>
+                        <td className="py-3 px-3 text-muted">{sampleDates.fac3Date}</td>
+                        <td className="py-3 px-3 text-muted">{sampleDates.fac3Due}</td>
                         <td className="py-3 px-3 font-mono font-bold text-text text-right">1 500,00 €</td>
                         <td className="py-3 px-3 text-center">
                           <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 dark:bg-emerald-500/15 text-emerald-800 dark:text-emerald-400 border border-emerald-300 dark:border-emerald-500/30">
@@ -951,7 +983,7 @@ export function GuestEditorPageContent() {
                       <tr className="hover:bg-surface-hover transition-colors">
                         <td className="py-3 px-3 font-mono font-bold text-text">DEV-2026-001</td>
                         <td className="py-3 px-3 font-semibold text-text">Acme Studio SARL</td>
-                        <td className="py-3 px-3 text-muted">15 mai 2026</td>
+                        <td className="py-3 px-3 text-muted">{sampleDates.dev1Date}</td>
                         <td className="py-3 px-3 font-mono font-bold text-text text-right">1 500,00 €</td>
                         <td className="py-3 px-3 text-center">
                           <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 dark:bg-emerald-500/15 text-emerald-800 dark:text-emerald-400 border border-emerald-300 dark:border-emerald-500/30">
@@ -987,7 +1019,7 @@ export function GuestEditorPageContent() {
                       <tr className="hover:bg-surface-hover transition-colors">
                         <td className="py-3 px-3 font-mono font-bold text-text">DEV-2026-002</td>
                         <td className="py-3 px-3 font-semibold text-text">Studio Apex SAS</td>
-                        <td className="py-3 px-3 text-muted">10 mai 2026</td>
+                        <td className="py-3 px-3 text-muted">{sampleDates.dev2Date}</td>
                         <td className="py-3 px-3 font-mono font-bold text-text text-right">850,00 €</td>
                         <td className="py-3 px-3 text-center">
                           <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 dark:bg-blue-500/15 text-blue-800 dark:text-blue-400 border border-blue-300 dark:border-blue-500/30">
