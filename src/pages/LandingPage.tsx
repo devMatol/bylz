@@ -710,7 +710,7 @@ export function LandingPage() {
                 <div>
                   <Link to={`/signup?plan=solo&billing=${billingCycle}`} onClick={() => trackCtaClick("tarifs")} className="block w-full pt-1">
                     <button className={`${btnPrimary} w-full py-2.5 sm:py-3.5 text-sm sm:text-base`}>
-                      Choisir Solo
+                      Essayer Solo 14 jours
                     </button>
                   </Link>
                   <p className="text-[10px] sm:text-[11px] text-slate-500 text-center mt-1.5 sm:mt-2">
@@ -783,7 +783,7 @@ export function LandingPage() {
                 <div>
                   <Link to={`/signup?plan=pro&billing=${billingCycle}`} onClick={() => trackCtaClick("tarifs")} className="block w-full pt-1">
                     <button className={`${btnPrimary} w-full py-2.5 sm:py-3.5 text-sm sm:text-base`}>
-                      Choisir Pro
+                      Essayer Pro 14 jours
                     </button>
                   </Link>
                   <p className="text-[10px] sm:text-[11px] text-slate-500 text-center mt-1.5 sm:mt-2">

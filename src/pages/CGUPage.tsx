@@ -53,7 +53,20 @@ export function CGUPage() {
         <section className="space-y-2">
           <h2 className="text-lg font-bold text-slate-900">5. Abonnements & Résiliation</h2>
           <p>
-            Les abonnements payants sont souscrits sans engagement de durée. L'utilisateur peut interrompre ou modifier son abonnement à tout moment sans aucun frais depuis son espace de gestion Stripe Customer Portal.
+            Les abonnements payants sont souscrits sans engagement de durée. L'utilisateur peut interrompre ou modifier son abonnement à tout moment sans aucun frais depuis son espace de gestion Stripe Customer Portal ou depuis les paramètres de son compte.
+          </p>
+        </section>
+
+        <section className="space-y-2">
+          <h2 className="text-lg font-bold text-slate-900">6. Essai gratuit de 14 jours</h2>
+          <p>
+            Une période d'essai gratuit de quatorze (14) jours est proposée lors de la première souscription à un forfait payant (Solo ou Pro). Cette offre d'essai est strictement réservée aux nouveaux abonnés et n'est éligible qu'une seule fois par utilisateur (compte et identifiant de paiement uniques).
+          </p>
+          <p>
+            Lors de la souscription, les coordonnées de carte bancaire sont renseignées de façon sécurisée via l'infrastructure de paiement Stripe. Aucun montant (0,00 €) n'est débité au moment de la souscription.
+          </p>
+          <p>
+            À l'issue des 14 jours d'essai, le premier prélèvement correspondant au montant du forfait sélectionné intervient automatiquement à J+14, sauf si l'utilisateur résilie son abonnement avant l'échéance des 14 jours depuis ses paramètres de compte. La résiliation pendant la période d'essai interrompt immédiatement l'abonnement sans aucun frais ni débit.
           </p>
         </section>
       </main>

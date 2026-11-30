@@ -64,7 +64,7 @@ test("SignupPage : rappel du plan choisi (Solo/Pro), lien Changer de plan et red
   const signupFile = fs.readFileSync(path.join(rootDir, "src/pages/SignupPage.tsx"), "utf8");
 
   assert.match(signupFile, /isPaidPlan \? planName : "Créez votre espace Bylz"/);
-  assert.match(signupFile, /Paiement sécurisé après création du compte/);
+  assert.match(signupFile, /14 jours d'essai offerts pour un premier abonnement \(0 € prélevé aujourd'hui\)/);
   assert.match(signupFile, /Changer de plan/);
   assert.match(signupFile, /to="\/tarifs"/);
   assert.match(signupFile, /stripe-checkout/);

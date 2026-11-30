@@ -310,7 +310,7 @@ export function SignupPage() {
       title={isPaidPlan ? planName : "Créez votre espace Bylz"}
       subtitle={
         isPaidPlan
-          ? `${planPrice} • Paiement sécurisé après création du compte`
+          ? "14 jours d'essai offerts pour un premier abonnement (0 € prélevé aujourd'hui)"
           : "Gratuit pour toujours jusqu'à 3 factures/mois, sans carte bancaire"
       }
       footer={
@@ -335,7 +335,7 @@ export function SignupPage() {
               <span>{planName} — {planPrice}</span>
             </div>
             <p className="text-xs font-semibold text-slate-700">
-              Paiement sécurisé après création du compte
+              14 jours d'essai offerts pour un premier abonnement (0 € prélevé aujourd'hui), résiliable à tout moment depuis vos paramètres.
             </p>
           </div>
           <Link

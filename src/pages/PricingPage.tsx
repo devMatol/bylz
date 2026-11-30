@@ -187,7 +187,7 @@ export function PricingPage() {
               <div className="pt-8">
                 <Link to={`/signup?plan=solo&billing=${billingCycle}`} className="block w-full">
                   <Button variant="primary" className="w-full justify-center min-h-[44px] bg-blue-600 hover:bg-blue-700 text-white font-bold shadow-md">
-                    Choisir Solo
+                    Essayer Solo 14 jours
                   </Button>
                 </Link>
                 <p className="text-[11px] text-slate-500 text-center mt-2">
@@ -235,7 +235,7 @@ export function PricingPage() {
               <div className="pt-8">
                 <Link to={`/signup?plan=pro&billing=${billingCycle}`} className="block w-full">
                   <Button variant="primary" className="w-full justify-center min-h-[44px] bg-blue-600 hover:bg-blue-700 text-white font-bold">
-                    Choisir Pro
+                    Essayer Pro 14 jours
                   </Button>
                 </Link>
                 <p className="text-[11px] text-slate-500 text-center mt-2">

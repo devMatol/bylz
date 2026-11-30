@@ -499,7 +499,7 @@ function renderPageBody(routePath, meta, articles) {
             </ul>
           </div>
           <a href="/signup?plan=solo&billing=annual" class="w-full py-3 rounded-full bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm text-center shadow-lg transition-all">
-            Essai 14 jours offerts
+            Essayer Solo 14 jours
           </a>
         </div>
 
@@ -517,7 +517,7 @@ function renderPageBody(routePath, meta, articles) {
             </ul>
           </div>
           <a href="/signup?plan=pro&billing=annual" class="w-full py-3 rounded-full border border-slate-200 hover:bg-slate-100 text-slate-900 font-bold text-sm text-center transition-all">
-            Essai 14 jours offerts
+            Essayer Pro 14 jours
           </a>
         </div>
       </section>
@@ -814,6 +814,46 @@ function renderPageBody(routePath, meta, articles) {
                 <p class="text-xs text-slate-700">Hébergement chiffré TLS 1.3, sauvegardes quotidiennes et conformité totale RGPD.</p>
               </div>
             </div>
+          </div>
+        </div>
+      </section>
+    `;
+  } else if (routePath === "cgu") {
+    mainContent = `
+      <section class="max-w-4xl mx-auto space-y-8 pt-8 pb-20">
+        <header class="space-y-4">
+          <h1 class="text-3xl sm:text-5xl font-black tracking-tight text-slate-900">
+            Conditions Générales d'Utilisation (CGU)
+          </h1>
+          <p class="text-xs text-slate-500">Dernière mise à jour : 21 août 2026</p>
+        </header>
+        <div class="space-y-6 text-sm text-slate-700 leading-relaxed">
+          <div class="bg-white border border-slate-200 rounded-2xl p-8 space-y-4">
+            <h2 class="text-xl font-bold text-slate-900">1. Objet du service & Prestataire</h2>
+            <p>Le service en ligne Bylz.fr est édité et fourni par la société <strong>ARABACI HOLDING</strong>, SASU au capital de 1 000 €, immatriculée au RCS de Bordeaux sous le numéro 908 662 950 (SIRET 908 662 950 00017), siège social : 21 B rue Général de Castelnau, 33700 Mérignac.</p>
+            <p>Bylz fournit une plateforme SaaS d'édition de factures PDF avec mentions légales obligatoires, de devis, d'aide au calcul indicatif des cotisations sociales et de suivi des seuils de franchise en base de TVA pour les indépendants et micro-entrepreneurs.</p>
+          </div>
+          <div class="bg-white border border-slate-200 rounded-2xl p-8 space-y-4">
+            <h2 class="text-xl font-bold text-slate-900">2. Accès et inscription</h2>
+            <p>L'accès aux offres Starter (Gratuit), Solo et Pro nécessite la création d'un compte utilisateur. L'utilisateur s'engage à fournir des informations réelles, exactes et légales (numéro SIRET, identité) lors de son inscription.</p>
+          </div>
+          <div class="bg-white border border-slate-200 rounded-2xl p-8 space-y-4">
+            <h2 class="text-xl font-bold text-slate-900">3. Rapprochement Bancaire (DSP2)</h2>
+            <p>L'accès aux fonctionnalités de synchronisation et de rapprochement bancaire automatique repose sur l'intégration d'Enable Banking, partenaire d'agrégation d'informations sur les comptes (AIS) agréé conformément à la réglementation européenne DSP2.</p>
+          </div>
+          <div class="bg-white border border-slate-200 rounded-2xl p-8 space-y-4">
+            <h2 class="text-xl font-bold text-slate-900">4. Assistant IA & Messagerie Instantanée</h2>
+            <p>Bylz met à disposition un assistant IA accessible via WhatsApp permettant d'exécuter des actions à la demande de l'utilisateur. L'assistant opère strictement sous le contrôle et les droits d'accès du compte de l'utilisateur.</p>
+          </div>
+          <div class="bg-white border border-slate-200 rounded-2xl p-8 space-y-4">
+            <h2 class="text-xl font-bold text-slate-900">5. Abonnements & Résiliation</h2>
+            <p>Les abonnements payants sont souscrits sans engagement de durée. L'utilisateur peut interrompre ou modifier son abonnement à tout moment sans aucun frais depuis son espace de gestion Stripe Customer Portal ou depuis les paramètres de son compte.</p>
+          </div>
+          <div class="bg-white border border-slate-200 rounded-2xl p-8 space-y-4">
+            <h2 class="text-xl font-bold text-slate-900">6. Essai gratuit de 14 jours</h2>
+            <p>Une période d'essai gratuit de quatorze (14) jours est proposée lors de la première souscription à un forfait payant (Solo ou Pro). Cette offre d'essai est strictement réservée aux nouveaux abonnés et n'est éligible qu'une seule fois par utilisateur (compte et identifiant de paiement uniques).</p>
+            <p>Lors de la souscription, les coordonnées de carte bancaire sont renseignées de façon sécurisée via l'infrastructure de paiement Stripe. Aucun montant (0,00 €) n'est débité au moment de la souscription.</p>
+            <p>À l'issue des 14 jours d'essai, le premier prélèvement correspondant au montant du forfait sélectionné intervient automatiquement à J+14, sauf si l'utilisateur résilie son abonnement avant l'échéance des 14 jours depuis ses paramètres de compte. La résiliation pendant la période d'essai interrompt immédiatement l'abonnement sans aucun frais ni débit.</p>
           </div>
         </div>
       </section>
