@@ -1,6 +1,7 @@
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
 import Stripe from 'npm:stripe@17.7.0';
 import { createClient } from 'npm:@supabase/supabase-js@2.49.1';
+import { sendGa4Event } from '../_shared/ga4.ts';
 
 const stripeSecret = Deno.env.get('STRIPE_SECRET_KEY')!;
 const stripeWebhookSecret = Deno.env.get('STRIPE_WEBHOOK_SECRET')!;
@@ -104,6 +105,29 @@ async function handleWebhookEvent(event: Stripe.Event) {
         }
 
         await query;
+
+        const amountTotal = (session.amount_total ?? 0) / 100;
+        const currency = (session.currency ?? 'eur').toUpperCase();
+        await sendGa4Event({
+          userId,
+          userRefusedConsent: session.metadata?.cookie_consent === 'denied',
+          event: {
+            name: 'purchase',
+            params: {
+              transaction_id: session.id,
+              value: amountTotal,
+              currency,
+              items: [
+                {
+                  item_id: session.metadata?.plan || 'subscription',
+                  item_name: `Bylz Plan ${session.metadata?.plan || 'Subscription'}`,
+                  price: amountTotal,
+                  quantity: 1,
+                },
+              ],
+            },
+          },
+        });
       }
 
       // Handle Connect Payment Link payment for invoice
@@ -200,6 +224,50 @@ async function handleWebhookEvent(event: Stripe.Event) {
         .eq('stripe_customer_id', customerId);
 
       console.log(`Subscription deleted for customer ${customerId}: plan set to starter`);
+      break;
+    }
+
+    case 'invoice.paid': {
+      const invoice = event.data.object as Stripe.Invoice;
+      const amountPaid = (invoice.amount_paid ?? 0) / 100;
+      const currency = (invoice.currency ?? 'eur').toUpperCase();
+      const customerId = invoice.customer as string;
+      const subscriptionId = (typeof invoice.subscription === 'string' ? invoice.subscription : (invoice.subscription as any)?.id) as string | undefined;
+
+      let userId = (invoice.metadata as any)?.user_id;
+      if (!userId && customerId) {
+        try {
+          const { data: prof } = await supabase
+            .from('profiles')
+            .select('id')
+            .eq('stripe_customer_id', customerId)
+            .maybeSingle();
+          userId = prof?.id;
+        } catch {
+          // ignore lookup error
+        }
+      }
+
+      await sendGa4Event({
+        userId,
+        userRefusedConsent: (invoice.metadata as any)?.cookie_consent === 'denied',
+        event: {
+          name: 'purchase',
+          params: {
+            transaction_id: invoice.id,
+            value: amountPaid,
+            currency,
+            items: [
+              {
+                item_id: subscriptionId || 'subscription_renewal',
+                item_name: 'Bylz Abonnement',
+                price: amountPaid,
+                quantity: 1,
+              },
+            ],
+          },
+        },
+      });
       break;
     }
 
