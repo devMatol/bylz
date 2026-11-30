@@ -104,42 +104,46 @@ export function CookieConsentBanner() {
     <div
       role="region"
       aria-label="Gestion des cookies et du consentement"
-      className="fixed bottom-0 inset-x-0 z-50 p-4 sm:p-6 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 shadow-2xl transition-all animate-in fade-in slide-in-from-bottom-4 duration-300"
+      className="fixed bottom-0 inset-x-0 z-50 p-3 sm:p-5 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 shadow-2xl transition-all animate-in fade-in slide-in-from-bottom-4 duration-300"
     >
       <div className="max-w-5xl mx-auto">
         {!isCustomizeOpen ? (
-          <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-            <div className="space-y-1.5 max-w-2xl">
-              <div className="flex items-center gap-2">
-                <Shield className="w-5 h-5 text-blue-600 dark:text-blue-400 shrink-0" />
-                <h3 className="font-extrabold text-sm sm:text-base text-slate-900 dark:text-white">
+          <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-2.5 sm:gap-4">
+            <div className="space-y-1 max-w-2xl">
+              <div className="flex items-center gap-1.5">
+                <Shield className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" />
+                <h3 className="font-extrabold text-xs sm:text-sm text-slate-900 dark:text-white">
                   Respect de votre vie privée & Cookies
                 </h3>
               </div>
-              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-                Bylz utilise des cookies strictement nécessaires au fonctionnement du service et, avec votre accord, des traceurs de mesure d'audience (Google Analytics 4) et de suivi des conversions (Google Ads) afin d'améliorer la plateforme. Votre choix est conservé pendant 6 mois et modifiable à tout moment.
+              <p className="text-[11px] sm:text-xs text-slate-600 dark:text-slate-300 leading-tight">
+                Bylz utilise des cookies techniques et, avec votre accord, des traceurs de mesure d'audience et de performance. Voir notre{" "}
+                <a href="/confidentialite" className="underline hover:text-blue-600">
+                  politique de confidentialité
+                </a>
+                .
               </p>
             </div>
 
-            <div className="flex flex-wrap sm:flex-nowrap items-center gap-2.5 w-full md:w-auto shrink-0 pt-2 md:pt-0">
+            <div className="grid grid-cols-3 gap-2 w-full md:flex md:w-auto shrink-0 pt-1 md:pt-0">
               <button
                 type="button"
                 onClick={handleRefuseAll}
-                className="flex-1 sm:flex-none px-4 py-2.5 min-h-[44px] rounded-lg border-2 border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 font-bold text-xs sm:text-sm transition-colors text-center cursor-pointer focus-visible:outline-2 focus-visible:outline-blue-600"
+                className="px-2 py-2 min-h-[40px] rounded-lg border-2 border-slate-400 dark:border-slate-600 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-900 dark:text-white font-bold text-xs transition-colors text-center cursor-pointer flex items-center justify-center focus-visible:outline-2 focus-visible:outline-blue-600"
               >
                 Tout refuser
               </button>
               <button
                 type="button"
                 onClick={() => setIsCustomizeOpen(true)}
-                className="flex-1 sm:flex-none px-4 py-2.5 min-h-[44px] rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 font-medium text-xs sm:text-sm transition-colors text-center cursor-pointer focus-visible:outline-2 focus-visible:outline-blue-600"
+                className="px-2 py-2 min-h-[40px] rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold text-xs transition-colors text-center cursor-pointer flex items-center justify-center focus-visible:outline-2 focus-visible:outline-blue-600"
               >
                 Personnaliser
               </button>
               <button
                 type="button"
                 onClick={handleAcceptAll}
-                className="w-full sm:w-auto px-5 py-2.5 min-h-[44px] rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs sm:text-sm shadow-md transition-colors text-center cursor-pointer focus-visible:outline-2 focus-visible:outline-blue-600"
+                className="px-2 py-2 min-h-[40px] rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-md transition-colors text-center cursor-pointer flex items-center justify-center focus-visible:outline-2 focus-visible:outline-blue-600"
               >
                 Tout accepter
               </button>
