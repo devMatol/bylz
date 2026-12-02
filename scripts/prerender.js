@@ -4,6 +4,7 @@ import { createClient } from "@supabase/supabase-js";
 import { SEO_METADATA } from "../src/lib/seoMeta.ts";
 import { BLOG_SLUG_REDIRECTS } from "../src/lib/blogSlugs.ts";
 import { BLOG_ARTICLES } from "../src/data/blogArticles.ts";
+import { HOME_FAQS } from "../src/data/faqData.ts";
 
 function loadEnv() {
   const envPath = path.resolve(process.cwd(), ".env");
@@ -73,24 +74,14 @@ const staticPages = [
       {
         "@context": "https://schema.org",
         "@type": "FAQPage",
-        "mainEntity": [
-          {
-            "@type": "Question",
-            "name": "Bylz est-il conforme à la réforme de la facturation électronique 2026 ?",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "Bylz intègre toutes les mentions légales obligatoires sur vos factures PDF et prépare activement l'intégration du standard Factur-X pour la facturation électronique."
-            }
-          },
-          {
-            "@type": "Question",
-            "name": "Puis-je utiliser Bylz gratuitement ?",
-            "acceptedAnswer": {
-              "@type": "Answer",
-              "text": "Oui, le plan Starter gratuit permet de créer vos factures sans carte bancaire requise."
-            }
+        "mainEntity": HOME_FAQS.map(item => ({
+          "@type": "Question",
+          "name": item.q,
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": item.a
           }
-        ]
+        }))
       }
     ]
   },
@@ -418,37 +409,61 @@ function renderPageBody(routePath, meta, articles) {
     mainContent = `
       <section class="text-center max-w-4xl mx-auto space-y-6 pt-8 pb-16">
         <h1 class="text-4xl sm:text-6xl font-black tracking-tight text-slate-900 leading-tight">
-          Vos factures en 3 clics, même si vous venez de vous lancer
+          Toute votre micro-entreprise au même endroit, même si vous venez de vous lancer.
         </h1>
         <p class="text-lg sm:text-xl text-slate-700 max-w-2xl mx-auto leading-relaxed">
-          Créez vos devis et factures conformes, suivez votre chiffre d'affaires et estimez vos cotisations sans jargon.
+          Devis, factures, clients, catalogue, relances, suivi URSSAF et TVA : Bylz suit tout pour vous, avec un assistant IA qui vous aide au quotidien.
         </p>
         <div class="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4">
-          <a href="/signup" class="w-full sm:w-auto px-8 py-4 rounded-full bg-blue-600 hover:bg-blue-700 text-white font-bold text-base shadow-xl shadow-[#6e7cf0]/25 transition-all text-center">
+          <a href="/signup" class="w-full sm:w-auto px-8 py-4 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold text-base shadow-sm transition-all text-center">
             Créer mon compte gratuit
           </a>
-          <a href="/essai" class="w-full sm:w-auto px-8 py-4 rounded-full border border-slate-200 hover:bg-slate-100 text-slate-900 font-bold text-base transition-all text-center">
+          <a href="/essai" class="w-full sm:w-auto px-8 py-4 rounded-xl border border-slate-300 hover:bg-slate-100 text-slate-900 font-bold text-base transition-all text-center">
             Voir Bylz en 30 secondes
+          </a>
+        </div>
+        <p class="text-xs text-slate-700 font-semibold">
+          Gratuit jusqu'à 3 factures/mois · Sans carte bancaire · Sans engagement
+        </p>
+      </section>
+
+      <section class="space-y-6 pb-16">
+        <h2 class="text-2xl font-extrabold text-slate-900 text-center">Tout ce que fait Bylz</h2>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <a href="/fonctionnalites#devis-factures" class="bg-slate-50 border border-slate-200 rounded-2xl p-6 space-y-2">
+            <h3 class="text-lg font-bold text-slate-900">Devis et factures</h3>
+            <p class="text-sm text-slate-700">Créez vos devis, transformez-les en factures ou avoirs en 1 clic et téléchargez vos PDF.</p>
+          </a>
+          <a href="/fonctionnalites#clients" class="bg-slate-50 border border-slate-200 rounded-2xl p-6 space-y-2">
+            <h3 class="text-lg font-bold text-slate-900">Clients</h3>
+            <p class="text-sm text-slate-700">Enregistrez vos clients particuliers et entreprises avec recherche automatique par SIRET.</p>
+          </a>
+          <a href="/fonctionnalites#catalogue" class="bg-slate-50 border border-slate-200 rounded-2xl p-6 space-y-2">
+            <h3 class="text-lg font-bold text-slate-900">Catalogue</h3>
+            <p class="text-sm text-slate-700">Sauvegardez vos prestations et produits avec leurs tarifs HT pour facturer plus vite.</p>
+          </a>
+          <a href="/fonctionnalites#suivi" class="bg-slate-50 border border-slate-200 rounded-2xl p-6 space-y-2">
+            <h3 class="text-lg font-bold text-slate-900">Suivi commercial</h3>
+            <p class="text-sm text-slate-700">Suivez l'état de chaque devis et facture (brouillon, en attente, en retard, payée).</p>
+          </a>
+          <a href="/fonctionnalites#declarations" class="bg-slate-50 border border-slate-200 rounded-2xl p-6 space-y-2">
+            <h3 class="text-lg font-bold text-slate-900">Déclarations et TVA</h3>
+            <p class="text-sm text-slate-700">Consultez l'estimation de vos cotisations URSSAF, la jauge TVA et votre livre des recettes.</p>
+          </a>
+          <a href="/fonctionnalites#relances" class="bg-slate-50 border border-slate-200 rounded-2xl p-6 space-y-2">
+            <h3 class="text-lg font-bold text-slate-900">Relances d'impayés</h3>
+            <p class="text-sm text-slate-700">Envoyez des rappels manuels ou activez des relances automatiques par e-mail selon vos délais.</p>
+          </a>
+          <a href="/fonctionnalites#assistant-ia" class="bg-blue-50 border border-blue-200 rounded-2xl p-6 space-y-2 md:col-span-3">
+            <h3 class="text-lg font-bold text-slate-900">Assistant IA (Web et WhatsApp, offre Pro)</h3>
+            <p class="text-sm text-slate-700">Préparez vos brouillons et consultez votre chiffre d'affaires depuis l'app web ou WhatsApp.</p>
           </a>
         </div>
       </section>
 
-      <section class="grid grid-cols-1 md:grid-cols-3 gap-8 pb-20">
-        <div class="bg-white border border-slate-200 rounded-2xl p-8 space-y-4">
-          <div class="w-12 h-12 rounded-xl bg-blue-50 flex items-center justify-center text-blue-700 text-2xl font-bold">⚡</div>
-          <h2 class="text-xl font-bold text-slate-900">Factures en 3 clics</h2>
-          <p class="text-sm text-slate-700 leading-relaxed">Sélectionnez un client, ajoutez une prestation et téléchargez votre facture PDF conforme.</p>
-        </div>
-        <div class="bg-white border border-slate-200 rounded-2xl p-8 space-y-4">
-          <div class="w-12 h-12 rounded-xl bg-blue-50 flex items-center justify-center text-blue-700 text-2xl font-bold">📊</div>
-          <h2 class="text-xl font-bold text-slate-900">Cotisations calculées automatiquement</h2>
-          <p class="text-sm text-slate-700 leading-relaxed">Estimation en direct de vos cotisations URSSAF selon votre activité, sans calcul manuel.</p>
-        </div>
-        <div class="bg-white border border-slate-200 rounded-2xl p-8 space-y-4">
-          <div class="w-12 h-12 rounded-xl bg-blue-50 flex items-center justify-center text-blue-700 text-2xl font-bold">🤖</div>
-          <h2 class="text-xl font-bold text-slate-900">Assistant WhatsApp</h2>
-          <p class="text-sm text-slate-700 leading-relaxed">Créez vos factures et devis directement par message texte ou vocal depuis votre téléphone.</p>
-        </div>
+      <section class="space-y-4 pb-16 max-w-3xl mx-auto">
+        <h2 class="text-2xl font-extrabold text-slate-900 text-center">Questions fréquentes</h2>
+        ${HOME_FAQS.map(f => `<div class="bg-white border border-slate-200 rounded-xl p-5 space-y-2"><h3 class="font-bold text-slate-900">${f.q}</h3><p class="text-sm text-slate-700">${f.a}</p></div>`).join("\n")}
       </section>
     `;
   } else if (routePath === "tarifs") {
@@ -527,37 +542,52 @@ function renderPageBody(routePath, meta, articles) {
     mainContent = `
       <section class="text-center max-w-3xl mx-auto space-y-4 pt-8 pb-12">
         <h1 class="text-3xl sm:text-5xl font-black tracking-tight text-slate-900">
-          Toutes les fonctionnalités dont votre micro-entreprise a besoin
+          Tous les modules de Bylz pour gérer votre micro-entreprise
         </h1>
         <p class="text-base sm:text-lg text-slate-700">
-          Bylz combine un outil de facturation légal ultra-rapide et un véritable copilote fiscal automatisé.
+          De l'édition de devis et factures au suivi des paiements, aux déclarations URSSAF estimées et à l'assistant IA, chaque module est conçu pour travailler avec les autres sans ressaisie.
         </p>
       </section>
 
-      <section class="grid grid-cols-1 md:grid-cols-2 gap-8 pb-20">
-        <div class="bg-white border border-slate-200 rounded-2xl p-8 space-y-3">
-          <h2 class="text-xl font-bold text-slate-900">Facturation PDF</h2>
-          <p class="text-sm text-slate-700 leading-relaxed">Émettez des devis et factures PDF avec les mentions légales obligatoires et préparez l'arrivée de la facturation électronique.</p>
+      <section class="space-y-6 pb-20">
+        <div id="devis-factures" class="bg-white border border-slate-200 rounded-2xl p-8 space-y-3">
+          <h2 class="text-xl font-bold text-slate-900">Devis et factures PDF</h2>
+          <p class="text-sm text-slate-700 leading-relaxed">Créez des devis et factures avec mentions légales essentielles pré-remplies et numérotation séquentielle sans rupture, puis transformez un devis en facture en 1 clic.</p>
+          <div class="flex gap-3 pt-2"><a href="/essai?tab=invoice" class="font-bold text-blue-700">Essayer dans la démo</a><a href="/signup" class="font-bold text-slate-800">Créer mon compte</a></div>
         </div>
-        <div class="bg-white border border-slate-200 rounded-2xl p-8 space-y-3">
-          <h2 class="text-xl font-bold text-slate-900">Pilotage Fiscal & Cotisations URSSAF</h2>
-          <p class="text-sm text-slate-700 leading-relaxed">Estimation automatique de vos cotisations sociales (BNC, BIC) et de votre impôt sur le revenu. Déclarations trimestrielles ou mensuelles prêtes en 1 clic.</p>
+        <div id="clients" class="bg-white border border-slate-200 rounded-2xl p-8 space-y-3">
+          <h2 class="text-xl font-bold text-slate-900">Clients et recherche SIRET</h2>
+          <p class="text-sm text-slate-700 leading-relaxed">Répertoire B2B et B2C avec complétion automatique par numéro SIRET et historique du chiffre d'affaires facturé par client.</p>
+          <div class="flex gap-3 pt-2"><a href="/essai?tab=clients" class="font-bold text-blue-700">Essayer dans la démo</a><a href="/signup" class="font-bold text-slate-800">Créer mon compte</a></div>
         </div>
-        <div class="bg-white border border-slate-200 rounded-2xl p-8 space-y-3">
-          <h2 class="text-xl font-bold text-slate-900">Suivi des Plafonds de Franchise TVA</h2>
-          <p class="text-sm text-slate-700 leading-relaxed">Jauge intelligente qui vous avertit lorsque votre chiffre d'affaires approche du seuil de base (37 500 € en services, 85 000 € en vente) ou du seuil majoré (41 250 € / 93 500 €).</p>
+        <div id="catalogue" class="bg-white border border-slate-200 rounded-2xl p-8 space-y-3">
+          <h2 class="text-xl font-bold text-slate-900">Catalogue de prestations et produits</h2>
+          <p class="text-sm text-slate-700 leading-relaxed">Enregistrez vos prestations de services et vos produits avec tarifs HT pour les insérer en un clic dans vos devis et factures.</p>
+          <div class="flex gap-3 pt-2"><a href="/essai?tab=catalog" class="font-bold text-blue-700">Essayer dans la démo</a><a href="/signup" class="font-bold text-slate-800">Créer mon compte</a></div>
         </div>
-        <div class="bg-white border border-slate-200 rounded-2xl p-8 space-y-3">
-          <h2 class="text-xl font-bold text-slate-900">Pilote IA sur WhatsApp</h2>
-          <p class="text-sm text-slate-700 leading-relaxed">Dictez ou écrivez simplement un message pour créer un devis ou une facture. L'IA extrait les lignes, applique les taux et génère le document.</p>
+        <div id="suivi" class="bg-white border border-slate-200 rounded-2xl p-8 space-y-3">
+          <h2 class="text-xl font-bold text-slate-900">Suivi des devis, factures et paiements</h2>
+          <p class="text-sm text-slate-700 leading-relaxed">Suivez les statuts (brouillon, en attente, en retard, partiellement payée, payée), enregistrez vos règlements et partagez un lien de consultation sécurisé.</p>
+          <div class="flex gap-3 pt-2"><a href="/essai?tab=dashboard" class="font-bold text-blue-700">Essayer dans la démo</a><a href="/signup" class="font-bold text-slate-800">Créer mon compte</a></div>
         </div>
-        <div class="bg-white border border-slate-200 rounded-2xl p-8 space-y-3">
-          <h2 class="text-xl font-bold text-slate-900">Paiement en ligne par carte (Stripe Connect)</h2>
-          <p class="text-sm text-slate-700 leading-relaxed">Permettez à vos clients de régler leurs factures en un clic par carte bancaire avec confirmation automatique des encaissements.</p>
+        <div id="declarations" class="bg-white border border-slate-200 rounded-2xl p-8 space-y-3">
+          <h2 class="text-xl font-bold text-slate-900">Déclarations : cotisations estimées, seuil de TVA et livre des recettes</h2>
+          <p class="text-sm text-slate-700 leading-relaxed">Estimation indicative de vos cotisations sociales URSSAF (BNC et BIC), jauge de seuil de franchise de TVA (37 500 € / 85 000 €) et livre des recettes exportable en CSV.</p>
+          <div class="flex gap-3 pt-2"><a href="/essai?tab=dashboard" class="font-bold text-blue-700">Essayer dans la démo</a><a href="/signup?plan=solo" class="font-bold text-slate-800">Créer mon compte</a></div>
         </div>
-        <div class="bg-white border border-slate-200 rounded-2xl p-8 space-y-3">
-          <h2 class="text-xl font-bold text-slate-900">Relances Automatiques d'Impayés</h2>
-          <p class="text-sm text-slate-700 leading-relaxed">Programmez des relances polies et professionnelles par e-mail avant et après l'échéance pour réduire drastiquement vos délais de paiement.</p>
+        <div id="relances" class="bg-white border border-slate-200 rounded-2xl p-8 space-y-3">
+          <h2 class="text-xl font-bold text-slate-900">Relances manuelles et automatiques des impayés</h2>
+          <p class="text-sm text-slate-700 leading-relaxed">Envoyez un rappel par e-mail en un clic ou configurez des relances automatiques programmées (J+7, J+14, J+30) depuis vos paramètres.</p>
+          <div class="flex gap-3 pt-2"><a href="/essai" class="font-bold text-blue-700">Essayer dans la démo</a><a href="/signup?plan=solo" class="font-bold text-slate-800">Créer mon compte</a></div>
+        </div>
+        <div id="assistant-ia" class="bg-[#011142] text-white border border-blue-800 rounded-2xl p-8 space-y-3">
+          <h2 class="text-xl font-bold text-white">Assistant IA Bylz Copilot (Application Web et WhatsApp · Offre Pro)</h2>
+          <p class="text-sm text-slate-200 leading-relaxed">Disponible avec l'offre Pro (80 €/an ou 12,90 €/mois) dans l'application web et sur WhatsApp (texte et vocal) pour préparer vos brouillons de devis et factures et consulter votre CA et l'estimation URSSAF.</p>
+          <div class="flex gap-3 pt-2"><a href="/essai" class="font-bold text-emerald-300">Essayer dans la démo</a><a href="/signup?plan=pro" class="font-bold text-white">Créer mon compte</a></div>
+        </div>
+        <div id="et-aussi" class="bg-white border border-slate-200 rounded-2xl p-8 space-y-3">
+          <h2 class="text-xl font-bold text-slate-900">Et aussi</h2>
+          <p class="text-sm text-slate-700 leading-relaxed">Importation locale de factures PDF historiques, paiement en ligne par carte (Stripe Connect, offre Pro), avoirs, signature électronique des devis et simulateurs gratuits URSSAF et TVA.</p>
         </div>
       </section>
     `;

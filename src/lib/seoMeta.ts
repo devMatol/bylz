@@ -14,8 +14,8 @@ export interface SeoRouteMeta {
 export const SEO_METADATA: Record<string, SeoRouteMeta> = {
   "/": {
     path: "",
-    title: "Bylz : Vos factures en 3 clics pour micro-entrepreneurs",
-    description: "Créez vos factures en 3 clics, suivez votre chiffre d'affaires et estimez vos cotisations URSSAF en toute simplicité. Gratuit jusqu'à 3 factures/mois.",
+    title: "Bylz : Toute votre micro-entreprise au même endroit",
+    description: "Devis, factures, clients, catalogue, relances, suivi URSSAF et TVA avec assistant IA. Offre gratuite jusqu'à 3 factures/mois, sans carte bancaire.",
     canonical: "/",
     ogType: "website"
   },
@@ -28,8 +28,8 @@ export const SEO_METADATA: Record<string, SeoRouteMeta> = {
   },
   "/fonctionnalites": {
     path: "fonctionnalites",
-    title: "Fonctionnalités Bylz : Facturation, TVA et Cotisations URSSAF",
-    description: "Découvrez l'ensemble des fonctionnalités de Bylz : édition de factures PDF en 3 clics, suivi des plafonds de TVA, calcul URSSAF et assistant WhatsApp.",
+    title: "Fonctionnalités Bylz : Devis, Factures, URSSAF, TVA et Assistant IA",
+    description: "Devis et factures PDF, clients avec SIRET, catalogue, suivi, déclarations URSSAF estimées, seuil de TVA, livre des recettes, relances et assistant IA.",
     canonical: "/fonctionnalites",
     ogType: "website"
   },
