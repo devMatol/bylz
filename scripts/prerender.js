@@ -583,11 +583,11 @@ function renderPageBody(routePath, meta, articles) {
         <div id="assistant-ia" class="bg-[#011142] text-white border border-blue-800 rounded-2xl p-8 space-y-3">
           <h2 class="text-xl font-bold text-white">Assistant IA Bylz Copilot (Application Web et WhatsApp · Offre Pro)</h2>
           <p class="text-sm text-slate-200 leading-relaxed">Disponible avec l'offre Pro (80 €/an ou 12,90 €/mois) dans l'application web et sur WhatsApp (texte et vocal) pour préparer vos brouillons de devis et factures et consulter votre CA et l'estimation URSSAF.</p>
-          <div class="flex gap-3 pt-2"><a href="/essai" class="font-bold text-emerald-300">Essayer dans la démo</a><a href="/signup?plan=pro" class="font-bold text-white">Créer mon compte</a></div>
+          <div class="flex gap-3 pt-2"><a href="/signup?plan=pro&billing=annual" class="font-bold text-emerald-300">Essayer le Plan Pro 14 jours</a></div>
         </div>
         <div id="et-aussi" class="bg-white border border-slate-200 rounded-2xl p-8 space-y-3">
           <h2 class="text-xl font-bold text-slate-900">Et aussi</h2>
-          <p class="text-sm text-slate-700 leading-relaxed">Importation locale de factures PDF historiques, paiement en ligne par carte (Stripe Connect, offre Pro), avoirs, signature électronique des devis et simulateurs gratuits URSSAF et TVA.</p>
+          <p class="text-sm text-slate-700 leading-relaxed">Importation locale de factures PDF historiques, paiement en ligne par carte (Stripe Connect, offre Pro), avoirs, signature en ligne des devis et simulateurs gratuits URSSAF et TVA.</p>
         </div>
       </section>
     `;

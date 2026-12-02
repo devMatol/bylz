@@ -18,6 +18,8 @@ import {
 import { SEO } from "../components/seo/SEO";
 import { SEO_METADATA } from "../lib/seoMeta";
 import { PLANS_DATA } from "../lib/plansData";
+import { useAuth } from "../contexts/AuthContext";
+import { trackCtaClick } from "../lib/analytics";
 import { MarketingNavbar } from "../components/marketing/MarketingNavbar";
 import { MarketingFooter } from "../components/marketing/MarketingFooter";
 import { TrustBadgesRow } from "../components/marketing/TrustBadgesRow";
@@ -30,9 +32,10 @@ export interface FeatureModuleBlockData {
   title: string;
   description: string[];
   bullets: [string, string, string];
-  demoTo: string;
+  demoTo?: string;
   signupTo: string;
   highlight?: boolean;
+  isProOffer?: boolean;
   image?: string;
   imageAlt?: string;
 }
@@ -154,9 +157,9 @@ const CORE_MODULES: FeatureModuleBlockData[] = [
       "Validation ou annulation du brouillon avant attribution du numéro définitif",
       "Consultation rapide du CA encaissé, des factures en attente et de l'estimation URSSAF",
     ],
-    demoTo: "/essai",
-    signupTo: "/signup?plan=pro",
+    signupTo: "/signup?plan=pro&billing=annual",
     highlight: true,
+    isProOffer: true,
   },
 ];
 
@@ -173,7 +176,7 @@ const SECONDARY_FEATURES = [
   },
   {
     icon: FileCheck,
-    title: "Avoirs et signature électronique",
+    title: "Avoirs et signature en ligne",
     desc: "Émettez un avoir total ou partiel depuis une facture validée et permettez à vos clients de signer vos devis en ligne depuis leur lien sécurisé (tous plans).",
   },
   {
@@ -183,9 +186,19 @@ const SECONDARY_FEATURES = [
   },
 ];
 
-function FeatureModuleBlock({ module }: { module: FeatureModuleBlockData }) {
+function FeatureModuleBlock({
+  module,
+  isTrialEligible,
+  isAuthenticated,
+}: {
+  module: FeatureModuleBlockData;
+  isTrialEligible: boolean;
+  isAuthenticated: boolean;
+}) {
   const Icon = module.icon;
   const isHighlight = Boolean(module.highlight);
+  const proTarget = isAuthenticated ? "/settings?tab=plans" : "/signup?plan=pro&billing=annual";
+  const proCtaLabel = isTrialEligible ? "Essayer le Plan Pro 14 jours" : "Choisir Pro";
 
   return (
     <section
@@ -238,32 +251,59 @@ function FeatureModuleBlock({ module }: { module: FeatureModuleBlockData }) {
           </div>
 
           <div className="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-            <Link to={module.demoTo} className="w-full sm:w-auto">
-              <Button
-                variant={isHighlight ? "outline" : "outline"}
-                className={`w-full sm:w-auto min-h-[44px] px-5 text-sm font-bold justify-center ${
-                  isHighlight
-                    ? "bg-white/10 hover:bg-white/20 text-white border-white/30"
-                    : "border-slate-300 text-slate-800 hover:bg-slate-50"
-                }`}
+            {module.isProOffer ? (
+              <Link
+                to={proTarget}
+                onClick={() => trackCtaClick("tarifs")}
+                className="w-full sm:w-auto"
               >
-                Essayer dans la démo
-              </Button>
-            </Link>
-            <Link to={module.signupTo} className="w-full sm:w-auto">
-              <Button
-                variant="primary"
-                className={`w-full sm:w-auto min-h-[44px] px-5 text-sm font-bold justify-center ${
-                  isHighlight
-                    ? "bg-emerald-600 hover:bg-emerald-500 text-white"
-                    : "bg-blue-700 hover:bg-blue-800 text-white"
-                }`}
-              >
-                <span>Créer mon compte</span>
-                <ArrowRight className="w-4 h-4 ml-1.5" />
-              </Button>
-            </Link>
+                <Button
+                  variant="primary"
+                  className="w-full sm:w-auto min-h-[44px] px-5 text-sm font-bold justify-center bg-emerald-600 hover:bg-emerald-500 text-white"
+                >
+                  <span>{proCtaLabel}</span>
+                  <ArrowRight className="w-4 h-4 ml-1.5" />
+                </Button>
+              </Link>
+            ) : (
+              <>
+                {module.demoTo && (
+                  <Link to={module.demoTo} className="w-full sm:w-auto">
+                    <Button
+                      variant="outline"
+                      className={`w-full sm:w-auto min-h-[44px] px-5 text-sm font-bold justify-center ${
+                        isHighlight
+                          ? "bg-white/10 hover:bg-white/20 text-white border-white/30"
+                          : "border-slate-300 text-slate-800 hover:bg-slate-50"
+                      }`}
+                    >
+                      Essayer dans la démo
+                    </Button>
+                  </Link>
+                )}
+                <Link to={module.signupTo} className="w-full sm:w-auto">
+                  <Button
+                    variant="primary"
+                    className={`w-full sm:w-auto min-h-[44px] px-5 text-sm font-bold justify-center ${
+                      isHighlight
+                        ? "bg-emerald-600 hover:bg-emerald-500 text-white"
+                        : "bg-blue-700 hover:bg-blue-800 text-white"
+                    }`}
+                  >
+                    <span>Créer mon compte</span>
+                    <ArrowRight className="w-4 h-4 ml-1.5" />
+                  </Button>
+                </Link>
+              </>
+            )}
           </div>
+          {module.isProOffer && (
+            <p className="text-[11px] text-slate-300 leading-relaxed">
+              {isTrialEligible
+                ? "Redirection vers Stripe : 14 jours d'essai offerts pour un premier abonnement (0 € prélevé aujourd'hui), résiliable à tout moment depuis vos paramètres."
+                : "Paiement immédiat via Stripe, résiliable à tout moment depuis vos paramètres."}
+            </p>
+          )}
         </div>
 
         {/* Colonne points concrets (+ image optionnelle uniquement si fournie) */}
@@ -315,6 +355,9 @@ function FeatureModuleBlock({ module }: { module: FeatureModuleBlockData }) {
 }
 
 export function FeaturesPage() {
+  const { user, profile } = useAuth();
+  const isTrialEligible = !profile?.trial_used && !profile?.stripe_subscription_id;
+
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 selection:bg-blue-600/20 selection:text-blue-900 font-sans overflow-x-hidden">
       <SEO
@@ -359,7 +402,12 @@ export function FeaturesPage() {
           {/* 7 Blocs Modules */}
           <div className="space-y-6 sm:space-y-8">
             {CORE_MODULES.map((module) => (
-              <FeatureModuleBlock key={module.id} module={module} />
+              <FeatureModuleBlock
+                key={module.id}
+                module={module}
+                isTrialEligible={isTrialEligible}
+                isAuthenticated={Boolean(user)}
+              />
             ))}
           </div>
 
@@ -419,7 +467,7 @@ export function FeaturesPage() {
               Prêt à essayer l'outil par vous-même ?
             </h2>
             <p className="text-xs sm:text-sm text-slate-700 max-w-xl mx-auto leading-relaxed">
-              Ouvrez la démo interactive sans inscription ou créez votre compte gratuit (jusqu'à 3 factures et 3 clients par mois, sans carte bancaire).
+              Ouvrez la démo interactive sans inscription ou créez votre compte gratuit (jusqu'à 3 factures par mois et 3 clients actifs, sans carte bancaire).
             </p>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
               <Link to="/essai" className="w-full sm:w-auto">

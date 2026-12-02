@@ -101,7 +101,7 @@ const WHY_BYLZ_REASONS = [
   {
     icon: Wallet,
     title: "Des prix affichés sans TVA en plus",
-    desc: `Starter gratuit à 0 € (3 factures et 3 clients/mois), Solo à ${PLANS_DATA.solo.pricing.annualTotal} €/an (ou 8,90 €/mois) et Pro à ${PLANS_DATA.pro.pricing.annualTotal} €/an (ou 12,90 €/mois). ${VAT_MENTION_FRANCHISE}.`,
+    desc: `Starter gratuit à 0 € (3 factures par mois et 3 clients actifs), Solo à ${PLANS_DATA.solo.pricing.annualTotal} €/an (ou 8,90 €/mois) et Pro à ${PLANS_DATA.pro.pricing.annualTotal} €/an (ou 12,90 €/mois). ${VAT_MENTION_FRANCHISE}.`,
   },
 ] as const;
 
@@ -217,6 +217,7 @@ export function LandingPage() {
     return <Navigate to={defaultPath} replace />;
   }
 
+  const isTrialEligible = !profile?.trial_used && !profile?.stripe_subscription_id;
   const demoShortcuts = [
     { label: "Éditeur de facture (3 clics)", to: "/essai?tab=invoice" },
     { label: "Devis", to: "/essai?tab=quotes" },
@@ -270,7 +271,7 @@ export function LandingPage() {
                 </li>
                 <li className="flex items-center gap-1.5">
                   <Check className="w-4 h-4 text-blue-700 stroke-[3]" />
-                  <span>Relances et assistant IA inclus dans un seul outil</span>
+                  <span>Relances automatiques et assistant IA (offre Pro)</span>
                 </li>
               </ul>
 
@@ -561,11 +562,11 @@ export function LandingPage() {
                 </ul>
                 <div className="pt-2 flex flex-wrap gap-3">
                   <Link
-                    to="/signup?plan=pro"
-                    onClick={() => trackCtaClick("hero")}
+                    to={user ? "/settings?tab=plans" : "/signup?plan=pro&billing=annual"}
+                    onClick={() => trackCtaClick("tarifs")}
                     className="inline-flex items-center justify-center min-h-[44px] px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm transition-colors"
                   >
-                    Essayer le Plan Pro 14 jours
+                    {isTrialEligible ? "Essayer le Plan Pro 14 jours" : "Choisir Pro"}
                   </Link>
                   <Link
                     to="/fonctionnalites#assistant-ia"
@@ -730,13 +731,19 @@ export function LandingPage() {
                   </div>
 
                   <div>
-                    <Link to={`/signup?plan=solo&billing=${billingCycle}`} onClick={() => trackCtaClick("tarifs")} className="block w-full">
+                    <Link
+                      to={user ? "/settings?tab=plans" : `/signup?plan=solo&billing=${billingCycle}`}
+                      onClick={() => trackCtaClick("tarifs")}
+                      className="block w-full"
+                    >
                       <button className={`${btnPrimary} w-full min-h-[44px] py-3 text-sm sm:text-base`}>
-                        Essayer Solo 14 jours
+                        {isTrialEligible ? "Essayer Solo 14 jours" : "Choisir Solo"}
                       </button>
                     </Link>
                     <p className="text-[11px] text-slate-600 text-center mt-2">
-                      Redirection vers Stripe : 14 jours d'essai offerts pour un premier abonnement (0 € prélevé aujourd'hui), résiliable à tout moment depuis vos paramètres.
+                      {isTrialEligible
+                        ? "Redirection vers Stripe : 14 jours d'essai offerts pour un premier abonnement (0 € prélevé aujourd'hui), résiliable à tout moment depuis vos paramètres."
+                        : "Paiement immédiat via Stripe, résiliable à tout moment depuis vos paramètres."}
                     </p>
                   </div>
                 </div>
@@ -803,13 +810,19 @@ export function LandingPage() {
                   </div>
 
                   <div>
-                    <Link to={`/signup?plan=pro&billing=${billingCycle}`} onClick={() => trackCtaClick("tarifs")} className="block w-full">
+                    <Link
+                      to={user ? "/settings?tab=plans" : `/signup?plan=pro&billing=${billingCycle}`}
+                      onClick={() => trackCtaClick("tarifs")}
+                      className="block w-full"
+                    >
                       <button className={`${btnPrimary} w-full min-h-[44px] py-3 text-sm sm:text-base`}>
-                        Essayer Pro 14 jours
+                        {isTrialEligible ? "Essayer Pro 14 jours" : "Choisir Pro"}
                       </button>
                     </Link>
                     <p className="text-[11px] text-slate-600 text-center mt-2">
-                      Redirection vers Stripe : 14 jours d'essai offerts pour un premier abonnement (0 € prélevé aujourd'hui), résiliable à tout moment depuis vos paramètres.
+                      {isTrialEligible
+                        ? "Redirection vers Stripe : 14 jours d'essai offerts pour un premier abonnement (0 € prélevé aujourd'hui), résiliable à tout moment depuis vos paramètres."
+                        : "Paiement immédiat via Stripe, résiliable à tout moment depuis vos paramètres."}
                     </p>
                   </div>
                 </div>
@@ -900,7 +913,7 @@ export function LandingPage() {
                 Gérez votre micro-entreprise au même endroit
               </h2>
               <p className="text-slate-200 text-xs sm:text-base max-w-2xl mx-auto leading-relaxed">
-                Démarrez gratuitement avec 3 factures et 3 clients par mois, mentions légales pré-remplies incluses. Sans carte bancaire et sans engagement.
+                Démarrez gratuitement avec 3 factures par mois et 3 clients actifs, mentions légales pré-remplies incluses. Sans carte bancaire et sans engagement.
               </p>
               <div className="pt-1 flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4">
                 <Link to="/signup" onClick={() => trackCtaClick("bas de page")} className="w-full sm:w-auto">
