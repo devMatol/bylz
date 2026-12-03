@@ -88,12 +88,12 @@ export function InvoiceNewPage() {
           navigate(`/invoices/${id}`);
           return;
         }
-        setClientId(data.invoice.client_id);
+        setClientId(data.invoice.client_id || "");
         setIssueDate(data.invoice.issue_date);
         setDueDate(data.invoice.due_date);
         setPaymentTerms(data.invoice.payment_terms);
         setNote(data.invoice.note || "");
-        setInvoiceType(data.invoice.type || "invoice");
+        setInvoiceType(data.invoice.type === "credit_note" ? "credit_note" : "invoice");
         setLines(
           data.lines.map((l) => ({
             id: l.id,

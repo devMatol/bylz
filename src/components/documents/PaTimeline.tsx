@@ -95,7 +95,7 @@ export function PaTimeline({ invoice, isB2b, onRefresh }: PaTimelineProps) {
 
       // Create new draft invoice
       const newDraft = await saveInvoice(invoice.company_id, {
-        client_id: invoice.client_id,
+        client_id: invoice.client_id || "",
         issue_date: new Date().toISOString().slice(0, 10),
         due_date: invoice.due_date,
         payment_terms: invoice.payment_terms,

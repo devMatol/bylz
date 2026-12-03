@@ -9,7 +9,7 @@ export type ClientType = "b2b" | "b2c";
 export type ItemNature = "goods" | "service";
 export type QuoteStatus = "draft" | "sent" | "accepted" | "refused";
 export type InvoiceStatus = "draft" | "pending" | "late" | "paid" | "partially_paid" | "rejected";
-export type InvoiceType = "invoice" | "credit_note";
+export type InvoiceType = "invoice" | "credit_note" | "purchase";
 export type PaStatus = "none" | "submitting" | "submitted" | "delivered" | "received" | "accepted" | "rejected" | "litigation" | "suspended";
 export type PaymentMethod = "transfer" | "stripe" | "cash" | "check";
 export type PaymentSource = "manual" | "stripe_webhook";
@@ -64,6 +64,8 @@ export interface Company {
   previous_ca: number;
   auto_reminders_enabled?: boolean;
   phone?: string | null;
+  factpulse_client_uid?: string | null;
+  factpulse_last_inbound_sync_at?: string | null;
   created_at: string;
 }
 
@@ -134,7 +136,7 @@ export interface QuoteLine {
 export interface Invoice {
   id: string;
   company_id: string;
-  client_id: string;
+  client_id: string | null;
   quote_id: string | null;
   credited_invoice_id: string | null;
   number: string;
@@ -146,6 +148,11 @@ export interface Invoice {
   pa_rejection_reason: string | null;
   factpulse_ref?: string | null;
   pa_submission_choice?: boolean;
+  supplier_name?: string | null;
+  supplier_siren?: string | null;
+  supplier_siret?: string | null;
+  supplier_vat_number?: string | null;
+  source_format?: string | null;
   issue_date: string;
   due_date: string;
   payment_terms: PaymentTerms;
@@ -157,6 +164,7 @@ export interface Invoice {
   payment_method: PaymentMethod | null;
   stripe_payment_link: string | null;
   facturx_pdf_url: string | null;
+  facturx_xml_url?: string | null;
   ereporting_status: EreportingStatus | null;
   note: string | null;
   public_token?: string | null;

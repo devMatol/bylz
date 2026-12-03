@@ -4,6 +4,7 @@ import { useToast } from "../components/ui/Toast";
 import { PageContainer } from "../components/layout/PageContainer";
 import { Skeleton } from "../components/ui/Skeleton";
 import { supabase } from "../lib/supabase";
+import { isPurchaseInvoice } from "../lib/api";
 import { LivreRecettesSection } from "../components/fiscal/LivreRecettesSection";
 import { UpgradeModal } from "../components/shared/UpgradeModal";
 import type { Payment } from "../types/database";
@@ -20,30 +21,35 @@ export function LivreRecettesPage() {
     if (!company) return;
     setLoading(true);
     try {
-      // 1. Fetch invoices
+      // 1. Fetch invoices (sans dépendre d'une colonne non migrée via '*')
       const { data: invoices, error } = await supabase
         .from("invoices")
-        .select("id, number, type, status, ereporting_status, pa_status, facturx_pdf_url, total_ht, total_vat, total_ttc, paid_at, issue_date, created_at, clients(name)")
+        .select("*, clients(name)")
         .eq("company_id", company.id);
       
       if (error) throw error;
 
       const eligibleInvoices = invoices || [];
-      const invoiceIds = eligibleInvoices.map((i: any) => i.id);
+      // Les factures d'achat (type='purchase' ou pa_status='received') ne doivent JAMAIS intégrer le livre des recettes
+      const salesInvoices = eligibleInvoices.filter((i: any) => !isPurchaseInvoice(i));
+      const salesInvoiceIds = salesInvoices.map((i: any) => i.id);
       
       let pmtList: Payment[] = [];
-      if (invoiceIds.length > 0) {
+      if (salesInvoiceIds.length > 0) {
         const { data: pmt, error: pErr } = await supabase
           .from("payments")
-          .select("*, invoices:invoices(number, clients(name))")
-          .in("invoice_id", invoiceIds);
+          .select("*, invoices:invoices(number, type, pa_status, clients(name))")
+          .in("invoice_id", salesInvoiceIds);
         if (pErr) throw pErr;
-        pmtList = (pmt || []) as any[];
+        pmtList = ((pmt || []) as any[]).filter((p) => !isPurchaseInvoice(p.invoices || {}));
       }
 
-      const purchaseList = eligibleInvoices.filter(
-        (i: any) => i.type === "purchase" || i.pa_status === "received"
-      );
+      const purchaseList = eligibleInvoices
+        .filter((i: any) => isPurchaseInvoice(i))
+        .map((i: any) => ({
+          ...i,
+          client_name: i.supplier_name || i.clients?.name || "Fournisseur",
+        }));
 
       setPayments(pmtList);
       setPurchases(purchaseList);

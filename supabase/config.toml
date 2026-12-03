@@ -8,3 +8,6 @@ verify_jwt = false
 
 [functions.enablebanking-callback]
 verify_jwt = false
+
+[functions.fetch-inbound-invoices]
+verify_jwt = false
