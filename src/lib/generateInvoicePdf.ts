@@ -253,12 +253,9 @@ export async function generateInvoicePdfBytes(cfg: InvoicePdfConfig): Promise<Ui
 
   drawTotalLine("Total HT", formatEUR(totalHt));
   if (isFranchise) {
-    page.drawText("TVA non applicable , art. 293 B du CGI", {
-      x: 350, y, size: 8, font, color: gray,
-    });
-    y -= 14;
+    drawTotalLine("TVA (0 %)", formatEUR(0));
   } else {
-    drawTotalLine(`TVA (${(vatRate * 100).toFixed(0)}%)`, formatEUR(totalVat));
+    drawTotalLine(`TVA (${(vatRate * 100).toFixed(0)} %)`, formatEUR(totalVat));
   }
 
   page.drawLine({ start: { x: 350, y }, end: { x: width - 50, y }, thickness: 0.5, color: lightGray });
@@ -289,14 +286,15 @@ export async function generateInvoicePdfBytes(cfg: InvoicePdfConfig): Promise<Ui
     }
   }
 
-  // Legal watermarks & mandatory mentions
+  // Legal watermarks & mandatory mentions (sans doublon si footerNotes contient déjà la mention 293 B)
   if (isB2B) {
     page.drawText(B2B_LEGAL_PENALTY_MENTION, {
       x: 50, y: 56, size: 7.5, font: fontBold, color: gray,
     });
   }
 
-  if (isFranchise) {
+  const footerHasVatMention = Boolean(cfg.footerNotes && cfg.footerNotes.includes("293 B"));
+  if (isFranchise && !footerHasVatMention) {
     page.drawText(VAT_FRANCHISE_MENTION, {
       x: 50, y: 44, size: 7, font, color: gray,
     });

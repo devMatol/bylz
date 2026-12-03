@@ -1,3 +1,4 @@
+import { lazy, Suspense } from "react";
 import { Link } from "react-router-dom";
 import {
   FileText,
@@ -13,8 +14,13 @@ import { SEO_METADATA } from "../../lib/seoMeta";
 import { MarketingNavbar } from "../../components/marketing/MarketingNavbar";
 import { MarketingFooter } from "../../components/marketing/MarketingFooter";
 import { TrustBadgesRow } from "../../components/marketing/TrustBadgesRow";
-import { InvoiceModelConfigurator } from "../../components/tools/InvoiceModelConfigurator";
 import { Button } from "../../components/ui/Button";
+
+const InvoiceModelConfigurator = lazy(() =>
+  import("../../components/tools/InvoiceModelConfigurator").then((m) => ({
+    default: m.InvoiceModelConfigurator,
+  }))
+);
 
 export function ModeleFacturePage() {
   const toolSchema = {
@@ -100,7 +106,15 @@ export function ModeleFacturePage() {
           </div>
 
           {/* Interactive Invoice Configurator Widget */}
-          <InvoiceModelConfigurator sourcePage="/outils/modele-facture-gratuit" />
+          <Suspense
+            fallback={
+              <div className="p-10 text-center text-sm text-slate-500">
+                Chargement du configurateur de facture…
+              </div>
+            }
+          >
+            <InvoiceModelConfigurator sourcePage="/outils/modele-facture-gratuit" />
+          </Suspense>
 
           {/* Trust Badges */}
           <div className="pt-6 border-t border-slate-200">

@@ -191,18 +191,29 @@ if (!fs.existsSync(distRedirectsPath)) {
     '/blog/logiciel-de-facturation-pour-micro-entrepreneur-conforme-securiser-sa-croissance-et-anticiper-2026 /blog/logiciel-facturation-micro-entrepreneur-2026 301!',
     '/blog/comment-automatiser-sa-declaration-urssaf-d-auto-entrepreneur-pour-optimiser-sa-tresorerie /blog/automatiser-declaration-urssaf-auto-entrepreneur 301!',
     '/blog/modele-devis-facture-artisan-batiment-gratuit-les-risques-caches-pour-votre-tresorerie /blog/devis-facture-artisan-batiment-risques 301!',
-    '/* /app.html 200'
+    '/dashboard /app.html 200',
+    '/login /app.html 200',
+    '/signup /app.html 200',
+    '/essai /app.html 200',
+    '/settings /app.html 200',
+    '/* /404.html 404'
   ];
   let redirectsOk = true;
   for (const rule of expectedRedirectRules) {
-    if (!redirectsContent.includes(rule)) {
+    const pattern = new RegExp(`^\\s*${rule.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/ +/g, "\\s+")}\\s*$`, "m");
+    if (!pattern.test(redirectsContent)) {
       console.error(`❌ Règle manquante dans dist/_redirects : "${rule}"`);
       errorCount++;
       redirectsOk = false;
     }
   }
+  if (/^\s*\/\*\s+\/app\.html\s+200\s*$/m.test(redirectsContent)) {
+    console.error('❌ Règle interdite dans dist/_redirects : "/* /app.html 200" masquerait les 404.');
+    errorCount++;
+    redirectsOk = false;
+  }
   if (redirectsOk) {
-    console.log('✅ dist/_redirects est présent et contient toutes les règles attendues (301 et fallback SPA).');
+    console.log('✅ dist/_redirects est présent et contient toutes les règles attendues (301, routes app et fallback 404).');
   }
 }
 
@@ -364,6 +375,7 @@ function scanHtmlFilesForForbiddenClaims(dir) {
   }
 }
 
+const claimsErrorsBefore = errorCount;
 scanSrcFilesForForbiddenClaims(path.resolve('src'));
 
 // Scan scripts/prerender.js as well
@@ -374,7 +386,9 @@ if (fs.existsSync(prerenderScriptPath)) {
 }
 
 scanHtmlFilesForForbiddenClaims(distDir);
-console.log('✅ Aucune allégation ni motif interdit dans src/, scripts/prerender.js ni dans dist/**/*.html');
+if (errorCount === claimsErrorsBefore) {
+  console.log('✅ Aucune allégation ni motif interdit dans src/, scripts/prerender.js ni dans dist/**/*.html');
+}
 
 if (errorCount > 0) {
   console.error(`\n❌ Contrôle SEO/Métadonnées échoué avec ${errorCount} erreur(s).`);

@@ -24,7 +24,7 @@ import { Button } from "../ui/Button";
 import { Input } from "../ui/Input";
 import { Modal } from "../ui/Modal";
 import { supabase } from "../../lib/supabase";
-import { downloadInvoicePdf, type InvoicePdfConfig } from "../../lib/generateInvoicePdf";
+import type { InvoicePdfConfig } from "../../lib/generateInvoicePdf";
 import { trackEvent } from "../../lib/analytics";
 
 export type PresetKey = "auto_entrepreneur" | "artisan_btp" | "freelance_service" | "commerce";
@@ -254,7 +254,8 @@ export function InvoiceModelConfigurator({
         total_ttc: Math.round(totalTtc),
       });
 
-      // 2. Generate and download PDF instantly in browser
+      // 2. Generate and download PDF instantly in browser (lazy-loaded on demand)
+      const { downloadInvoicePdf } = await import("../../lib/generateInvoicePdf");
       await downloadInvoicePdf(pdfConfig, `${invoiceNumber.toLowerCase()}-${(companyName || "facture").toLowerCase().replace(/[^a-z0-9]/g, "-")}.pdf`);
 
       // 3. Save draft to localStorage so user can seamlessly import into Bylz
@@ -278,6 +279,7 @@ export function InvoiceModelConfigurator({
     } catch (err: any) {
       console.error("Lead submission error:", err);
       // Even if network fails, download the PDF so the user is never stuck
+      const { downloadInvoicePdf } = await import("../../lib/generateInvoicePdf");
       await downloadInvoicePdf(pdfConfig, "facture-modele.pdf");
       setLeadSuccess(true);
     } finally {

@@ -155,4 +155,15 @@ export default defineConfig({
     exclude: ['lucide-react'],
     include: ['pdf-lib'],
   },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          'react-vendor': ['react', 'react-dom', 'react-router-dom', 'react-helmet-async'],
+          supabase: ['@supabase/supabase-js'],
+          'pdf-lib': ['pdf-lib'],
+        },
+      },
+    },
+  },
 });

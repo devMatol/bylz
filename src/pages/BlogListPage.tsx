@@ -13,10 +13,17 @@ import { SEO_METADATA } from "../lib/seoMeta";
 import { MarketingNavbar } from "../components/marketing/MarketingNavbar";
 import { MarketingFooter } from "../components/marketing/MarketingFooter";
 import { BLOG_ARTICLES, type BlogArticle } from "../data/blogArticles";
+import { normalizeBlogAuthor, normalizeBlogCategory } from "../lib/blogHelpers";
 import { supabase } from "../lib/supabase";
 
 export function BlogListPage() {
-  const [articles, setArticles] = useState<BlogArticle[]>(BLOG_ARTICLES);
+  const [articles, setArticles] = useState<BlogArticle[]>(
+    BLOG_ARTICLES.map((a) => ({
+      ...a,
+      category: normalizeBlogCategory(a.category),
+      author: normalizeBlogAuthor(a.author),
+    }))
+  );
   const [loading, setLoading] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<string>("Tous");
   const [search, setSearch] = useState("");
@@ -27,7 +34,7 @@ export function BlogListPage() {
         setLoading(true);
         const { data, error } = await supabase
           .from("blog_posts")
-          .select("slug, title, excerpt, category, read_time, cover_image_url, author, published_at")
+          .select("slug, title, excerpt, category, read_time, cover_image_url, author, published_at, updated_at")
           .eq("status", "published")
           .order("published_at", { ascending: false });
 
@@ -42,19 +49,25 @@ export function BlogListPage() {
             title: p.title,
             excerpt: p.excerpt || "",
             content: "",
-            category: p.category || "Fiscalité & Gestion",
+            category: normalizeBlogCategory(p.category),
             date: new Date(p.published_at).toLocaleDateString("fr-FR", {
               day: "numeric",
               month: "short",
               year: "numeric",
             }),
+            updatedAt: p.updated_at || p.published_at || undefined,
             readTime: p.read_time || "4 min",
-            author: p.author || "Équipe Bylz",
+            author: normalizeBlogAuthor(p.author),
+            authorRole: p.author_role || undefined,
             coverImageUrl: p.cover_image_url || "https://bylz.fr/og-image.png",
           }));
 
           const remoteSlugs = new Set(remoteArticles.map((a) => a.slug));
-          const fallbackRemaining = BLOG_ARTICLES.filter((a) => !remoteSlugs.has(a.slug));
+          const fallbackRemaining = BLOG_ARTICLES.filter((a) => !remoteSlugs.has(a.slug)).map((a) => ({
+            ...a,
+            category: normalizeBlogCategory(a.category),
+            author: normalizeBlogAuthor(a.author),
+          }));
           setArticles([...remoteArticles, ...fallbackRemaining]);
         }
       } catch (err) {
@@ -67,14 +80,15 @@ export function BlogListPage() {
     fetchRemoteArticles();
   }, []);
 
-  const categories = ["Tous", ...Array.from(new Set(articles.map((a) => a.category)))];
+  const categories = ["Tous", ...Array.from(new Set(articles.map((a) => normalizeBlogCategory(a.category))))];
 
   const filteredArticles = articles.filter((a) => {
+    const normalizedCat = normalizeBlogCategory(a.category);
     const matchSearch =
       a.title.toLowerCase().includes(search.toLowerCase()) ||
       a.excerpt.toLowerCase().includes(search.toLowerCase()) ||
-      a.category.toLowerCase().includes(search.toLowerCase());
-    const matchCategory = selectedCategory === "Tous" || a.category === selectedCategory;
+      normalizedCat.toLowerCase().includes(search.toLowerCase());
+    const matchCategory = selectedCategory === "Tous" || normalizedCat === selectedCategory;
     return matchSearch && matchCategory;
   });
 
@@ -93,22 +107,26 @@ export function BlogListPage() {
           {/* Header */}
           <div className="text-center max-w-3xl mx-auto space-y-4">
             <div className="inline-flex items-center space-x-2 px-3.5 py-1.5 rounded-full bg-blue-50 text-blue-800 text-xs font-bold border border-blue-200">
-              <BookOpen className="w-3.5 h-3.5 text-blue-700" />
-              <span>Guides & Actualités Fiscales</span>
+              <BookOpen className="w-3.5 h-3.5 text-blue-700" aria-hidden="true" />
+              <span>Guides & Repères Pratiques</span>
             </div>
             <h1 className="text-4xl sm:text-5xl font-black tracking-tight text-slate-900">
               Le blog des indépendants et micro-entrepreneurs
             </h1>
             <p className="text-base text-slate-600 font-medium">
-              Des conseils clairs, sans jargon, pour maîtriser votre facturation et votre fiscalité en toute sérénité.
+              Des repères clairs, sans jargon, pour gérer votre facturation et anticiper vos obligations en toute sérénité.
             </p>
           </div>
 
           {/* Search & Category Filter Bar */}
           <div className="max-w-4xl mx-auto space-y-4">
             <div className="relative">
-              <Search className="w-5 h-5 absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
+              <Search className="w-5 h-5 absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden="true" />
+              <label htmlFor="blog-search-input" className="sr-only">
+                Rechercher un article sur le blog
+              </label>
               <input
+                id="blog-search-input"
                 type="text"
                 placeholder="Rechercher un guide (ex: Factur-X, TVA, Devis...)..."
                 value={search}
@@ -117,11 +135,12 @@ export function BlogListPage() {
               />
             </div>
 
-            <div className="flex items-center justify-center flex-wrap gap-2 pt-2">
+            <div role="group" aria-label="Filtrer par catégorie" className="flex items-center justify-center flex-wrap gap-2 pt-2">
               {categories.map((cat) => (
                 <button
                   key={cat}
                   type="button"
+                  aria-pressed={selectedCategory === cat}
                   onClick={() => setSelectedCategory(cat)}
                   className={`px-4 py-2 min-h-[44px] inline-flex items-center justify-center rounded-full text-xs font-bold transition-all ${
                     selectedCategory === cat
@@ -149,6 +168,8 @@ export function BlogListPage() {
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
               {filteredArticles.map((article) => {
+                const displayCat = normalizeBlogCategory(article.category);
+                const displayAuthor = normalizeBlogAuthor(article.author);
                 return (
                   <article
                     key={article.slug}
@@ -157,10 +178,10 @@ export function BlogListPage() {
                     <div className="p-6 sm:p-7 space-y-4">
                       <div className="flex items-center justify-between gap-2">
                         <span className="px-3 py-1 rounded-full text-[11px] font-bold bg-blue-50 text-blue-800 border border-blue-200">
-                          {article.category}
+                          {displayCat}
                         </span>
                         <span className="flex items-center text-xs text-slate-500 font-medium">
-                          <Clock className="w-3.5 h-3.5 mr-1 text-slate-400" />
+                          <Clock className="w-3.5 h-3.5 mr-1 text-slate-400" aria-hidden="true" />
                           {article.readTime}
                         </span>
                       </div>
@@ -177,11 +198,11 @@ export function BlogListPage() {
                     <div className="px-6 pb-6 pt-3 border-t border-slate-100 flex items-center justify-between">
                       <div className="flex items-center text-xs text-slate-500 font-medium space-x-3">
                         <span className="flex items-center">
-                          <User className="w-3.5 h-3.5 mr-1 text-slate-400" />
-                          {article.author}
+                          <User className="w-3.5 h-3.5 mr-1 text-slate-400" aria-hidden="true" />
+                          {displayAuthor}
                         </span>
                         <span className="flex items-center">
-                          <Calendar className="w-3.5 h-3.5 mr-1 text-slate-400" />
+                          <Calendar className="w-3.5 h-3.5 mr-1 text-slate-400" aria-hidden="true" />
                           {article.date}
                         </span>
                       </div>
@@ -191,7 +212,7 @@ export function BlogListPage() {
                         className="inline-flex items-center min-h-[44px] px-2 font-bold text-xs text-blue-700 hover:text-blue-900 group-hover:translate-x-0.5 transition-transform"
                       >
                         <span>Lire</span>
-                        <ArrowRight className="w-3.5 h-3.5 ml-1" />
+                        <ArrowRight className="w-3.5 h-3.5 ml-1" aria-hidden="true" />
                       </Link>
                     </div>
                   </article>

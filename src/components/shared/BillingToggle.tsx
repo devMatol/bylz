@@ -9,9 +9,14 @@ interface BillingToggleProps {
 export function BillingToggle({ billingCycle, onChange, className = "" }: BillingToggleProps) {
   return (
     <div className={`flex items-center justify-center ${className}`}>
-      <div className="bg-surface border border-border p-1 rounded-pill inline-flex items-center shadow-inner">
+      <div
+        role="group"
+        aria-label="Période de facturation"
+        className="bg-surface border border-border p-1 rounded-pill inline-flex items-center shadow-inner"
+      >
         <button
           type="button"
+          aria-pressed={billingCycle === "annual"}
           onClick={() => onChange("annual")}
           className={`px-4 py-2 min-h-[44px] rounded-pill text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-primary ${
             billingCycle === "annual"
@@ -27,6 +32,7 @@ export function BillingToggle({ billingCycle, onChange, className = "" }: Billin
 
         <button
           type="button"
+          aria-pressed={billingCycle === "monthly"}
           onClick={() => onChange("monthly")}
           className={`px-4 py-2 min-h-[44px] rounded-pill text-xs font-bold transition-all flex items-center cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-primary ${
             billingCycle === "monthly"
