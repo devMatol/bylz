@@ -1,6 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.0";
-import { getOrRefreshFactPulseToken } from "../_shared/factpulse-client.ts";
+import { getOrRefreshFactPulseToken, redactFactPulseSecrets } from "../_shared/factpulse-client.ts";
 import {
   importSingleInboundFlow,
   type InboundCompanyRecord,
@@ -127,6 +127,7 @@ serve(async (req) => {
         companies: (rawCompanies || []) as InboundCompanyRecord[],
         allowProduction,
         allowedCompanyIds: Deno.env.get("FACTPULSE_ALLOWED_COMPANY_IDS") || null,
+        refreshToken: () => getOrRefreshFactPulseToken(true),
       });
 
       if (importResult.invoiceId && eventId) {
@@ -146,7 +147,11 @@ serve(async (req) => {
 
       if (importResult.status === "error") {
         return new Response(
-          JSON.stringify({ success: false, error: importResult.reason, factpulse_ref: factpulseRef }),
+          JSON.stringify({
+            success: false,
+            error: redactFactPulseSecrets(importResult.reason || "Erreur import FactPulse"),
+            factpulse_ref: factpulseRef,
+          }),
           { status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" } }
         );
       }

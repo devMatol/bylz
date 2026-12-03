@@ -1,6 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
-import { getOrRefreshFactPulseToken } from "../_shared/factpulse-client.ts";
+import { factpulseFetchWithAuth, redactFactPulseSecrets } from "../_shared/factpulse-client.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -51,9 +51,6 @@ serve(async (req) => {
       );
     }
 
-    const clientUid = Deno.env.get("FACTPULSE_CLIENT_UID");
-    const token = await getOrRefreshFactPulseToken(false);
-
     const formData = await req.formData();
     const file = formData.get("file") as File;
 
@@ -64,33 +61,20 @@ serve(async (req) => {
       );
     }
 
-    // Call FactPulse API
-    const fpFormData = new FormData();
-    fpFormData.append("file", file);
-
-    const headers: Record<string, string> = {
-      "Authorization": `Bearer ${token}`,
-    };
-    if (clientUid) headers["X-Client-UID"] = clientUid;
-
-    let factPulseRes = await fetch("https://factpulse.fr/api/v1/processing/parse-facturx", {
-      method: "POST",
-      headers,
-      body: fpFormData,
-    });
-
-    if (factPulseRes.status === 401) {
-      const freshToken = await getOrRefreshFactPulseToken(true);
-      headers["Authorization"] = `Bearer ${freshToken}`;
-      factPulseRes = await fetch("https://factpulse.fr/api/v1/processing/parse-facturx", {
-        method: "POST",
-        headers,
-        body: fpFormData,
-      });
-    }
+    const factPulseRes = await factpulseFetchWithAuth(
+      "https://factpulse.fr/api/v1/processing/parse-facturx",
+      { method: "POST" },
+      {
+        rebuildBody: () => {
+          const fd = new FormData();
+          fd.append("file", file);
+          return fd;
+        },
+      }
+    );
 
     if (!factPulseRes.ok) {
-      const errText = await factPulseRes.text();
+      const errText = redactFactPulseSecrets(await factPulseRes.text().catch(() => ""));
       console.warn("FactPulse API Response Error:", errText);
       return new Response(
         JSON.stringify({ error: "Échec de l'analyse FactPulse", details: errText }),
@@ -105,9 +89,10 @@ serve(async (req) => {
       { headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   } catch (err: any) {
-    console.error("Error in parse-pdf-factpulse:", err);
+    const safeMsg = redactFactPulseSecrets(err?.message || "Erreur interne");
+    console.error("Error in parse-pdf-factpulse:", safeMsg);
     return new Response(
-      JSON.stringify({ error: err.message }),
+      JSON.stringify({ error: safeMsg }),
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   }

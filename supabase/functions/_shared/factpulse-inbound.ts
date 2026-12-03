@@ -7,6 +7,7 @@
  * - GET  /api/v1/afnor/flow/v1/flows/{flowId}?docType=Original|ReadableView|Converted (téléchargement PDF/XML binaire)
  */
 import { isFactPulseTransmissionAllowed } from "./factpulse-helpers.ts";
+import { redactFactPulseSecrets } from "./factpulse-client.ts";
 
 export interface AfnorFlowSearchItem {
   flowId: string;
@@ -58,7 +59,7 @@ export interface InboundCompanyRecord {
 export interface InboundBatchDeps {
   adminClient: any;
   fetchImpl?: typeof fetch;
-  getToken: (clientUid?: string | null) => Promise<string>;
+  getToken: (clientUid?: string | null, forceRefresh?: boolean) => Promise<string>;
   baseUrl?: string;
   defaultClientUid?: string | null;
   allowProduction?: string | null;
@@ -171,6 +172,33 @@ function buildHeaders(token: string, clientUid?: string | null, accept = "applic
   return h;
 }
 
+async function fetchInboundWithTokenRetry(options: {
+  fetchImpl: typeof fetch;
+  url: string;
+  init: Omit<RequestInit, "headers">;
+  token: string;
+  clientUid?: string | null;
+  accept?: string;
+  refreshToken?: () => Promise<string>;
+}): Promise<{ res: Response; token: string }> {
+  let currentToken = options.token;
+  let res = await options.fetchImpl(options.url, {
+    ...options.init,
+    headers: buildHeaders(currentToken, options.clientUid, options.accept || "application/json"),
+  });
+
+  if (res.status === 401 && options.refreshToken) {
+    await res.text().catch(() => "");
+    currentToken = await options.refreshToken();
+    res = await options.fetchImpl(options.url, {
+      ...options.init,
+      headers: buildHeaders(currentToken, options.clientUid, options.accept || "application/json"),
+    });
+  }
+
+  return { res, token: currentToken };
+}
+
 export async function searchInboundFlows(options: {
   fetchImpl: typeof fetch;
   baseUrl: string;
@@ -179,8 +207,10 @@ export async function searchInboundFlows(options: {
   updatedAfter?: string | null;
   limit?: number;
   maxPages?: number;
+  refreshToken?: () => Promise<string>;
 }): Promise<AfnorFlowSearchItem[]> {
-  const { fetchImpl, baseUrl, token, clientUid, updatedAfter, limit = 50, maxPages = 50 } = options;
+  const { fetchImpl, baseUrl, clientUid, updatedAfter, limit = 50, maxPages = 50, refreshToken } = options;
+  let activeToken = options.token;
   const collected: AfnorFlowSearchItem[] = [];
   let cursor: string | undefined;
   const seenCursors = new Set<string>();
@@ -198,15 +228,25 @@ export async function searchInboundFlows(options: {
     const body: Record<string, unknown> = { limit, where };
     if (cursor) body.cursor = cursor;
 
-    const res = await fetchImpl(`${baseUrl}/afnor/flow/v1/flows/search`, {
-      method: "POST",
-      headers: buildHeaders(token, clientUid),
-      body: JSON.stringify(body),
+    const attempt = await fetchInboundWithTokenRetry({
+      fetchImpl,
+      url: `${baseUrl}/afnor/flow/v1/flows/search`,
+      init: {
+        method: "POST",
+        body: JSON.stringify(body),
+      },
+      token: activeToken,
+      clientUid,
+      refreshToken,
     });
+    activeToken = attempt.token;
+    const res = attempt.res;
 
     if (!res.ok) {
       const txt = await res.text().catch(() => "");
-      throw new Error(`FactPulse flows/search HTTP ${res.status}: ${txt.slice(0, 200)}`);
+      throw new Error(
+        redactFactPulseSecrets(`FactPulse flows/search HTTP ${res.status}: ${txt.slice(0, 200)}`, [activeToken])
+      );
     }
 
     const data = await res.json();
@@ -232,18 +272,25 @@ async function fetchBinaryDoc(
   url: string,
   token: string,
   clientUid: string | null | undefined,
-  accept: string
-): Promise<{ bytes: Uint8Array; contentType: string } | null> {
-  const res = await fetchImpl(url, {
-    method: "GET",
-    headers: buildHeaders(token, clientUid, accept),
+  accept: string,
+  refreshToken?: () => Promise<string>
+): Promise<{ bytes: Uint8Array; contentType: string; token: string } | null> {
+  const attempt = await fetchInboundWithTokenRetry({
+    fetchImpl,
+    url,
+    init: { method: "GET" },
+    token,
+    clientUid,
+    accept,
+    refreshToken,
   });
+  const res = attempt.res;
   if (!res.ok) return null;
   const contentType = (res.headers.get("content-type") || "").toLowerCase();
   if (contentType.includes("application/json")) return null;
   const buf = await res.arrayBuffer();
   if (!buf || buf.byteLength === 0) return null;
-  return { bytes: new Uint8Array(buf), contentType };
+  return { bytes: new Uint8Array(buf), contentType, token: attempt.token };
 }
 
 export async function resolveUniqueInvoiceNumber(
@@ -275,35 +322,43 @@ export async function importSingleInboundFlow(options: {
   preferredCompanyId?: string | null;
   allowProduction?: string | null;
   allowedCompanyIds?: string | null;
+  refreshToken?: () => Promise<string>;
 }): Promise<FlowImportResult> {
   const {
     flowId,
     adminClient,
     fetchImpl = fetch,
     baseUrl = "https://factpulse.fr/api/v1",
-    token,
     clientUid,
     companies,
     preferredCompanyId = null,
     allowProduction,
     allowedCompanyIds,
+    refreshToken,
   } = options;
+  let activeToken = options.token;
 
   // 1. Appel GET /afnor/incoming-flows/{flow_id}?include_document=true
-  const detailRes = await fetchImpl(
-    `${baseUrl}/afnor/incoming-flows/${encodeURIComponent(flowId)}?include_document=true`,
-    {
-      method: "GET",
-      headers: buildHeaders(token, clientUid),
-    }
-  );
+  const detailAttempt = await fetchInboundWithTokenRetry({
+    fetchImpl,
+    url: `${baseUrl}/afnor/incoming-flows/${encodeURIComponent(flowId)}?include_document=true`,
+    init: { method: "GET" },
+    token: activeToken,
+    clientUid,
+    refreshToken,
+  });
+  activeToken = detailAttempt.token;
+  const detailRes = detailAttempt.res;
 
   if (!detailRes.ok) {
     const txt = await detailRes.text().catch(() => "");
     return {
       flowId,
       status: "error",
-      reason: `FactPulse incoming-flows HTTP ${detailRes.status}: ${txt.slice(0, 200)}`,
+      reason: redactFactPulseSecrets(
+        `FactPulse incoming-flows HTTP ${detailRes.status}: ${txt.slice(0, 200)}`,
+        [activeToken]
+      ),
     };
   }
 
@@ -376,11 +431,13 @@ export async function importSingleInboundFlow(options: {
     const orig = await fetchBinaryDoc(
       fetchImpl,
       `${baseUrl}/afnor/flow/v1/flows/${encodeURIComponent(flowId)}?docType=Original`,
-      token,
+      activeToken,
       clientUid,
-      "application/pdf, application/xml"
+      "application/pdf, application/xml",
+      refreshToken
     );
     if (orig) {
+      activeToken = orig.token;
       if (orig.contentType.includes("pdf") || (orig.bytes[0] === 0x25 && orig.bytes[1] === 0x50)) {
         pdfBytes = orig.bytes;
         xmlBytes = extractEmbeddedInvoiceXmlFromBytes(orig.bytes);
@@ -394,11 +451,13 @@ export async function importSingleInboundFlow(options: {
     const readable = await fetchBinaryDoc(
       fetchImpl,
       `${baseUrl}/afnor/flow/v1/flows/${encodeURIComponent(flowId)}?docType=ReadableView`,
-      token,
+      activeToken,
       clientUid,
-      "application/pdf"
+      "application/pdf",
+      refreshToken
     );
     if (readable) {
+      activeToken = readable.token;
       pdfBytes = readable.bytes;
     }
   }
@@ -624,13 +683,18 @@ export async function runInboundInvoiceBatch(deps: InboundBatchDeps): Promise<In
     }
 
     let token = "";
+    const refreshGroupToken = async () => {
+      token = await getToken(effectiveClientUid, true);
+      return token;
+    };
+
     try {
-      token = await getToken(effectiveClientUid);
+      token = await getToken(effectiveClientUid, false);
     } catch (tokErr: any) {
       errors.push({
         scope: "auth",
         id: effectiveClientUid || "default",
-        message: tokErr?.message || "Erreur authentification FactPulse",
+        message: redactFactPulseSecrets(tokErr?.message || "Erreur authentification FactPulse"),
       });
       continue;
     }
@@ -643,12 +707,13 @@ export async function runInboundInvoiceBatch(deps: InboundBatchDeps): Promise<In
         token,
         clientUid: effectiveClientUid,
         updatedAfter,
+        refreshToken: refreshGroupToken,
       });
     } catch (searchErr: any) {
       errors.push({
         scope: "search",
         id: effectiveClientUid || "default",
-        message: searchErr?.message || "Erreur lors du search flows FactPulse",
+        message: redactFactPulseSecrets(searchErr?.message || "Erreur lors du search flows FactPulse", [token]),
       });
       continue;
     }
@@ -673,19 +738,24 @@ export async function runInboundInvoiceBatch(deps: InboundBatchDeps): Promise<In
           preferredCompanyId,
           allowProduction,
           allowedCompanyIds,
+          refreshToken: refreshGroupToken,
         });
         if (res.status === "created") invoicesCreated++;
         else if (res.status === "duplicate") invoicesSkippedDuplicate++;
         else if (res.status === "error") {
           groupHadFatalFlowError = true;
-          errors.push({ scope: "flow", id: flow.flowId, message: res.reason || "Erreur import flux" });
+          errors.push({
+            scope: "flow",
+            id: flow.flowId,
+            message: redactFactPulseSecrets(res.reason || "Erreur import flux", [token]),
+          });
         }
       } catch (flowErr: any) {
         groupHadFatalFlowError = true;
         errors.push({
           scope: "flow",
           id: flow.flowId,
-          message: flowErr?.message || "Exception import flux",
+          message: redactFactPulseSecrets(flowErr?.message || "Exception import flux", [token]),
         });
       }
     }

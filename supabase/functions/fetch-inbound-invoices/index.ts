@@ -34,24 +34,10 @@ serve(async (req) => {
 
   const summary = await runInboundInvoiceBatch({
     adminClient,
-    getToken: async (clientUid) => {
-      if (clientUid && clientUid !== Deno.env.get("FACTPULSE_CLIENT_UID")) {
-        const username = Deno.env.get("FACTPULSE_USERNAME") || Deno.env.get("FACTPULSE_EMAIL");
-        const password = Deno.env.get("FACTPULSE_PASSWORD");
-        if (username && password) {
-          const res = await fetch("https://factpulse.fr/api/token/", {
-            method: "POST",
-            headers: { "Content-Type": "application/json", Accept: "application/json" },
-            body: JSON.stringify({ username, password, client_uid: clientUid }),
-          });
-          if (res.ok) {
-            const json = await res.json();
-            const tok = json?.access_token || json?.token || json?.jwt || json?.access;
-            if (tok) return tok;
-          }
-        }
-      }
-      return await getOrRefreshFactPulseToken(false);
+    getToken: async (clientUid, forceRefresh = false) => {
+      return await getOrRefreshFactPulseToken(Boolean(forceRefresh), {
+        clientUid: clientUid || undefined,
+      });
     },
     defaultClientUid: Deno.env.get("FACTPULSE_CLIENT_UID") || null,
     allowProduction: Deno.env.get("FACTPULSE_ALLOW_PRODUCTION") || null,
