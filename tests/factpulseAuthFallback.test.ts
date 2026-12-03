@@ -91,7 +91,7 @@ test("FactPulse auth : 401 sur token statique -> repli identifiants, cache avec 
   assert.equal(apiCalls, 2);
   assert.deepEqual(authHeadersSeen, ["Bearer stale-token-000001", `Bearer ${freshJwt}`]);
 
-  const cached = getFactPulseCachedTokenForTests();
+  const cached = getFactPulseCachedTokenForTests("uid-default-001");
   assert.ok(cached);
   assert.equal(cached.token, freshJwt);
   assert.equal(cached.expiresAtMs, expSec * 1000);
