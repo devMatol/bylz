@@ -33,6 +33,7 @@ import {
 import { formatAmount, cn } from "../lib/utils";
 import { formatDateLong, todayISO, safeFormatDate } from "../lib/date";
 import { canUseFeature, countActiveClients } from "../lib/planLimits";
+import { isCompanyUrssafExempt } from "../lib/urssafChoice";
 import { OnboardingChecklist } from "../components/dashboard/OnboardingChecklist";
 import { UpgradeModal } from "../components/shared/UpgradeModal";
 import { ReminderModal } from "../components/documents/ReminderModal";
@@ -125,6 +126,8 @@ export function DashboardPage() {
 
   if (!company) return null;
   const isProfileIncomplete = !company.siret || !company.address;
+  const isUrssafExempt = isCompanyUrssafExempt(company);
+  const isVatOnlyFiscal = isUrssafExempt || company.structure !== "micro";
 
   return (
     <PageContainer
@@ -252,7 +255,9 @@ export function DashboardPage() {
               <div>
                 <p className="font-semibold text-sm hidden sm:block text-blue-950 dark:text-blue-200">Rattraper votre historique {new Date().getFullYear()}</p>
                 <p className="text-xs opacity-90 text-muted">
-                  Renseignez votre chiffre d'affaires antérieur ou importez vos anciennes factures de l'année pour suivre précisément vos plafonds de TVA et micro-entreprise.
+                  {isVatOnlyFiscal
+                    ? "Renseignez votre chiffre d'affaires antérieur ou importez vos anciennes factures de l'année pour suivre précisément votre chiffre d'affaires et vos seuils de TVA."
+                    : "Renseignez votre chiffre d'affaires antérieur ou importez vos anciennes factures de l'année pour suivre précisément vos plafonds de TVA et micro-entreprise."}
                 </p>
               </div>
             </div>
@@ -306,9 +311,9 @@ export function DashboardPage() {
         )}>
           <div className={cn("space-y-4 sm:space-y-6 transition-all duration-300", isBlurred && "blur-md pointer-events-none select-none opacity-60 px-4 md:px-10 pt-6")}>
             {/* KPI Cards Row - Compact 2-column mobile grid matching InvoicesPage */}
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4 mb-4 sm:mb-6">
+            <div className={cn("grid grid-cols-2 gap-2.5 sm:gap-4 mb-4 sm:mb-6", isUrssafExempt ? "lg:grid-cols-3" : "lg:grid-cols-4")}>
               {loading || !data ? (
-                Array.from({ length: 4 }).map((_, i) => (
+                Array.from({ length: isUrssafExempt ? 3 : 4 }).map((_, i) => (
                   <Card key={i} className="p-4 h-28">
                     <Skeleton height="0.875rem" width="60%" className="mb-2" />
                     <Skeleton height="1.5rem" width="80%" />
@@ -331,27 +336,48 @@ export function DashboardPage() {
                     }
                     subtitle={<span>{periodLabel}</span>}
                   />
-                  <StatCard
-                    variant="compact"
-                    label="Bénéfice fiscal"
-                    value={safeNum(data.beneficeFiscal)}
-                    icon={<Wallet className="w-3.5 h-3.5" />}
-                    subtitle={<span>Abattement {safeNum(data.abattementPct)}% • {periodLabel}</span>}
-                  />
-                  <StatCard
-                    variant="compact"
-                    label="Cotisations URSSAF"
-                    value={safeNum(data.cotisationsUrssaf)}
-                    icon={<Landmark className="w-3.5 h-3.5" />}
-                    subtitle={<span>{periodLabel}</span>}
-                  />
-                  <StatCard
-                    variant="compact"
-                    label="Net estimé"
-                    value={safeNum(data.netEstime)}
-                    icon={<Receipt className="w-3.5 h-3.5" />}
-                    subtitle={<span>avant impôt • {periodLabel}</span>}
-                  />
+                  {isUrssafExempt ? (
+                    <>
+                      <StatCard
+                        variant="compact"
+                        label="CA annuel"
+                        value={safeNum(data.yearlyCa)}
+                        icon={<Wallet className="w-3.5 h-3.5" />}
+                        subtitle={<span>Année en cours</span>}
+                      />
+                      <StatCard
+                        variant="compact"
+                        label="Moyenne mensuelle"
+                        value={safeNum(data.monthlyAverage)}
+                        icon={<Receipt className="w-3.5 h-3.5" />}
+                        subtitle={<span>Encaissements / mois</span>}
+                      />
+                    </>
+                  ) : (
+                    <>
+                      <StatCard
+                        variant="compact"
+                        label="Bénéfice fiscal"
+                        value={safeNum(data.beneficeFiscal)}
+                        icon={<Wallet className="w-3.5 h-3.5" />}
+                        subtitle={<span>Abattement {safeNum(data.abattementPct)}% • {periodLabel}</span>}
+                      />
+                      <StatCard
+                        variant="compact"
+                        label="Cotisations URSSAF"
+                        value={safeNum(data.cotisationsUrssaf)}
+                        icon={<Landmark className="w-3.5 h-3.5" />}
+                        subtitle={<span>{periodLabel}</span>}
+                      />
+                      <StatCard
+                        variant="compact"
+                        label="Net estimé"
+                        value={safeNum(data.netEstime)}
+                        icon={<Receipt className="w-3.5 h-3.5" />}
+                        subtitle={<span>avant impôt • {periodLabel}</span>}
+                      />
+                    </>
+                  )}
                 </>
               )}
             </div>
@@ -395,7 +421,7 @@ export function DashboardPage() {
                   <h3 className="text-sm font-bold text-text">Santé fiscale</h3>
                   <Tooltip
                     content={
-                      company.structure === "micro"
+                      !isVatOnlyFiscal
                         ? "Suivi des plafonds de chiffre d'affaires autorisés pour conserver le statut de micro-entreprise (URSSAF)"
                         : "Suivi des seuils de franchise en base de TVA"
                     }
@@ -407,14 +433,14 @@ export function DashboardPage() {
                 </div>
                 {loading ? (
                   <Skeleton height="10rem" />
-                ) : company.structure !== "micro" && company.vat_regime === "vat" ? (
+                ) : isVatOnlyFiscal && company.vat_regime === "vat" ? (
                   <div className="flex flex-col items-center justify-center p-6 text-center h-full min-h-[160px] space-y-3">
                     <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary border border-primary/20 flex items-center justify-center">
                       <ShieldCheck className="w-5 h-5" />
                     </div>
                     <h4 className="text-xs font-bold text-text">Régime Réel de TVA</h4>
                     <p className="text-xs text-muted max-w-xs leading-relaxed">
-                      Votre société est assujettie à la TVA. Vos factures incluent la TVA par défaut et aucun plafond de chiffre d'affaires ne s'applique.
+                      Votre société est assujettie à la TVA. Vos factures incluent la TVA par défaut et aucun plafond de chiffre d'affaires micro-entreprise ne s'applique.
                     </p>
                   </div>
                 ) : isMixed ? (
@@ -422,13 +448,13 @@ export function DashboardPage() {
                     <NatureBar
                       label="Prestations de Services"
                       value={safeNum(data?.caByNature.service)}
-                      threshold={company.structure === "micro" ? MICRO_THRESHOLDS.service : VAT_THRESHOLDS.service}
+                      threshold={!isVatOnlyFiscal ? MICRO_THRESHOLDS.service : VAT_THRESHOLDS.service}
                       accent={company.accent_color}
                     />
                     <NatureBar
                       label="Ventes de Marchandises"
                       value={safeNum(data?.caByNature.goods)}
-                      threshold={company.structure === "micro" ? MICRO_THRESHOLDS.goods : VAT_THRESHOLDS.goods}
+                      threshold={!isVatOnlyFiscal ? MICRO_THRESHOLDS.goods : VAT_THRESHOLDS.goods}
                       accent={company.accent_color}
                     />
                     <div className="pt-2 border-t border-border text-xs text-muted space-y-1">
@@ -438,10 +464,10 @@ export function DashboardPage() {
                       </div>
                       <div className="flex justify-between">
                         <span>
-                          {company.structure === "micro" ? "Plafond micro services" : "Seuil TVA services"}
+                          {!isVatOnlyFiscal ? "Plafond micro services" : "Seuil TVA services"}
                         </span>
                         <span className="font-semibold text-text">
-                          {formatAmount(company.structure === "micro" ? MICRO_THRESHOLDS.service : VAT_THRESHOLDS.service)}
+                          {formatAmount(!isVatOnlyFiscal ? MICRO_THRESHOLDS.service : VAT_THRESHOLDS.service)}
                         </span>
                       </div>
                       <div className="flex justify-between">
@@ -450,10 +476,10 @@ export function DashboardPage() {
                       </div>
                       <div className="flex justify-between">
                         <span>
-                          {company.structure === "micro" ? "Plafond micro marchandises/biens" : "Seuil TVA marchandises/biens"}
+                          {!isVatOnlyFiscal ? "Plafond micro marchandises/biens" : "Seuil TVA marchandises/biens"}
                         </span>
                         <span className="font-semibold text-text">
-                          {formatAmount(company.structure === "micro" ? MICRO_THRESHOLDS.goods : VAT_THRESHOLDS.goods)}
+                          {formatAmount(!isVatOnlyFiscal ? MICRO_THRESHOLDS.goods : VAT_THRESHOLDS.goods)}
                         </span>
                       </div>
                     </div>
@@ -462,11 +488,11 @@ export function DashboardPage() {
                   <FiscalHealthGauge
                     ca={safeNum(data?.yearlyCa)}
                     threshold={
-                      company.structure === "micro"
+                      !isVatOnlyFiscal
                         ? (company.activity_type === "commerce" ? MICRO_THRESHOLDS.goods : MICRO_THRESHOLDS.service)
                         : (company.activity_type === "commerce" ? VAT_THRESHOLDS.goods : VAT_THRESHOLDS.service)
                     }
-                    isVatOnly={company.structure !== "micro"}
+                    isVatOnly={isVatOnlyFiscal}
                     accent={company.accent_color}
                   />
                 )}
@@ -660,8 +686,12 @@ export function DashboardPage() {
             <div className="absolute inset-0 z-20 flex items-start sm:items-center justify-center pt-6 sm:pt-0 p-4">
               <LockedFeatureOverlay
                 planBadge="PLAN SOLO ⚡"
-                title="Débloquez votre Pilotage Fiscal & URSSAF"
-                description="Suivez votre chiffre d'affaires, vos plafonds micro-entrepreneur, vos cotisations URSSAF et vos indicateurs financiers en temps réel."
+                title={isUrssafExempt ? "Débloquez votre Pilotage Fiscal" : "Débloquez votre Pilotage Fiscal & URSSAF"}
+                description={
+                  isUrssafExempt
+                    ? "Suivez votre chiffre d'affaires, vos seuils de TVA et vos indicateurs financiers en temps réel."
+                    : "Suivez votre chiffre d'affaires, vos plafonds micro-entrepreneur, vos cotisations URSSAF et vos indicateurs financiers en temps réel."
+                }
                 buttonText="Débloquer le Plan Solo (14 jours offerts)"
                 onUnlock={() => setUpgradeModalOpen(true)}
               />

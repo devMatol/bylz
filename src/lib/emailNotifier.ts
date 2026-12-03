@@ -1,4 +1,5 @@
 import { supabase } from "./supabase";
+import { shouldSendUrssafReminder } from "./urssafChoice";
 
 export interface EmailDispatchOptions {
   to: string;
@@ -146,7 +147,15 @@ export async function sendUrssafReminderEmail(options: {
   monthName: string;
   revenue: number;
   estimatedTax: number;
+  structure?: string | null;
+  isUrssafExempt?: boolean;
 }) {
+  if (!shouldSendUrssafReminder(options)) {
+    return {
+      success: false,
+      error: "Rappel URSSAF micro-entreprise ignoré pour une société non concernée.",
+    };
+  }
   const subject = `⏰ Rappel URSSAF : Déclaration de ${options.monthName}`;
   const body = `Bonjour,
 
