@@ -270,7 +270,7 @@ export function InvoiceDetailPage() {
   }
 
   function openRemind() {
-    if (!canUseFeature(profile?.plan, "reminders")) {
+    if (!canUseFeature(profile?.plan, "manualReminders")) {
       setUpgradeFeature("reminders");
       setUpgradeModalOpen(true);
       return;
@@ -583,6 +583,11 @@ export function InvoiceDetailPage() {
                   type="button"
                   onClick={async () => {
                     if (!company || !invoice) return;
+                    if (!canUseFeature(profile?.plan, "reminders")) {
+                      setUpgradeFeature("reminders");
+                      setUpgradeModalOpen(true);
+                      return;
+                    }
                     const nextDisabled = !invoice.auto_reminders_disabled;
                     try {
                       await toggleInvoiceAutoReminders(company.id, invoice.id, nextDisabled);

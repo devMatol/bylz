@@ -311,7 +311,7 @@ export function SignupPage() {
       subtitle={
         isPaidPlan
           ? "14 jours d'essai offerts pour un premier abonnement (0 € prélevé aujourd'hui)"
-          : "Gratuit pour toujours jusqu'à 3 factures/mois, sans carte bancaire"
+          : "Devis, factures et clients illimités gratuitement, sans carte bancaire"
       }
       footer={
         <p>

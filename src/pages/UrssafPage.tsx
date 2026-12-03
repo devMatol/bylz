@@ -30,16 +30,14 @@ export function UrssafPage() {
   const { toast } = useToast();
   const [upgradeModalOpen, setUpgradeModalOpen] = useState(false);
 
-  const isTestingStarter = profile?.plan === "starter";
   const canUseFiscalDashboard =
-    !isTestingStarter &&
-    (profile?.plan === "solo" ||
-      profile?.plan === "pro" ||
-      (profile?.plan as string) === "unlimited" ||
-      (profile?.plan as string) === "admin" ||
-      (profile?.is_admin === true && profile?.plan !== "starter") ||
-      profile?.admin_role === "super_admin" ||
-      canUseFeature(profile?.plan, "fiscalDashboard"));
+    profile?.plan === "solo" ||
+    profile?.plan === "pro" ||
+    (profile?.plan as string) === "unlimited" ||
+    (profile?.plan as string) === "admin" ||
+    profile?.is_admin === true ||
+    profile?.admin_role === "super_admin" ||
+    canUseFeature(profile?.plan, "fiscalDashboard");
   const [activeTab, setActiveTab] = useState<"gauges" | "tva" | "urssaf">("gauges");
   const [dataView, setDataView] = useState<"total" | "electronic">("total");
   const [periods, setPeriods] = useState<UrssafPeriod[]>([]);

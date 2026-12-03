@@ -44,7 +44,7 @@ const CORE_MODULES: FeatureModuleBlockData[] = [
   {
     id: "devis-factures",
     icon: FileText,
-    offerLabel: "Starter (3 / mois) · Solo & Pro (illimité)",
+    offerLabel: "Inclus dans tous les plans (illimité)",
     title: "Devis et factures PDF",
     description: [
       "Créez des devis et factures en quelques clics avec vos coordonnées, votre logo et vos conditions de règlement. Les mentions légales essentielles pour micro-entreprise (mention EI, franchise en base de TVA art. 293 B ou taux saisis, pénalités de retard) sont insérées automatiquement.",
@@ -61,7 +61,7 @@ const CORE_MODULES: FeatureModuleBlockData[] = [
   {
     id: "clients",
     icon: Users,
-    offerLabel: "Starter (3 clients) · Solo & Pro (illimité)",
+    offerLabel: "Inclus dans tous les plans (illimité)",
     title: "Clients et recherche SIRET",
     description: [
       "Centralisez vos clients particuliers (B2C) et professionnels (B2B) dans un répertoire dédié. Pour une entreprise, saisissez le numéro SIRET afin de pré-remplir automatiquement la raison sociale et l'adresse depuis la base officielle.",
@@ -95,7 +95,7 @@ const CORE_MODULES: FeatureModuleBlockData[] = [
   {
     id: "suivi",
     icon: LayoutDashboard,
-    offerLabel: "Liste dans tous les plans · Tableau complet en Solo & Pro",
+    offerLabel: "Inclus dans tous les plans",
     title: "Suivi des devis, factures et paiements",
     description: [
       "Visualisez en un coup d'œil vos devis en cours (brouillon, envoyé, accepté, refusé) et le statut de chaque facture (brouillon, en attente, en retard, partiellement payée, payée).",
@@ -112,7 +112,7 @@ const CORE_MODULES: FeatureModuleBlockData[] = [
   {
     id: "declarations",
     icon: Calculator,
-    offerLabel: "Offres Solo et Pro",
+    offerLabel: "Inclus dans tous les plans",
     title: "Déclarations : cotisations estimées, seuil de TVA et livre des recettes",
     description: [
       "Bylz suit votre chiffre d'affaires encaissé pour calculer une estimation indicative de vos cotisations sociales URSSAF selon votre activité (BNC ou BIC), mois par mois ou trimestre par trimestre, avec vos dates limites de déclaration.",
@@ -124,20 +124,20 @@ const CORE_MODULES: FeatureModuleBlockData[] = [
       "Livre des recettes chronologique et registre des achats exportables en CSV",
     ],
     demoTo: "/essai?tab=dashboard",
-    signupTo: "/signup?plan=solo",
+    signupTo: "/signup",
   },
   {
     id: "relances",
     icon: BellRing,
-    offerLabel: "Offres Solo et Pro",
+    offerLabel: "Manuelles : tous plans · Automatiques : Solo & Pro",
     title: "Relances manuelles et automatiques des impayés",
     description: [
-      "Ne laissez plus passer une facture arrivée à échéance. Depuis la fiche d'une facture en attente ou en retard, envoyez un rappel par e-mail pré-rédigé et modifiable en un clic.",
-      "Vous pouvez aussi activer les relances automatiques programmées selon vos règles (J+7, J+14, J+30) et consulter l'historique des envois, avec possibilité de pause sur une facture précise.",
+      "Ne laissez plus passer une facture arrivée à échéance. Depuis la fiche d'une facture en attente ou en retard, envoyez un rappel par e-mail pré-rédigé et modifiable en un clic, inclus dès le plan gratuit Starter.",
+      "Avec les plans Solo et Pro, activez les relances automatiques programmées (J+7, J+14, J+30) et consultez l'historique des envois, avec possibilité de pause sur une facture précise.",
     ],
     bullets: [
-      "Rappels manuels immédiats avec modèle d'e-mail personnalisable",
-      "Règles automatiques configurables par délai de retard et par ton",
+      "Rappels manuels en 1 clic avec e-mail pré-rédigé inclus dans Starter",
+      "Relances automatiques J+7, J+14 et J+30 avec les offres Solo et Pro",
       "Historique complet des relances envoyées et désactivation par facture",
     ],
     demoTo: "/essai",
@@ -146,18 +146,18 @@ const CORE_MODULES: FeatureModuleBlockData[] = [
   {
     id: "assistant-ia",
     icon: Bot,
-    offerLabel: `Offre Pro (${PLANS_DATA.pro.pricing.annualTotal} €/an ou 12,90 €/mois)`,
+    offerLabel: `Web : Starter (10/mois), Solo (50/mois), Pro (illimité) · WhatsApp : Pro`,
     title: "Assistant IA Bylz Copilot (Application Web et WhatsApp)",
     description: [
-      "Bylz Copilot est intégré directement dans l'application web et relié à WhatsApp pour vous aider à facturer et suivre votre activité sans naviguer dans plusieurs écrans. Sur le web par message texte ou sur WhatsApp par texte et note vocale, décrivez simplement ce que vous voulez facturer.",
-      "L'assistant prépare un brouillon de devis ou de facture, vous permet de corriger le montant, le client ou la prestation avant validation, et répond à vos questions sur votre chiffre d'affaires encaissé, vos factures en attente et l'estimation indicative de vos cotisations URSSAF.",
+      "Bylz Copilot est intégré dans l'application web dès le plan gratuit Starter (10 demandes/mois), élargi en Solo (50 demandes/mois) et illimité en Pro, avec accès sur WhatsApp (texte et notes vocales) inclus dans l'offre Pro.",
+      "Décrivez ce que vous voulez facturer : l'assistant prépare un brouillon de devis ou de facture modifiable avant validation, et répond à vos questions sur votre CA encaissé, vos factures en attente et l'estimation indicative de vos cotisations URSSAF.",
     ],
     bullets: [
-      "Création et modification de brouillons de devis et factures dans l'app ou sur WhatsApp (texte et vocal WhatsApp)",
-      "Validation ou annulation du brouillon avant attribution du numéro définitif",
+      "Application web incluse dès Starter (10/mois), Solo (50/mois) et Pro (illimité)",
+      "WhatsApp (texte et notes vocales) et validation avant numéro définitif (Pro : " + PLANS_DATA.pro.pricing.annualTotal + " €/an)",
       "Consultation rapide du CA encaissé, des factures en attente et de l'estimation URSSAF",
     ],
-    signupTo: "/signup?plan=pro&billing=annual",
+    signupTo: "/signup",
     highlight: true,
     isProOffer: true,
   },
@@ -167,7 +167,7 @@ const SECONDARY_FEATURES = [
   {
     icon: Upload,
     title: "Importation de factures PDF historiques",
-    desc: "Glissez-déposez vos anciennes factures PDF dans le navigateur pour extraire client, SIRET, dates et montants et reconstituer votre historique annuel (tous plans).",
+    desc: "Glissez-déposez vos anciennes factures PDF dans le navigateur pour extraire client, SIRET, dates et montants et reconstituer votre historique annuel (offres Solo et Pro).",
   },
   {
     icon: CreditCard,
@@ -252,19 +252,29 @@ function FeatureModuleBlock({
 
           <div className="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
             {module.isProOffer ? (
-              <Link
-                to={proTarget}
-                onClick={() => trackCtaClick("tarifs")}
-                className="w-full sm:w-auto"
-              >
-                <Button
-                  variant="primary"
-                  className="w-full sm:w-auto min-h-[44px] px-5 text-sm font-bold justify-center bg-emerald-600 hover:bg-emerald-500 text-white"
+              <>
+                <Link to={module.signupTo} className="w-full sm:w-auto">
+                  <Button
+                    variant="outline"
+                    className="w-full sm:w-auto min-h-[44px] px-5 text-sm font-bold justify-center bg-white/10 hover:bg-white/20 text-white border-white/30"
+                  >
+                    Créer mon compte gratuit
+                  </Button>
+                </Link>
+                <Link
+                  to={proTarget}
+                  onClick={() => trackCtaClick("tarifs")}
+                  className="w-full sm:w-auto"
                 >
-                  <span>{proCtaLabel}</span>
-                  <ArrowRight className="w-4 h-4 ml-1.5" />
-                </Button>
-              </Link>
+                  <Button
+                    variant="primary"
+                    className="w-full sm:w-auto min-h-[44px] px-5 text-sm font-bold justify-center bg-emerald-600 hover:bg-emerald-500 text-white"
+                  >
+                    <span>{proCtaLabel}</span>
+                    <ArrowRight className="w-4 h-4 ml-1.5" />
+                  </Button>
+                </Link>
+              </>
             ) : (
               <>
                 {module.demoTo && (
@@ -467,7 +477,7 @@ export function FeaturesPage() {
               Prêt à essayer l'outil par vous-même ?
             </h2>
             <p className="text-xs sm:text-sm text-slate-700 max-w-xl mx-auto leading-relaxed">
-              Ouvrez la démo interactive sans inscription ou créez votre compte gratuit (jusqu'à 3 factures par mois et 3 clients actifs, sans carte bancaire).
+              Ouvrez la démo interactive sans inscription ou créez votre compte gratuit Starter (devis, factures et clients illimités, sans carte bancaire).
             </p>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
               <Link to="/essai" className="w-full sm:w-auto">

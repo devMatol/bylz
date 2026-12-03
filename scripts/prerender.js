@@ -403,7 +403,7 @@ function renderPageBody(routePath, meta, articles) {
           Créez votre espace Bylz
         </h1>
         <p class="text-base text-slate-700">
-          Gratuit pour toujours jusqu'à 3 factures par mois, sans carte bancaire requise.
+          Gratuit pour toujours avec devis, factures et clients illimités, sans carte bancaire requise.
         </p>
         <div class="pt-4 flex flex-col items-center gap-4">
           <a href="/signup" class="w-full sm:w-auto px-8 py-3.5 rounded-full bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-lg transition-all text-center">
@@ -434,7 +434,7 @@ function renderPageBody(routePath, meta, articles) {
           </a>
         </div>
         <p class="text-xs text-slate-700 font-semibold">
-          Gratuit jusqu'à 3 factures/mois · Sans carte bancaire · Sans engagement
+          Starter gratuit illimité · Sans carte bancaire · Sans engagement
         </p>
       </section>
 
@@ -466,8 +466,8 @@ function renderPageBody(routePath, meta, articles) {
             <p class="text-sm text-slate-700">Envoyez des rappels manuels ou activez des relances automatiques par e-mail selon vos délais.</p>
           </a>
           <a href="/fonctionnalites#assistant-ia" class="bg-blue-50 border border-blue-200 rounded-2xl p-6 space-y-2 md:col-span-3">
-            <h3 class="text-lg font-bold text-slate-900">Assistant IA (Web et WhatsApp, offre Pro)</h3>
-            <p class="text-sm text-slate-700">Préparez vos brouillons et consultez votre chiffre d'affaires depuis l'app web ou WhatsApp.</p>
+            <h3 class="text-lg font-bold text-slate-900">Assistant IA (Web dès Starter, WhatsApp en Pro)</h3>
+            <p class="text-sm text-slate-700">Préparez vos brouillons et consultez votre chiffre d'affaires depuis l'app web (10 demandes/mois en Starter) ou sur WhatsApp (offre Pro).</p>
           </a>
         </div>
       </section>
@@ -497,12 +497,13 @@ function renderPageBody(routePath, meta, articles) {
           <div class="space-y-4">
             <h2 class="text-xl font-bold text-slate-900">Starter</h2>
             <p class="text-3xl font-black text-slate-900">0 € <span class="text-sm font-normal text-slate-700">/ toujours gratuit</span></p>
-            <p class="text-xs text-slate-700">Parfait pour démarrer et créer vos premières factures PDF.</p>
+            <p class="text-xs text-slate-700">L'essentiel illimité pour facturer et suivre vos seuils micro-entreprise gratuitement.</p>
             <ul class="space-y-3 text-sm text-slate-800 pt-4 border-t border-slate-200">
-              <li>✓ Jusqu'à 3 factures et devis par mois</li>
-              <li>✓ Factures PDF avec mentions légales</li>
-              <li>✓ Recherche SIRET automatique</li>
-              <li>✓ Sans carte bancaire requise</li>
+              <li>✓ Devis, factures, avoirs et clients illimités</li>
+              <li>✓ Catalogue, recherche SIRET, signature en ligne et PDF</li>
+              <li>✓ Livre des recettes + export CSV, estimation URSSAF et jauge TVA</li>
+              <li>✓ Relance manuelle en 1 clic</li>
+              <li>✓ Assistant IA web (10 demandes/mois) · Sans carte bancaire</li>
             </ul>
           </div>
           <a href="/signup" class="w-full py-3 rounded-full border border-slate-200 hover:bg-slate-100 text-slate-900 font-bold text-sm text-center transition-all">
@@ -515,13 +516,13 @@ function renderPageBody(routePath, meta, articles) {
           <div class="space-y-4">
             <h2 class="text-xl font-bold text-slate-900">Solo</h2>
             <p class="text-3xl font-black text-blue-700">50 € <span class="text-sm font-normal text-slate-700">/ an (ou 8,90 €/mois)</span></p>
-            <p class="text-xs text-slate-700">L'essentiel pour les indépendants qui veulent automatiser leur fiscalité.</p>
+            <p class="text-xs text-slate-700">Automatisez vos relances et importez votre historique en quelques clics.</p>
             <ul class="space-y-3 text-sm text-slate-800 pt-4 border-t border-slate-200">
-              <li>✓ Factures et devis illimités</li>
-              <li>✓ Tableau de bord fiscal & calcul URSSAF</li>
-              <li>✓ Alerte seuil de franchise TVA (37 500 € / 85 000 €)</li>
-              <li>✓ Relances automatiques d'impayés</li>
-              <li>✓ Importation de factures PDF historiques</li>
+              <li>✓ Tout le plan gratuit Starter en illimité</li>
+              <li>✓ Relances automatiques d'impayés (J+7, J+14, J+30)</li>
+              <li>✓ Importation d'anciennes factures PDF</li>
+              <li>✓ Assistant IA web (50 demandes/mois)</li>
+              <li>✓ Réponse par e-mail sous 24 h ouvrées</li>
             </ul>
           </div>
           <a href="/signup?plan=solo&billing=annual" class="w-full py-3 rounded-full bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm text-center shadow-lg transition-all">
@@ -533,13 +534,13 @@ function renderPageBody(routePath, meta, articles) {
           <div class="space-y-4">
             <h2 class="text-xl font-bold text-slate-900">Pro</h2>
             <p class="text-3xl font-black text-slate-900">80 € <span class="text-sm font-normal text-slate-700">/ an (ou 12,90 €/mois)</span></p>
-            <p class="text-xs text-slate-700">Puissance maximale avec IA WhatsApp, multi-entreprises et encaissement en ligne.</p>
+            <p class="text-xs text-slate-700">Assistant IA illimité web et WhatsApp, multi-entreprises et paiement par carte.</p>
             <ul class="space-y-3 text-sm text-slate-800 pt-4 border-t border-slate-200">
-              <li>✓ Tout le forfait Solo en illimité</li>
-              <li>✓ Pilote IA & Assistant vocal WhatsApp</li>
+              <li>✓ Tout le plan Solo inclus</li>
+              <li>✓ Assistant IA web illimité + Assistant sur WhatsApp (texte et vocal)</li>
+              <li>✓ Paiement en ligne par carte Stripe Connect</li>
               <li>✓ Gestion multi-entreprises (plusieurs SIRET)</li>
-              <li>✓ Paiement en ligne Stripe Connect</li>
-              <li>✓ Factures PDF avec mentions légales</li>
+              <li>✓ Réponse par e-mail sous 24 h ouvrées</li>
             </ul>
           </div>
           <a href="/signup?plan=pro&billing=annual" class="w-full py-3 rounded-full border border-slate-200 hover:bg-slate-100 text-slate-900 font-bold text-sm text-center transition-all">
@@ -583,22 +584,22 @@ function renderPageBody(routePath, meta, articles) {
         </div>
         <div id="declarations" class="bg-white border border-slate-200 rounded-2xl p-8 space-y-3">
           <h2 class="text-xl font-bold text-slate-900">Déclarations : cotisations estimées, seuil de TVA et livre des recettes</h2>
-          <p class="text-sm text-slate-700 leading-relaxed">Estimation indicative de vos cotisations sociales URSSAF (BNC et BIC), jauge de seuil de franchise de TVA (37 500 € / 85 000 €) et livre des recettes exportable en CSV.</p>
-          <div class="flex gap-3 pt-2"><a href="/essai?tab=dashboard" class="font-bold text-blue-700">Essayer dans la démo</a><a href="/signup?plan=solo" class="font-bold text-slate-800">Créer mon compte</a></div>
+          <p class="text-sm text-slate-700 leading-relaxed">Estimation indicative de vos cotisations sociales URSSAF (BNC et BIC), jauge de seuil de franchise de TVA (37 500 € / 85 000 €) et livre des recettes exportable en CSV, inclus dans tous les plans.</p>
+          <div class="flex gap-3 pt-2"><a href="/essai?tab=dashboard" class="font-bold text-blue-700">Essayer dans la démo</a><a href="/signup" class="font-bold text-slate-800">Créer mon compte</a></div>
         </div>
         <div id="relances" class="bg-white border border-slate-200 rounded-2xl p-8 space-y-3">
           <h2 class="text-xl font-bold text-slate-900">Relances manuelles et automatiques des impayés</h2>
-          <p class="text-sm text-slate-700 leading-relaxed">Envoyez un rappel par e-mail en un clic ou configurez des relances automatiques programmées (J+7, J+14, J+30) depuis vos paramètres.</p>
+          <p class="text-sm text-slate-700 leading-relaxed">Envoyez un rappel par e-mail en un clic (inclus dès Starter) ou configurez des relances automatiques programmées J+7, J+14, J+30 avec les offres Solo et Pro.</p>
           <div class="flex gap-3 pt-2"><a href="/essai" class="font-bold text-blue-700">Essayer dans la démo</a><a href="/signup?plan=solo" class="font-bold text-slate-800">Créer mon compte</a></div>
         </div>
         <div id="assistant-ia" class="bg-[#011142] text-white border border-blue-800 rounded-2xl p-8 space-y-3">
-          <h2 class="text-xl font-bold text-white">Assistant IA Bylz Copilot (Application Web et WhatsApp · Offre Pro)</h2>
-          <p class="text-sm text-slate-200 leading-relaxed">Disponible avec l'offre Pro (80 €/an ou 12,90 €/mois) dans l'application web et sur WhatsApp (texte et vocal) pour préparer vos brouillons de devis et factures et consulter votre CA et l'estimation URSSAF.</p>
-          <div class="flex gap-3 pt-2"><a href="/signup?plan=pro&billing=annual" class="font-bold text-emerald-300">Essayer le Plan Pro 14 jours</a></div>
+          <h2 class="text-xl font-bold text-white">Assistant IA Bylz Copilot (Web dès Starter · WhatsApp en Pro)</h2>
+          <p class="text-sm text-slate-200 leading-relaxed">Inclus dans l'application web dès Starter (10 demandes/mois), élargi en Solo (50 demandes/mois) et illimité en Pro avec accès sur WhatsApp (texte et vocal).</p>
+          <div class="flex gap-3 pt-2"><a href="/signup" class="font-bold text-white">Créer mon compte gratuit</a><a href="/signup?plan=pro&billing=annual" class="font-bold text-emerald-300">Essayer le Plan Pro 14 jours</a></div>
         </div>
         <div id="et-aussi" class="bg-white border border-slate-200 rounded-2xl p-8 space-y-3">
           <h2 class="text-xl font-bold text-slate-900">Et aussi</h2>
-          <p class="text-sm text-slate-700 leading-relaxed">Importation locale de factures PDF historiques, paiement en ligne par carte (Stripe Connect, offre Pro), avoirs, signature en ligne des devis et simulateurs gratuits URSSAF et TVA.</p>
+          <p class="text-sm text-slate-700 leading-relaxed">Importation de factures PDF historiques (Solo et Pro), paiement en ligne par carte (Stripe Connect, offre Pro), avoirs et signature en ligne des devis (tous plans) et simulateurs gratuits URSSAF et TVA.</p>
         </div>
       </section>
     `;

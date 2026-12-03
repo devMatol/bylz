@@ -1,50 +1,62 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { PLANS_DATA, FEATURE_MATRIX } from "../src/lib/plansData.ts";
-import { DEFAULT_PLAN_LIMITS, isWhatsAppStarterEnabled } from "../src/lib/planLimits.ts";
+import { DEFAULT_PLAN_LIMITS, isWhatsAppStarterEnabled, canUseFeature } from "../src/lib/planLimits.ts";
 
-test("Cohérence Plan Starter avec DEFAULT_PLAN_LIMITS", () => {
+test("Cohérence Plan Starter (Lot 17) avec DEFAULT_PLAN_LIMITS", () => {
   const starter = PLANS_DATA.starter;
   const limits = DEFAULT_PLAN_LIMITS.starter;
 
-  // Quotas
-  assert.equal(limits.invoicesPerMonth, 3);
-  assert.equal(limits.maxClients, 3);
+  // Quotas Lot 17 : factures/devis/avoirs/clients illimités, IA web 10/mois
+  assert.equal(limits.invoicesPerMonth, null);
+  assert.equal(limits.maxClients, null);
+  assert.equal(limits.aiWebRequestsPerMonth, 10);
   assert.equal(limits.whatsAppInvoicesPerMonth, isWhatsAppStarterEnabled() ? 3 : 0);
 
-  // Aucune fonction payante débloquée
-  assert.equal(limits.fiscalDashboard, false);
+  // Fonctions incluses en Starter
+  assert.equal(limits.fiscalDashboard, true);
+  assert.equal(limits.manualReminders, true);
+  assert.equal(limits.exports, true);
+
+  // Fonctions Solo / Pro strictement bloquées en Starter
   assert.equal(limits.reminders, false);
-  assert.equal(limits.exports, false);
+  assert.equal(limits.pdfImport, false);
+  assert.equal(limits.priorityEmailSupport, false);
   assert.equal(limits.paymentLinks, false);
   assert.equal(limits.multiCompany, false);
 
-  // Vérifier qu'aucune fonction bloquée n'est promise dans les features Starter
+  // Vérifier les promesses Starter (aucune fonction Solo/Pro non incluse)
   for (const f of starter.features) {
-    assert.doesNotMatch(f, /URSSAF/i, "Starter ne doit pas promettre le calcul URSSAF");
-    assert.doesNotMatch(f, /Livre.*recettes/i, "Starter ne doit pas promettre le livre des recettes");
-    assert.doesNotMatch(f, /Relance/i, "Starter ne doit pas promettre les relances");
+    assert.doesNotMatch(f, /Relances? automatiques?/i, "Starter ne doit pas promettre les relances automatiques");
+    assert.doesNotMatch(f, /Import/i, "Starter ne doit pas promettre l'import PDF");
+    assert.doesNotMatch(f, /24\s*h/i, "Starter ne doit pas promettre la réponse sous 24 h ouvrées");
     assert.doesNotMatch(f, /Stripe/i, "Starter ne doit pas promettre Stripe Connect");
-    assert.doesNotMatch(f, /Assistant.*IA/i, "Starter ne doit pas promettre l'assistant IA");
+    assert.doesNotMatch(f, /Multi-entreprises/i, "Starter ne doit pas promettre le multi-entreprises");
     if (!isWhatsAppStarterEnabled()) {
       assert.doesNotMatch(f, /WhatsApp/i, "Starter ne doit pas annoncer WhatsApp tant que le drapeau est inactif");
     }
   }
+  assert.equal(starter.features.some((f) => /10 demandes/i.test(f)), true);
+  assert.equal(starter.features.some((f) => /sans mention « Créée avec Bylz »/i.test(f)), true);
 });
 
-test("Cohérence Plan Solo avec DEFAULT_PLAN_LIMITS", () => {
+test("Cohérence Plan Solo (Lot 17) avec DEFAULT_PLAN_LIMITS", () => {
   const solo = PLANS_DATA.solo;
   const limits = DEFAULT_PLAN_LIMITS.solo;
 
-  // Quotas illimités
+  // Quotas illimités + 50 requêtes IA web / mois
   assert.equal(limits.invoicesPerMonth, null);
   assert.equal(limits.maxClients, null);
+  assert.equal(limits.aiWebRequestsPerMonth, 50);
   assert.equal(limits.whatsAppInvoicesPerMonth, 0);
 
   // Fonctions débloquées
   assert.equal(limits.fiscalDashboard, true);
+  assert.equal(limits.manualReminders, true);
   assert.equal(limits.reminders, true);
   assert.equal(limits.exports, true);
+  assert.equal(limits.pdfImport, true);
+  assert.equal(limits.priorityEmailSupport, true);
 
   // Fonctions Pro strictement bloquées
   assert.equal(limits.paymentLinks, false);
@@ -53,22 +65,47 @@ test("Cohérence Plan Solo avec DEFAULT_PLAN_LIMITS", () => {
   // Vérifier qu'aucune fonction Pro n'est promise dans Solo
   for (const f of solo.features) {
     assert.doesNotMatch(f, /Stripe/i, "Solo ne doit pas promettre Stripe Connect");
-    assert.doesNotMatch(f, /Assistant.*IA/i, "Solo ne doit pas promettre l'assistant IA");
+    assert.doesNotMatch(f, /WhatsApp/i, "Solo ne doit pas promettre WhatsApp");
     assert.doesNotMatch(f, /Multi-entreprises/i, "Solo ne doit pas promettre le multi-entreprises");
   }
+  assert.equal(solo.features.some((f) => /50 demandes/i.test(f)), true);
 });
 
-test("Cohérence Plan Pro avec DEFAULT_PLAN_LIMITS", () => {
+test("Cohérence Plan Pro (Lot 17) avec DEFAULT_PLAN_LIMITS", () => {
   const limits = DEFAULT_PLAN_LIMITS.pro;
 
   assert.equal(limits.invoicesPerMonth, null);
   assert.equal(limits.maxClients, null);
+  assert.equal(limits.aiWebRequestsPerMonth, null);
   assert.equal(limits.whatsAppInvoicesPerMonth, null);
   assert.equal(limits.fiscalDashboard, true);
+  assert.equal(limits.manualReminders, true);
   assert.equal(limits.reminders, true);
   assert.equal(limits.exports, true);
+  assert.equal(limits.pdfImport, true);
+  assert.equal(limits.priorityEmailSupport, true);
   assert.equal(limits.paymentLinks, true);
   assert.equal(limits.multiCompany, true);
+});
+
+test("canUseFeature applique correctement la grille Starter / Solo / Pro", () => {
+  assert.equal(canUseFeature("starter", "fiscalDashboard"), true);
+  assert.equal(canUseFeature("starter", "exports"), true);
+  assert.equal(canUseFeature("starter", "manualReminders"), true);
+  assert.equal(canUseFeature("starter", "aiWebRequestsPerMonth"), true);
+  assert.equal(canUseFeature("starter", "reminders"), false);
+  assert.equal(canUseFeature("starter", "pdfImport"), false);
+  assert.equal(canUseFeature("starter", "paymentLinks"), false);
+
+  assert.equal(canUseFeature("solo", "reminders"), true);
+  assert.equal(canUseFeature("solo", "pdfImport"), true);
+  assert.equal(canUseFeature("solo", "priorityEmailSupport"), true);
+  assert.equal(canUseFeature("solo", "paymentLinks"), false);
+  assert.equal(canUseFeature("solo", "multiCompany"), false);
+
+  assert.equal(canUseFeature("pro", "paymentLinks"), true);
+  assert.equal(canUseFeature("pro", "multiCompany"), true);
+  assert.equal(canUseFeature("pro", "aiWebRequestsPerMonth"), true);
 });
 
 test("Drapeau VITE_WHATSAPP_STARTER_ENABLED : contrôle strict des annonces et quotas", () => {
@@ -118,13 +155,12 @@ test("FEATURE_MATRIX échoue si une fonction verrouillée dans DEFAULT_PLAN_LIMI
     for (const item of cat.features) {
       // Starter ne peut jamais avoir de fonction réservée à Solo/Pro
       if (
-        item.name.includes("Tableau de bord") ||
-        item.name.includes("URSSAF") ||
-        item.name.includes("franchise de TVA") ||
         item.name.includes("Relances automatiques") ||
-        item.name.includes("Livre des recettes") ||
+        item.name.includes("Importation") ||
+        item.name.includes("24 h ouvrées") ||
         item.name.includes("Stripe Connect") ||
-        item.name.includes("Multi-entreprises")
+        item.name.includes("Multi-entreprises") ||
+        (!isWhatsAppStarterEnabled() && item.name.includes("WhatsApp"))
       ) {
         assert.equal(
           item.starter,
@@ -133,17 +169,24 @@ test("FEATURE_MATRIX échoue si une fonction verrouillée dans DEFAULT_PLAN_LIMI
         );
       }
 
-      // Solo ne peut jamais débloquer les fonctions réservées à Pro (Stripe Connect, Multi-entreprises, IA)
+      // Solo ne peut jamais débloquer les fonctions réservées à Pro (Stripe Connect, Multi-entreprises, WhatsApp)
       if (
         item.name.includes("Stripe Connect") ||
         item.name.includes("Multi-entreprises") ||
-        item.name.includes("Assistant IA")
+        item.name.includes("WhatsApp")
       ) {
         assert.equal(
           item.solo,
           false,
           `Solo ne doit JAMAIS débloquer '${item.name}' selon DEFAULT_PLAN_LIMITS`
         );
+      }
+
+      // Quotas exacts de l'Assistant IA web
+      if (item.name.includes("Assistant IA dans l'application web")) {
+        assert.equal(item.starter, "10 demandes / mois");
+        assert.equal(item.solo, "50 demandes / mois");
+        assert.equal(item.pro, "Illimité");
       }
     }
   }

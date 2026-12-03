@@ -1,6 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.57.4";
-import { checkWhatsAppMonthlyQuota } from "./prepared_server_quota.ts";
+import { checkWebAiMonthlyQuota, checkWhatsAppMonthlyQuota } from "./prepared_server_quota.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -242,6 +242,24 @@ Deno.serve(async (req: Request): Promise<Response> => {
         isWebClient = true;
         textContent = body.text || body.message || "";
         fromPhone = "web_client";
+
+        // Vérification JWT obligatoire pour les appels depuis l'application web
+        const authHeader = req.headers.get("Authorization") || "";
+        const jwt = authHeader.replace("Bearer ", "").trim();
+        if (!jwt) {
+          return new Response(JSON.stringify({ error: "Authentification requise." }), {
+            status: 401,
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+          });
+        }
+        const { data: userData, error: userErr } = await adminClient.auth.getUser(jwt);
+        if (userErr || !userData?.user) {
+          return new Response(JSON.stringify({ error: "Session invalide." }), {
+            status: 401,
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+          });
+        }
+        (body as Record<string, unknown>).__authUserId = userData.user.id;
       } else {
         entry = body.entry?.[0];
         const change = entry?.changes?.[0]?.value;
@@ -289,6 +307,16 @@ Deno.serve(async (req: Request): Promise<Response> => {
           .select("*, owner:profiles!user_id(*)")
           .limit(1);
         company = fallbackCompanies?.[0] || null;
+      }
+
+      if (isWebClient) {
+        const callerId = (body as Record<string, unknown>).__authUserId as string | undefined;
+        if (callerId && company && company.user_id !== callerId) {
+          return new Response(JSON.stringify({ error: "Accès non autorisé à cette entreprise." }), {
+            status: 403,
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+          });
+        }
       }
 
       dbg(`Entreprise trouvee: ${company?.legal_name || "Aucune"} (id=${company?.id || "aucun"})`);
@@ -400,14 +428,18 @@ Deno.serve(async (req: Request): Promise<Response> => {
         isAdmin
       );
 
-      // Contrôle de quota WhatsApp côté serveur (Starter jusqu'à 3/mois, Pro illimité, Solo restreint)
-      const quotaCheck = await checkWhatsAppMonthlyQuota(adminClient, company.id, ownerPlan, isAdmin);
+      // Contrôle de quota serveur :
+      // - Web : Starter 10 demandes/mois, Solo 50 demandes/mois, Pro illimité
+      // - WhatsApp : Pro uniquement
+      const quotaCheck = isWebClient
+        ? await checkWebAiMonthlyQuota(adminClient, company.id, ownerPlan, isAdmin)
+        : await checkWhatsAppMonthlyQuota(adminClient, company.id, ownerPlan, isAdmin);
 
       if (!quotaCheck.allowed) {
         replyText = quotaCheck.errorMessage || (
-          `⚡ *Bylz Copilot IA (WhatsApp & Web)*\n\n` +
-          `L'Assistant IA par texte et note vocale est une fonctionnalité exclusive réservée aux membres du **Plan PRO ⚡** (ou dans la limite de 3 factures/mois en Starter).\n\n` +
-          `👉 Rendez-vous sur https://bylz.fr/tarifs pour débloquer votre assistant IA illimité et piloter votre facturation à la voix !`
+          isWebClient
+            ? "Limite mensuelle de demandes à l'assistant IA atteinte pour votre offre. Passez à l'offre supérieure depuis vos paramètres."
+            : "L'assistant sur WhatsApp (texte et vocal) est réservé aux abonnés Pro. Rendez-vous sur https://bylz.fr/tarifs."
         );
       } else {
         const lowerInput = textContent.toLowerCase().trim();
@@ -1449,6 +1481,12 @@ Sinon, réponds de manière concise, précise et amicale en français sur WhatsA
         success: true,
         reply: replyText,
         matched_company: company?.legal_name || null,
+        quota_exceeded: !quotaCheck.allowed,
+        quota: {
+          used: quotaCheck.count,
+          limit: quotaCheck.limit,
+          remaining: quotaCheck.remaining ?? null,
+        },
       }),
       { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );

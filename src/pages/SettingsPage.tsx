@@ -101,7 +101,12 @@ function FeatureLockWrapper({ children, feature, title, description }: FeatureLo
         </Button>
       </div>
 
-      <UpgradeModal open={upgradeModalOpen} onClose={() => setUpgradeModalOpen(false)} feature="invoices" />
+      <UpgradeModal
+        open={upgradeModalOpen}
+        onClose={() => setUpgradeModalOpen(false)}
+        feature={feature === "paymentLinks" ? "paymentLinks" : feature === "aiWebRequestsPerMonth" ? "aiCopilot" : "exports"}
+        targetPlan={feature === "paymentLinks" ? "pro" : "solo"}
+      />
     </Card>
   );
 }
@@ -900,9 +905,9 @@ export function SettingsPage() {
                     <p className="text-xs text-muted mt-1">Gratuit sans engagement</p>
                   </div>
                   <ul className="space-y-2 text-xs text-muted">
-                    <li className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-500" /> Jusqu'à 3 factures / mois</li>
-                    <li className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-500" /> Jusqu'à 3 clients actifs</li>
-                    <li className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-500" /> Devis & facturation conforme</li>
+                    <li className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-500" /> Devis, factures, avoirs & clients illimités</li>
+                    <li className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-500" /> Estimation URSSAF, jauge TVA & livre des recettes CSV</li>
+                    <li className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-500" /> Relance manuelle en 1 clic & 10 demandes IA web/mois</li>
                   </ul>
                 </div>
                 {currentPlan === "starter" ? (
@@ -943,10 +948,11 @@ export function SettingsPage() {
                     )}
                   </div>
                   <ul className="space-y-2 text-xs text-muted">
-                    <li className="flex items-center gap-2"><Check className="w-4 h-4 text-primary" /> Factures & Devis illimités</li>
-                    <li className="flex items-center gap-2"><Check className="w-4 h-4 text-primary" /> Clients et catalogue illimités</li>
-                    <li className="flex items-center gap-2"><Check className="w-4 h-4 text-primary" /> Pilotage fiscal & seuils de TVA</li>
-                    <li className="flex items-center gap-2"><Check className="w-4 h-4 text-primary" /> Relances automatiques des impayés</li>
+                    <li className="flex items-center gap-2"><Check className="w-4 h-4 text-primary" /> Tout le plan Starter inclus</li>
+                    <li className="flex items-center gap-2"><Check className="w-4 h-4 text-primary" /> Relances automatiques J+7 / J+14 / J+30</li>
+                    <li className="flex items-center gap-2"><Check className="w-4 h-4 text-primary" /> Import d'anciennes factures PDF</li>
+                    <li className="flex items-center gap-2"><Check className="w-4 h-4 text-primary" /> Assistant IA web : 50 demandes / mois</li>
+                    <li className="flex items-center gap-2"><Check className="w-4 h-4 text-primary" /> Réponse par e-mail sous 24 h ouvrées</li>
                   </ul>
                 </div>
                 {currentPlan === "solo" ? (
@@ -994,10 +1000,10 @@ export function SettingsPage() {
                     )}
                   </div>
                   <ul className="space-y-2 text-xs text-muted">
-                    <li className="flex items-center gap-2"><Check className="w-4 h-4 text-accent" /> Toutes les fonctionnalités Solo</li>
-                    <li className="flex items-center gap-2"><Check className="w-4 h-4 text-accent" /> Encaissement Stripe Connect</li>
-                    <li className="flex items-center gap-2"><Check className="w-4 h-4 text-accent" /> Copilot IA & WhatsApp</li>
-                    <li className="flex items-center gap-2"><Check className="w-4 h-4 text-accent" /> Synchro bancaire automatique</li>
+                    <li className="flex items-center gap-2"><Check className="w-4 h-4 text-accent" /> Tout le plan Solo inclus</li>
+                    <li className="flex items-center gap-2"><Check className="w-4 h-4 text-accent" /> Assistant IA web illimité</li>
+                    <li className="flex items-center gap-2"><Check className="w-4 h-4 text-accent" /> Assistant sur WhatsApp (texte et vocal)</li>
+                    <li className="flex items-center gap-2"><Check className="w-4 h-4 text-accent" /> Paiement en ligne par carte (Stripe Connect)</li>
                   </ul>
                 </div>
                 {currentPlan === "pro" ? (
@@ -1031,8 +1037,12 @@ export function SettingsPage() {
             <Card className="p-6">
               <div className="space-y-4">
                 <h3 className="text-lg font-bold text-text">Paiement par carte bancaire direct sur factures</h3>
-                <p className="text-xs text-muted">Permettez à vos clients de régler leurs factures en 1 clic par carte bancaire. Les fonds arrivent sous 48h sur votre compte bancaire.</p>
-                {connectStatus?.chargesEnabled ? (
+                <p className="text-xs text-muted">Permettez à vos clients de régler leurs factures en 1 clic par carte bancaire. Réservé à l'offre Pro (80 €/an).</p>
+                {!canUseFeature(profile?.plan, "paymentLinks") ? (
+                  <Button type="button" onClick={() => setUpgradeModalOpen(true)}>
+                    Débloquer avec le Plan Pro
+                  </Button>
+                ) : connectStatus?.chargesEnabled ? (
                   <Badge variant="success">Stripe Connect Actif ✓</Badge>
                 ) : (
                   <Button onClick={handleConnectOnboarding} disabled={loadingConnect}>
@@ -1048,7 +1058,7 @@ export function SettingsPage() {
         {/* TAB 4: BANQUE */}
         {activeTab === "bank" && (
           <div className="space-y-6 animate-in fade-in duration-200">
-            <FeatureLockWrapper feature="exports" title="Rapprochement Bancaire" description="Connectez vos comptes bancaires professionnels et rapprochez vos factures automatiquement.">
+            <FeatureLockWrapper feature="paymentLinks" title="Rapprochement Bancaire" description="Connectez vos comptes bancaires professionnels et rapprochez vos factures automatiquement.">
               <BankSyncSection />
             </FeatureLockWrapper>
           </div>
@@ -1057,9 +1067,7 @@ export function SettingsPage() {
         {/* TAB 5: CONFORMITÉ & RELANCES */}
         {activeTab === "compliance" && (
           <div className="space-y-6 animate-in fade-in duration-200">
-            <FeatureLockWrapper feature="exports" title="Facturation électronique & Suivi réglementaire" description="Suivi de conformité et intégration de la facturation électronique 2026.">
-              <ComplianceSection />
-            </FeatureLockWrapper>
+            <ComplianceSection />
 
             {/* C11: Une seule page de réglage pour les relances */}
             <Card className="p-6">
@@ -1088,16 +1096,31 @@ export function SettingsPage() {
         {/* TAB 6: IA & WHATSAPP */}
         {activeTab === "ai" && (
           <div className="space-y-6 animate-in fade-in duration-200">
-            <WhatsAppCopilotSection />
+            <FeatureLockWrapper
+              feature="paymentLinks"
+              title="Assistant IA sur WhatsApp (texte et vocal)"
+              description="Connectez votre numéro WhatsApp pour créer vos brouillons de devis et factures par message texte ou note vocale (offre Pro)."
+            >
+              <WhatsAppCopilotSection />
+            </FeatureLockWrapper>
             <Card className="p-6">
-              <h3 className="text-base font-bold text-text mb-2">🤖 Copilot IA in-app</h3>
-              <p className="text-xs text-muted mb-4">Posez des questions fiscales ou générez des devis à la voix depuis l'espace Assistant.</p>
+              <h3 className="text-base font-bold text-text mb-2">🤖 Assistant IA dans l'application web</h3>
+              <p className="text-xs text-muted mb-4">
+                Posez vos questions et préparez vos brouillons depuis l'espace Assistant (10 demandes/mois en Starter, 50/mois en Solo, illimité en Pro).
+              </p>
               <Link to="/assistant">
                 <Button variant="outline" size="sm">Ouvrir l'espace Assistant IA →</Button>
               </Link>
             </Card>
           </div>
         )}
+
+        <UpgradeModal
+          open={upgradeModalOpen}
+          onClose={() => setUpgradeModalOpen(false)}
+          feature="paymentLinks"
+          targetPlan="pro"
+        />
 
       </div>
     </PageContainer>

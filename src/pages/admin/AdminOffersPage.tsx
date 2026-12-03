@@ -236,9 +236,12 @@ export function AdminOffersPage() {
                   </p>
                   <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
                     {[
-                      { key: "fiscalDashboard", label: "Tableau de Bord Fiscal" },
+                      { key: "fiscalDashboard", label: "URSSAF & TVA" },
+                      { key: "manualReminders", label: "Relance manuelle 1 clic" },
                       { key: "reminders", label: "Relances Automatiques" },
-                      { key: "exports", label: "Exports Comptables" },
+                      { key: "exports", label: "Livre des recettes CSV" },
+                      { key: "pdfImport", label: "Import PDF" },
+                      { key: "priorityEmailSupport", label: "Réponse e-mail 24h" },
                       { key: "paymentLinks", label: "Paiement Stripe Connect" },
                       { key: "multiCompany", label: "Multi-Entreprises" },
                     ].map((f) => {

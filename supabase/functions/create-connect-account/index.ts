@@ -58,6 +58,21 @@ Deno.serve(async (req) => {
       return corsResponse({ error: 'Failed to authenticate user' }, 401);
     }
 
+    // Lot 17 : Paiement par carte Stripe Connect réservé au plan Pro
+    const { data: profile } = await supabase
+      .from('profiles')
+      .select('plan, is_admin')
+      .eq('id', user.id)
+      .maybeSingle();
+    const userPlan = profile?.plan || 'starter';
+    const isProAllowed = userPlan === 'pro' || userPlan === 'unlimited' || userPlan === 'admin' || profile?.is_admin === true;
+    if (!isProAllowed || userPlan === 'starter' || userPlan === 'solo') {
+      return corsResponse(
+        { error: 'Le paiement en ligne par carte (Stripe Connect) est réservé à l’offre Pro (80 €/an).' },
+        402
+      );
+    }
+
     const { data: companies, error: companyError } = await supabase
       .from('companies')
       .select('*')

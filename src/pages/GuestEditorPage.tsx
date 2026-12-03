@@ -1361,8 +1361,8 @@ export function GuestEditorPageContent() {
           <div className="space-y-6 pt-2">
             <p className="text-sm text-muted leading-relaxed">
               {wallTriggerReason === "emit_invoice"
-                ? "Créez votre compte en 30 secondes pour télécharger le PDF officiel Factur-X, sauvegarder vos coordonnées de facturation et activer le suivi automatique. Gratuit pour toujours jusqu'à 3 factures/mois, sans carte bancaire."
-                : `Pour accéder à ${lockedFeatureName}, connectez-vous ou créez votre compte gratuit. Vos brouillons créés pendant la démo seront automatiquement conservés ! Gratuit pour toujours jusqu'à 3 factures/mois, sans carte bancaire.`}
+                ? "Créez votre compte gratuit en 30 secondes pour télécharger votre PDF, sauvegarder vos coordonnées de facturation et suivre vos encaissements. Devis, factures et clients illimités, sans carte bancaire."
+                : `Pour accéder à ${lockedFeatureName}, connectez-vous ou créez votre compte gratuit. Vos brouillons créés pendant la démo seront automatiquement conservés ! Devis, factures et clients illimités gratuitement, sans carte bancaire.`}
             </p>
 
             <div className="p-3.5 rounded-xl bg-primary/10 border border-primary/20 space-y-1 text-xs">

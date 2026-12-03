@@ -6,15 +6,15 @@ export interface FaqItem {
 export const HOME_FAQS: FaqItem[] = [
   {
     q: "Pourquoi payer alors que d'autres outils sont gratuits ?",
-    a: "Bylz ne remplace pas une plateforme de réception de factures électroniques. En revanche, il gère tout le reste de votre activité au même endroit : devis, factures, clients, catalogue, suivi, relances, livre des recettes, estimation des cotisations URSSAF et seuil de TVA. Une offre gratuite Starter (jusqu'à 3 factures par mois et 3 clients actifs, sans carte bancaire) existe pour démarrer. Les formules illimitées Solo (50 €/an ou 8,90 €/mois) et Pro (80 €/an ou 12,90 €/mois, avec paiement en ligne par carte et assistant IA) sont affichées nettes, sans TVA en plus (art. 293 B du CGI).",
+    a: "Avec l'offre gratuite Starter, vous avez déjà les devis, factures, avoirs et clients en illimité, la recherche SIRET, le catalogue, le suivi des statuts, la signature en ligne des devis, le livre des recettes + export CSV, l'estimation URSSAF, la jauge TVA, la relance manuelle en 1 clic et 10 demandes IA web par mois, sans mention « Créée avec Bylz » et sans carte bancaire. Les formules Solo (50 €/an ou 8,90 €/mois) et Pro (80 €/an ou 12,90 €/mois) ajoutent les relances automatiques J+7/J+14/J+30, l'import PDF, plus de demandes IA (50/mois ou illimité), le support e-mail sous 24 h ouvrées, puis WhatsApp et le paiement par carte Stripe Connect en Pro.",
   },
   {
     q: "Puis-je utiliser Bylz gratuitement ?",
-    a: "Oui. L'offre Starter est gratuite sans limite de durée jusqu'à 3 factures par mois et 3 clients actifs. Aucune carte bancaire n'est demandée pour démarrer.",
+    a: "Oui. L'offre Starter est gratuite sans limite de durée avec devis, factures, avoirs et clients illimités, estimation URSSAF, jauge TVA, livre des recettes + export CSV, relance manuelle en 1 clic et 10 demandes d'assistant IA web par mois. Aucune carte bancaire n'est demandée.",
   },
   {
     q: "Que comprend l'assistant IA Bylz Copilot ?",
-    a: "Disponible dans l'offre Pro (80 €/an ou 12,90 €/mois), l'assistant IA fonctionne dans l'application web et par WhatsApp (messages texte et notes vocales). Il crée et modifie vos brouillons de devis et de factures, et vous permet de consulter votre chiffre d'affaires encaissé, vos factures en attente et une estimation indicative de vos cotisations URSSAF.",
+    a: "L'assistant IA dans l'application web est accessible dès l'offre gratuite Starter (10 demandes/mois), passe à 50 demandes/mois avec Solo (50 €/an ou 8,90 €/mois) et devient illimité avec l'offre Pro (80 €/an ou 12,90 €/mois), qui inclut aussi WhatsApp (messages texte et notes vocales). Il crée et modifie vos brouillons de devis et de factures et répond à vos questions sur votre chiffre d'affaires encaissé, vos factures en attente et votre estimation URSSAF.",
   },
   {
     q: "Comment fonctionne l'estimation des cotisations URSSAF ?",
@@ -41,7 +41,7 @@ export const FAQS_LIST: FaqItem[] = [
   },
   {
     q: "Puis-je utiliser Bylz gratuitement ?",
-    a: "Absolument. Notre formule gratuite est permanente jusqu'à 3 factures par mois. Vous n'avez pas besoin de renseigner de carte bancaire pour démarrer.",
+    a: "Absolument. Notre formule gratuite Starter est permanente, avec devis, factures, avoirs et clients illimités, estimation URSSAF, jauge TVA, livre des recettes CSV et 10 demandes IA web par mois, sans carte bancaire.",
   },
   {
     q: "Comment fonctionne le calcul des cotisations URSSAF ?",
@@ -53,7 +53,7 @@ export const FAQS_LIST: FaqItem[] = [
   },
   {
     q: "Puis-je importer mes anciennes factures ?",
-    a: "Tout à fait. Bylz dispose d'un outil d'import qui analyse vos anciens fichiers PDF ou tableurs pour reconstituer votre historique sans repartir de zéro.",
+    a: "Tout à fait. À partir de l'offre Solo (50 €/an), Bylz dispose d'un outil d'import PDF pour reconstituer votre historique et vos plafonds sans repartir de zéro.",
   },
   {
     q: "Que se passe-t-il si je dépasse le seuil de franchise de TVA ?",

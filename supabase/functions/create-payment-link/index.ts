@@ -65,7 +65,7 @@ Deno.serve(async (req) => {
       // Anonymous share-link path: the token must match the row exactly.
       const { data: invByToken } = await supabase
         .from('invoices')
-        .select('*, company:companies(*)')
+        .select('*, company:companies(*, owner:profiles!user_id(plan, is_admin))')
         .eq('public_token', publicToken)
         .maybeSingle();
       if (invByToken) invoice = invByToken;
@@ -75,7 +75,7 @@ Deno.serve(async (req) => {
       // Signed-in path: the invoice must belong to one of the caller's companies.
       const { data: invById } = await supabase
         .from('invoices')
-        .select('*, company:companies(*)')
+        .select('*, company:companies(*, owner:profiles!user_id(plan, is_admin))')
         .eq('id', invoiceId)
         .maybeSingle();
       if (invById && invById.company?.user_id === authUserId) {
@@ -88,6 +88,11 @@ Deno.serve(async (req) => {
     }
 
     const company = invoice.company;
+    const ownerPlan = company?.owner?.plan || 'starter';
+    const isProOwner = ownerPlan === 'pro' || ownerPlan === 'unlimited' || ownerPlan === 'admin' || company?.owner?.is_admin === true;
+    if (!isProOwner || ownerPlan === 'starter' || ownerPlan === 'solo') {
+      return corsResponse({ error: 'Le paiement en ligne par carte est réservé à l’offre Pro.' }, 402);
+    }
     const connectAccountId = company?.stripe_connect_account_id;
 
     if (!connectAccountId) {

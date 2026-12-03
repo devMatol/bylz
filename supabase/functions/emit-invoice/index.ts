@@ -79,27 +79,7 @@ Deno.serve(async (req) => {
       return corsResponse({ error: 'Company or Profile not found' }, 404);
     }
 
-    // Server-side plan limit check for Starter
-    if (profile.plan === 'starter') {
-      const now = new Date();
-      const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
-      const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999).toISOString();
-
-      const { count } = await supabase
-        .from('invoices')
-        .select('id', { count: 'exact', head: true })
-        .eq('company_id', company.id)
-        .neq('status', 'draft')
-        .gte('created_at', startOfMonth)
-        .lte('created_at', endOfMonth);
-
-      if ((count ?? 0) >= 3) {
-        return corsResponse(
-          { error: 'Limite de 3 factures mensuelles atteinte sur le plan Starter.' },
-          402
-        );
-      }
-    }
+    // Lot 17 : facturation illimitée sur Starter, Solo et Pro (aucun plafond mensuel de factures).
 
     // Fetch invoice to emit
     const { data: invoice, error: invError } = await supabase

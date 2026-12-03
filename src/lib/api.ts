@@ -143,7 +143,12 @@ export async function createClient(
     .insert({ ...input, company_id: companyId })
     .select("*")
     .single();
-  if (error) throw error;
+  if (error) {
+    if (error.message?.includes("plan_client_limit_reached")) {
+      throw new Error("Limite temporaire côté serveur atteinte (en attente de mise à jour de la base pour les clients illimités).");
+    }
+    throw error;
+  }
   return data as Client;
 }
 
@@ -806,6 +811,9 @@ export async function emitInvoice(
       error.message?.includes("statut brouillon")
     ) {
       throw new Error("Cette facture vient d'être émise.");
+    }
+    if (error.message?.includes("plan_invoice_limit_reached")) {
+      throw new Error("Limite temporaire côté serveur atteinte (en attente de mise à jour de la base pour les factures illimitées).");
     }
     throw error;
   }

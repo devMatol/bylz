@@ -300,10 +300,6 @@ export async function generateInvoicePdfBytes(cfg: InvoicePdfConfig): Promise<Ui
     });
   }
 
-  page.drawText("Document généré via Bylz (https://bylz.fr)", {
-    x: 50, y: 32, size: 7, font, color: gray,
-  });
-
   return await pdfDoc.save();
 }
 

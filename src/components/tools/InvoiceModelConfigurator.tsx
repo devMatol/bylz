@@ -642,7 +642,7 @@ export function InvoiceModelConfigurator({
               {/* Legal Footer Preview */}
               <div className="border-t border-slate-100 pt-3 text-[9px] text-slate-600 space-y-0.5 leading-tight">
                 {cleanedFooterNotes && <p className="whitespace-pre-line line-clamp-3">{cleanedFooterNotes}</p>}
-                <p className="text-slate-600 pt-1">Généré avec Bylz | Mentions légales essentielles</p>
+                <p className="text-slate-600 pt-1">Mentions légales essentielles incluses</p>
               </div>
             </div>
           </div>

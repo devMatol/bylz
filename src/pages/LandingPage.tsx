@@ -70,14 +70,14 @@ const MODULES_OVERVIEW = [
     num: "6",
     id: "relances",
     title: "Relances d'impayés",
-    desc: "Envoyez des rappels manuels ou activez des relances automatiques par e-mail selon vos délais.",
+    desc: "Envoyez un rappel manuel en 1 clic dès Starter ou activez les relances automatiques J+7/J+14/J+30 en Solo et Pro.",
     icon: BellRing,
   },
   {
     num: "7",
     id: "assistant-ia",
     title: "Assistant IA",
-    desc: "Préparez vos brouillons et consultez votre chiffre d'affaires depuis l'app web ou WhatsApp.",
+    desc: "Préparez vos brouillons et consultez votre activité dans l'app web (10/mois Starter, 50/mois Solo, illimité Pro) ou sur WhatsApp (Pro).",
     icon: Bot,
   },
 ] as const;
@@ -86,22 +86,22 @@ const WHY_BYLZ_REASONS = [
   {
     icon: Layers,
     title: "Tout l'outil au même endroit",
-    desc: "Devis, factures, clients, catalogue, suivi, relances, livre des recettes et estimation URSSAF réunis dans un seul espace.",
+    desc: "Devis, factures, clients, catalogue, suivi, relances, livre des recettes CSV et estimation URSSAF réunis dans un seul espace.",
   },
   {
     icon: Compass,
     title: "Pensé pour ceux qui débutent",
-    desc: "Mentions légales essentielles pré-remplies, guide sans jargon et jauge claire pour anticiper le seuil de TVA dès la première facture.",
+    desc: "Mentions légales essentielles pré-remplies (sans mention « Créée avec Bylz »), guide sans jargon et jauge pour anticiper le seuil de TVA.",
   },
   {
     icon: Sparkles,
     title: "Un assistant IA au quotidien",
-    desc: "Dans l'application web et par WhatsApp (texte ou note vocale), créez des brouillons et suivez votre activité sans ouvrir un tableur (offre Pro).",
+    desc: "Dans l'application web dès Starter (10 demandes/mois, 50 en Solo, illimité en Pro) et sur WhatsApp en Pro (texte ou vocal), créez vos brouillons sans ouvrir de tableur.",
   },
   {
     icon: Wallet,
     title: "Des prix affichés sans TVA en plus",
-    desc: `Starter gratuit à 0 € (3 factures par mois et 3 clients actifs), Solo à ${PLANS_DATA.solo.pricing.annualTotal} €/an (ou 8,90 €/mois) et Pro à ${PLANS_DATA.pro.pricing.annualTotal} €/an (ou 12,90 €/mois). ${VAT_MENTION_FRANCHISE}.`,
+    desc: `Starter gratuit à 0 € (factures et clients illimités, 10 demandes IA web/mois), Solo à ${PLANS_DATA.solo.pricing.annualTotal} €/an (ou 8,90 €/mois) et Pro à ${PLANS_DATA.pro.pricing.annualTotal} €/an (ou 12,90 €/mois). ${VAT_MENTION_FRANCHISE}.`,
   },
 ] as const;
 
@@ -212,9 +212,7 @@ export function LandingPage() {
   }
 
   if (user && !forcePublic) {
-    const isStarter = !profile?.plan || profile.plan === "starter";
-    const defaultPath = isStarter ? "/invoices" : "/dashboard";
-    return <Navigate to={defaultPath} replace />;
+    return <Navigate to="/dashboard" replace />;
   }
 
   const isTrialEligible = !profile?.trial_used && !profile?.stripe_subscription_id;
@@ -263,15 +261,15 @@ export function LandingPage() {
               <ul className="flex flex-col sm:flex-row sm:flex-wrap items-start sm:items-center justify-center max-w-md sm:max-w-none mx-auto gap-x-5 gap-y-2 pt-1 text-slate-800 text-xs sm:text-sm font-medium text-left">
                 <li className="flex items-start sm:items-center gap-1.5">
                   <Check className="w-4 h-4 text-blue-700 stroke-[3] shrink-0 mt-0.5 sm:mt-0" aria-hidden="true" />
-                  <span>Devis et factures PDF avec mentions obligatoires pré-remplies</span>
+                  <span>Devis, factures, avoirs et clients illimités gratuitement</span>
                 </li>
                 <li className="flex items-start sm:items-center gap-1.5">
                   <Check className="w-4 h-4 text-blue-700 stroke-[3] shrink-0 mt-0.5 sm:mt-0" aria-hidden="true" />
-                  <span>Estimation de vos cotisations URSSAF et jauge TVA</span>
+                  <span>Estimation URSSAF, jauge TVA et livre des recettes CSV</span>
                 </li>
                 <li className="flex items-start sm:items-center gap-1.5">
                   <Check className="w-4 h-4 text-blue-700 stroke-[3] shrink-0 mt-0.5 sm:mt-0" aria-hidden="true" />
-                  <span>Relances automatiques et assistant IA (offre Pro)</span>
+                  <span>Assistant IA web (10/mois gratuit) et relances auto en Solo</span>
                 </li>
               </ul>
 
@@ -290,7 +288,7 @@ export function LandingPage() {
 
               <div className="pt-3 flex flex-wrap items-center justify-center gap-y-1.5 gap-x-5 text-xs text-slate-700 font-semibold border-t border-slate-200">
                 <span className="flex items-center gap-1.5">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-700" /> Gratuit jusqu'à 3 factures/mois
+                  <CheckCircle2 className="w-4 h-4 text-emerald-700" /> Gratuit sans limite de durée
                 </span>
                 <span className="flex items-center gap-1.5">
                   <CheckCircle2 className="w-4 h-4 text-emerald-700" /> Sans carte bancaire
@@ -411,7 +409,7 @@ export function LandingPage() {
                           {assistantModule.title}
                         </h3>
                         <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-white text-blue-800 border border-blue-200">
-                          Web & WhatsApp (Offre Pro)
+                          Web dès Starter · WhatsApp en Pro
                         </span>
                       </div>
                       <p className="text-xs sm:text-sm text-slate-700">
@@ -532,19 +530,19 @@ export function LandingPage() {
           </section>
 
           {/* ========================================================= */}
-          {/* 6. ASSISTANT IA (APP WEB + WHATSAPP, OFFRE PRO)           */}
+          {/* 6. ASSISTANT IA (APP WEB DÈS STARTER + WHATSAPP EN PRO)   */}
           {/* ========================================================= */}
           <section className="py-8 md:py-16 bg-slate-900 text-white px-4 sm:px-6 lg:px-8">
             <div className="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-7 md:gap-10 items-center">
               <div className="lg:col-span-7 space-y-4 text-left">
                 <span className="inline-block text-xs font-bold uppercase tracking-wider text-emerald-300">
-                  Assistant IA Bylz Copilot · Offre Pro
+                  Assistant IA Bylz Copilot · Web dès Starter, WhatsApp en Pro
                 </span>
                 <h2 className="text-2xl sm:text-4xl font-extrabold text-white tracking-tight leading-tight">
-                  Un assistant IA dans l'application et sur WhatsApp
+                  Un assistant IA dans l'application, et sur WhatsApp en Pro
                 </h2>
                 <p className="text-slate-200 text-sm sm:text-base leading-relaxed">
-                  Disponible avec le Plan Pro ({PLANS_DATA.pro.pricing.annualTotal} €/an ou 12,90 €/mois), Bylz Copilot répond à vos demandes par message texte depuis l'application web ou par texte et note vocale sur WhatsApp.
+                  L'assistant web est inclus dès l'offre gratuite Starter (10 demandes/mois), passe à 50 demandes/mois en Solo et devient illimité en Pro ({PLANS_DATA.pro.pricing.annualTotal} €/an ou 12,90 €/mois) avec l'accès WhatsApp par texte et note vocale.
                 </p>
                 <ul className="space-y-2 text-xs sm:text-sm text-slate-200">
                   <li className="flex items-start gap-2">
@@ -627,32 +625,18 @@ export function LandingPage() {
                     </div>
                     <hr className="border-slate-100" />
                     <ul className="space-y-2 text-xs text-slate-800 font-medium">
-                      <li className="flex items-center gap-2">
-                        <Check className="w-4 h-4 text-blue-700 flex-shrink-0" />
-                        <span>Jusqu'à 3 factures et devis par mois</span>
-                      </li>
-                      <li className="flex items-center gap-2">
-                        <Check className="w-4 h-4 text-blue-700 flex-shrink-0" />
-                        <span>Jusqu'à 3 clients actifs</span>
-                      </li>
+                      {PLANS_DATA.starter.features.map((feat, idx) => (
+                        <li key={idx} className="flex items-start gap-2">
+                          <Check className="w-4 h-4 text-blue-700 flex-shrink-0 mt-0.5" />
+                          <span>{feat}</span>
+                        </li>
+                      ))}
                       {isWhatsAppStarterEnabled() && (
-                        <li className="flex items-center gap-2">
-                          <Check className="w-4 h-4 text-blue-700 flex-shrink-0" />
-                          <span>3 factures créées par WhatsApp par mois</span>
+                        <li className="flex items-start gap-2">
+                          <Check className="w-4 h-4 text-blue-700 flex-shrink-0 mt-0.5" />
+                          <span>3 documents créés via WhatsApp par mois</span>
                         </li>
                       )}
-                      <li className="flex items-center gap-2">
-                        <Check className="w-4 h-4 text-blue-700 flex-shrink-0" />
-                        <span>Export PDF avec mentions légales essentielles</span>
-                      </li>
-                      <li className="flex items-center gap-2">
-                        <Check className="w-4 h-4 text-blue-700 flex-shrink-0" />
-                        <span>Recherche SIRET automatique</span>
-                      </li>
-                      <li className="flex items-center gap-2">
-                        <Check className="w-4 h-4 text-blue-700 flex-shrink-0" />
-                        <span>Sans engagement, sans carte bancaire</span>
-                      </li>
                     </ul>
                   </div>
 
@@ -678,7 +662,7 @@ export function LandingPage() {
                     <div>
                       <h3 className="text-lg sm:text-xl font-bold text-slate-900">Solo</h3>
                       <p className="text-xs text-slate-700 font-medium mt-0.5">
-                        Facturation illimitée, déclarations et relances
+                        Relances automatiques, import PDF et 50 IA/mois
                       </p>
                     </div>
 
@@ -703,30 +687,12 @@ export function LandingPage() {
                     <hr className="border-blue-200" />
 
                     <ul className="space-y-2 text-xs text-slate-900 font-medium">
-                      <li className="flex items-center gap-2">
-                        <Check className="w-4 h-4 text-blue-700 flex-shrink-0" />
-                        <span><strong>Factures et devis illimités</strong></span>
-                      </li>
-                      <li className="flex items-center gap-2">
-                        <Check className="w-4 h-4 text-blue-700 flex-shrink-0" />
-                        <span>Clients et catalogue illimités</span>
-                      </li>
-                      <li className="flex items-center gap-2">
-                        <Check className="w-4 h-4 text-blue-700 flex-shrink-0" />
-                        <span>Estimation des cotisations URSSAF et seuil TVA</span>
-                      </li>
-                      <li className="flex items-center gap-2">
-                        <Check className="w-4 h-4 text-blue-700 flex-shrink-0" />
-                        <span>Livre des recettes chronologique et export CSV</span>
-                      </li>
-                      <li className="flex items-center gap-2">
-                        <Check className="w-4 h-4 text-blue-700 flex-shrink-0" />
-                        <span>Relances impayés automatiques par e-mail</span>
-                      </li>
-                      <li className="flex items-center gap-2">
-                        <Check className="w-4 h-4 text-blue-700 flex-shrink-0" />
-                        <span>Réponse par e-mail sous 24 h ouvrées</span>
-                      </li>
+                      {PLANS_DATA.solo.features.map((feat, idx) => (
+                        <li key={idx} className="flex items-start gap-2">
+                          <Check className="w-4 h-4 text-blue-700 flex-shrink-0 mt-0.5" />
+                          <span>{idx === 0 ? <strong>{feat}</strong> : feat}</span>
+                        </li>
+                      ))}
                     </ul>
                   </div>
 
@@ -761,7 +727,7 @@ export function LandingPage() {
                         )}
                       </div>
                       <p className="text-xs text-slate-700 font-medium mt-0.5">
-                        Paiement en ligne par carte et assistant IA
+                        IA illimitée (Web & WhatsApp) et paiement Stripe Connect
                       </p>
                     </div>
 
@@ -786,26 +752,12 @@ export function LandingPage() {
                     <hr className="border-slate-100" />
 
                     <ul className="space-y-2 text-xs text-slate-800 font-medium">
-                      <li className="flex items-center gap-2">
-                        <Check className="w-4 h-4 text-blue-700 flex-shrink-0" />
-                        <span><strong>Toutes les fonctionnalités Solo incluses</strong></span>
-                      </li>
-                      <li className="flex items-center gap-2">
-                        <Check className="w-4 h-4 text-blue-700 flex-shrink-0" />
-                        <span>Paiement en ligne par carte (Stripe Connect)</span>
-                      </li>
-                      <li className="flex items-center gap-2">
-                        <Check className="w-4 h-4 text-blue-700 flex-shrink-0" />
-                        <span>Assistant IA Bylz Copilot (Web et WhatsApp)</span>
-                      </li>
-                      <li className="flex items-center gap-2">
-                        <Check className="w-4 h-4 text-blue-700 flex-shrink-0" />
-                        <span>Importation locale de factures PDF historiques</span>
-                      </li>
-                      <li className="flex items-center gap-2">
-                        <Check className="w-4 h-4 text-blue-700 flex-shrink-0" />
-                        <span>Réponse par e-mail sous 24 h ouvrées</span>
-                      </li>
+                      {PLANS_DATA.pro.features.map((feat, idx) => (
+                        <li key={idx} className="flex items-start gap-2">
+                          <Check className="w-4 h-4 text-blue-700 flex-shrink-0 mt-0.5" />
+                          <span>{idx === 0 ? <strong>{feat}</strong> : feat}</span>
+                        </li>
+                      ))}
                     </ul>
                   </div>
 
@@ -913,7 +865,7 @@ export function LandingPage() {
                 Gérez votre micro-entreprise au même endroit
               </h2>
               <p className="text-slate-200 text-xs sm:text-base max-w-2xl mx-auto leading-relaxed">
-                Démarrez gratuitement avec 3 factures par mois et 3 clients actifs, mentions légales pré-remplies incluses. Sans carte bancaire et sans engagement.
+                Démarrez gratuitement avec devis, factures, avoirs et clients illimités, estimation URSSAF, jauge TVA et 10 demandes IA web/mois. Sans carte bancaire et sans engagement.
               </p>
               <div className="pt-1 flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4">
                 <Link to="/signup" onClick={() => trackCtaClick("bas de page")} className="w-full sm:w-auto">
@@ -928,7 +880,7 @@ export function LandingPage() {
                 </Link>
               </div>
               <p className="text-xs text-slate-300">
-                Offre Starter gratuite jusqu'à 3 factures/mois • Sans carte bancaire • Sans engagement
+                Offre Starter gratuite sans limite de durée • Sans carte bancaire • Sans engagement
               </p>
             </div>
           </section>
