@@ -15,7 +15,7 @@ export const SEO_METADATA: Record<string, SeoRouteMeta> = {
   "/": {
     path: "",
     title: "Bylz : Toute votre micro-entreprise au même endroit",
-    description: "Devis, factures, clients, catalogue, relances, suivi URSSAF et TVA avec assistant IA. Offre gratuite jusqu'à 3 factures/mois, sans carte bancaire.",
+    description: "Devis, factures et clients illimités gratuitement : estimation URSSAF, jauge TVA, livre des recettes CSV, relance manuelle et 10 demandes IA web/mois, sans carte bancaire.",
     canonical: "/",
     ogType: "website"
   },
@@ -107,7 +107,7 @@ export const SEO_METADATA: Record<string, SeoRouteMeta> = {
   "/signup": {
     path: "signup",
     title: "Créer un compte gratuit | Bylz",
-    description: "Créez votre compte gratuit Bylz en 30 secondes. Facturez jusqu'à 3 factures par mois sans carte bancaire.",
+    description: "Créez votre compte gratuit Bylz en 30 secondes. Devis, factures et clients illimités, estimation URSSAF et jauge TVA sans carte bancaire.",
     canonical: "/signup",
     ogType: "website",
     noindex: true,

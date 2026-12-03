@@ -12,8 +12,10 @@ import { StatCard } from "../components/shared/StatCard";
 import { Amount } from "../components/shared/Amount";
 import { ConfirmModal } from "../components/documents/ConfirmModal";
 import { ImportInvoiceModal } from "../components/documents/ImportInvoiceModal";
+import { UpgradeModal } from "../components/shared/UpgradeModal";
 import { FloatingActionButton } from "../components/ui/FloatingActionButton";
 import { useAuth } from "../contexts/AuthContext";
+import { canUseFeature } from "../lib/planLimits";
 import { useToast } from "../components/ui/Toast";
 import { useDebounce } from "../hooks/useDebounce";
 import { fetchInvoices, fetchInvoiceStats, deleteInvoice, fetchBankTransactions } from "../lib/api";
@@ -63,6 +65,15 @@ export function InvoicesPage() {
   const [rows, setRows] = useState<Row[] | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Row | null>(null);
   const [importOpen, setImportOpen] = useState(false);
+  const [importUpgradeOpen, setImportUpgradeOpen] = useState(false);
+  const canImportPdf = canUseFeature(profile?.plan, "pdfImport");
+  const openPdfImport = () => {
+    if (!canImportPdf) {
+      setImportUpgradeOpen(true);
+      return;
+    }
+    setImportOpen(true);
+  };
   const [historyExpanded, setHistoryExpanded] = useState(false);
   const [stats, setStats] = useState<{
     totalFacture: number;
@@ -82,12 +93,16 @@ export function InvoicesPage() {
 
   useEffect(() => {
     if (params.get("import") === "true") {
-      setImportOpen(true);
+      if (canImportPdf) {
+        setImportOpen(true);
+      } else {
+        setImportUpgradeOpen(true);
+      }
       const newParams = new URLSearchParams(params);
       newParams.delete("import");
       setParams(newParams, { replace: true });
     }
-  }, [params, setParams]);
+  }, [params, setParams, canImportPdf]);
 
   const load = useCallback(async () => {
     if (!company) return;
@@ -169,7 +184,7 @@ export function InvoicesPage() {
           <Button
             variant="outline"
             leftIcon={<Upload className="w-4 h-4" />}
-            onClick={() => setImportOpen(true)}
+            onClick={openPdfImport}
           >
             Importer des PDF
           </Button>
@@ -318,7 +333,7 @@ export function InvoicesPage() {
               </button>
               <button
                 type="button"
-                onClick={() => setImportOpen(true)}
+                onClick={openPdfImport}
                 className="flex-1 sm:flex-none text-xs whitespace-nowrap bg-primary text-white px-3.5 min-h-[40px] rounded-pill font-semibold hover:bg-primary-hover transition-colors animate-pulse flex items-center justify-center"
               >
                 Importer des PDF
@@ -558,6 +573,12 @@ export function InvoicesPage() {
         open={importOpen}
         onClose={() => setImportOpen(false)}
         onSuccess={load}
+      />
+
+      <UpgradeModal
+        open={importUpgradeOpen}
+        onClose={() => setImportUpgradeOpen(false)}
+        feature="pdfImport"
       />
 
       {/* Mobile Floating Action Button */}

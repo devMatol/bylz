@@ -71,20 +71,7 @@ Deno.serve(async (req) => {
       return corsResponse({ error: 'Company or Profile not found' }, 404);
     }
 
-    // Check limit if on Starter plan
-    if (profile.plan === 'starter') {
-      const { count } = await supabase
-        .from('clients')
-        .select('id', { count: 'exact', head: true })
-        .eq('company_id', company.id);
-
-      if ((count ?? 0) >= 3) {
-        return corsResponse(
-          { error: 'Limite de 3 clients enregistrés atteinte sur le plan Starter. Passez au plan Solo pour des clients illimités.' },
-          402
-        );
-      }
-    }
+    // Lot 17 : clients illimités sur Starter, Solo et Pro.
 
     const { data: newClient, error: insertError } = await supabase
       .from('clients')

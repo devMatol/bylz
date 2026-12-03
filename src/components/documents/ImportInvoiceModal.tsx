@@ -15,6 +15,7 @@ import { Button } from "../ui/Button";
 import { Input } from "../ui/Input";
 import { Select } from "../ui/Select";
 import { useAuth } from "../../contexts/AuthContext";
+import { canUseFeature } from "../../lib/planLimits";
 import { useToast } from "../ui/Toast";
 import { supabase } from "../../lib/supabase";
 import { saveInvoice, fetchClients } from "../../lib/api";
@@ -100,8 +101,9 @@ function parseFrenchAmount(amtStr: string): number {
 }
 
 export function ImportInvoiceModal({ open, onClose, onSuccess }: ImportInvoiceModalProps) {
-  const { company } = useAuth();
+  const { company, profile } = useAuth();
   const { toast } = useToast();
+  const canImportPdf = canUseFeature(profile?.plan, "pdfImport");
 
   const [dragActive, setDragActive] = useState(false);
   const [analyzing, setAnalyzing] = useState(false);
@@ -174,6 +176,11 @@ export function ImportInvoiceModal({ open, onClose, onSuccess }: ImportInvoiceMo
   };
 
   const processFile = async (file: File) => {
+    if (!canImportPdf) {
+      toast("L'importation d'anciennes factures PDF est disponible à partir du plan Solo (50 €/an).", "warning");
+      onClose();
+      return;
+    }
     if (file.type !== "application/pdf") {
       toast("Veuillez déposer un fichier PDF valide.", "danger");
       return;

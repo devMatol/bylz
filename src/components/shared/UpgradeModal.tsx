@@ -19,7 +19,7 @@ import { trackBeginCheckout, trackUpgradeClick } from "../../lib/analytics";
 export interface UpgradeModalProps {
   open: boolean;
   onClose: () => void;
-  feature?: "invoices" | "clients" | "fiscalDashboard" | "reminders" | "exports" | "paymentLinks" | "multiCompany" | "aiCopilot";
+  feature?: "invoices" | "clients" | "fiscalDashboard" | "reminders" | "exports" | "pdfImport" | "paymentLinks" | "multiCompany" | "aiCopilot";
   title?: string;
   benefit?: string;
   targetPlan?: "solo" | "pro";
@@ -37,57 +37,68 @@ const FEATURE_CONFIG: Record<
 > = {
   invoices: {
     badge: "Plan Solo ⚡",
-    title: "Facturation & Devis illimités",
-    description: "Émettez autant de devis et factures PDF avec mentions légales que nécessaire pour développer votre activité.",
+    title: "Passez à Solo pour automatiser votre suivi",
+    description: "Débloquez les relances automatiques, l'import PDF et 50 demandes par mois à l'assistant IA web.",
     targetPlan: "solo",
     highlights: [
-      "Factures et devis PDF illimités avec mentions légales essentielles",
-      "Numérotation légale & mentions obligatoires automatiques",
-      "Exports comptables et livre des recettes",
+      "Relances automatiques par e-mail (J+7, J+14, J+30)",
+      "Importation d'anciennes factures PDF",
+      "Assistant IA web : 50 demandes par mois",
     ],
   },
   clients: {
     badge: "Plan Solo ⚡",
-    title: "Répertoire clients illimité",
-    description: "Gérez l'ensemble de vos clients sans restriction avec recherche automatique SIRET et suivi des impayés.",
+    title: "Passez à Solo pour automatiser votre suivi",
+    description: "Débloquez les relances automatiques, l'import PDF et 50 demandes par mois à l'assistant IA web.",
     targetPlan: "solo",
     highlights: [
-      "Fiches clients et contacts illimités",
-      "Auto-complétion des données d'entreprise via l'INSEE",
-      "Suivi personnalisé des délais et états de paiement",
+      "Relances automatiques par e-mail (J+7, J+14, J+30)",
+      "Importation d'anciennes factures PDF",
+      "Réponse par e-mail sous 24 h ouvrées",
     ],
   },
   fiscalDashboard: {
     badge: "Plan Solo ⚡",
-    title: "Pilotage fiscal & URSSAF en temps réel",
-    description: "Suivez votre Chiffre d'Affaires, vos seuils de TVA et obtenez une estimation indicative de vos cotisations URSSAF.",
+    title: "Passez à Solo pour automatiser votre gestion",
+    description: "Ajoutez les relances automatiques, l'importation d'anciennes factures PDF et 50 demandes IA web par mois.",
     targetPlan: "solo",
     highlights: [
-      "Calcul automatique et prévisionnel de vos cotisations URSSAF",
-      "Alertes proactives sur les seuils de franchise en base de TVA",
-      "Tableau de bord de rentabilité et graphiques de progression",
+      "Relances automatiques programmées (J+7, J+14, J+30)",
+      "Importation d'anciennes factures PDF",
+      "Réponse par e-mail sous 24 h ouvrées",
     ],
   },
   reminders: {
     badge: "Plan Solo ⚡",
     title: "Relances automatiques des impayés",
-    description: "Ne courez plus après vos règlements : Bylz relance automatiquement vos factures en retard avec diplomatie et fermeté.",
+    description: "En plus des relances manuelles en 1 clic incluses dans Starter, programmez vos relances automatiques J+7, J+14 et J+30.",
     targetPlan: "solo",
     highlights: [
       "Relances programmées et graduées (J+7 amical, J+14 ferme, J+30 formel)",
-      "Modèles d'e-mails professionnels personnalisables",
+      "Modèles d'e-mails personnalisables par délai",
       "Intégration automatique de l'indemnité forfaitaire de 40 € B2B",
+    ],
+  },
+  pdfImport: {
+    badge: "Plan Solo ⚡",
+    title: "Importation d'anciennes factures PDF",
+    description: "Importez vos anciennes factures PDF en un glisser-déposer pour reconstituer votre historique et vos plafonds TVA.",
+    targetPlan: "solo",
+    highlights: [
+      "Lecture automatique des champs (client, SIRET, dates, montants)",
+      "Ajout immédiat à votre historique annuel et calcul TVA",
+      "Inclut aussi les relances automatiques et 50 demandes IA/mois",
     ],
   },
   exports: {
     badge: "Plan Solo ⚡",
-    title: "Exports comptables",
-    description: "Exportez vos bilans et registres d'achats/ventes en un clic pour votre comptable ou votre déclaration fiscale.",
+    title: "Gestion automatisée et support sous 24 h ouvrées",
+    description: "Complétez votre livre des recettes avec les relances automatiques et l'import de factures PDF.",
     targetPlan: "solo",
     highlights: [
-      "Livre des recettes et registre des achats",
-      "Exports universels au format CSV",
-      "Synthèse TVA prête pour votre déclaration",
+      "Relances automatiques par e-mail (J+7, J+14, J+30)",
+      "Importation d'anciennes factures PDF",
+      "Réponse par e-mail sous 24 h ouvrées",
     ],
   },
   paymentLinks: {
@@ -113,14 +124,14 @@ const FEATURE_CONFIG: Record<
     ],
   },
   aiCopilot: {
-    badge: "Plan Pro ⚡",
-    title: "Bylz Copilot IA (Web & WhatsApp)",
-    description: "Pilotez toute votre facturation par note vocale ou message WhatsApp : création de factures, estimation URSSAF et conseils 24/7.",
+    badge: "Assistant IA Bylz",
+    title: "Passez à la limite supérieure de l'Assistant IA",
+    description: "Solo inclut 50 demandes web par mois ; Pro débloque l'assistant IA web en illimité ainsi que WhatsApp (texte et notes vocales).",
     targetPlan: "pro",
     highlights: [
-      "Création de devis et factures par commande vocale WhatsApp",
-      "Calcul immédiat de cotisations et vérification de trésorerie",
-      "Assistant intelligent disponible 24h/24 et 7j/7 sur votre mobile",
+      "Solo (50 €/an) : 50 demandes IA web par mois + relances auto + import PDF",
+      "Pro (80 €/an) : assistant IA web illimité + WhatsApp texte et vocal",
+      "Paiement en ligne par carte (Stripe Connect) inclus en Pro",
     ],
   },
 };
@@ -223,19 +234,19 @@ export function UpgradeModal({
           <div className="p-2 rounded-lg bg-slate-50 border border-slate-200">
             <p className="font-bold text-slate-800">Starter</p>
             <p className="text-[11px] text-slate-500 font-mono mt-0.5">0 €</p>
-            <p className="text-[10px] text-slate-500 mt-1">3 factures / m</p>
+            <p className="text-[10px] text-slate-500 mt-1">Illimité · 10 IA / m</p>
           </div>
           <div className={`p-2 rounded-lg border cursor-pointer transition-all ${targetPlan === "solo" ? "bg-blue-50 border-blue-600 shadow-sm" : "bg-surface border-border"}`}
                onClick={() => setSelectedPlanOverride("solo")}>
             <p className="font-bold text-blue-700">Solo ★</p>
             <p className="text-[11px] text-blue-700 font-mono font-bold mt-0.5">4,17 € / m</p>
-            <p className="text-[10px] text-slate-600 mt-1">Illimité & URSSAF</p>
+            <p className="text-[10px] text-slate-600 mt-1">Relances · PDF · 50 IA</p>
           </div>
           <div className={`p-2 rounded-lg border cursor-pointer transition-all ${targetPlan === "pro" ? "bg-amber-50 border-amber-600 shadow-sm" : "bg-surface border-border"}`}
                onClick={() => setSelectedPlanOverride("pro")}>
             <p className="font-bold text-amber-700">Pro ⚡</p>
             <p className="text-[11px] text-amber-700 font-mono font-bold mt-0.5">6,67 € / m</p>
-            <p className="text-[10px] text-slate-600 mt-1">Paiements & IA</p>
+            <p className="text-[10px] text-slate-600 mt-1">IA/WhatsApp · Stripe</p>
           </div>
         </div>
 

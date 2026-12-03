@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { SEO } from "../components/seo/SEO";
 import { PageContainer } from "../components/layout/PageContainer";
 import { useAuth } from "../contexts/AuthContext";
-import { canUseFeature } from "../lib/planLimits";
+import { getAiWebUsage, getPlanLimits, type AiWebUsage } from "../lib/planLimits";
 import { supabase } from "../lib/supabase";
 import { WHATSAPP_BOT_LINK } from "../lib/constants";
 import { UpgradeModal } from "../components/shared/UpgradeModal";
@@ -54,21 +54,44 @@ export function AssistantPage() {
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [upgradeModalOpen, setUpgradeModalOpen] = useState(false);
+  const [upgradeTargetPlan, setUpgradeTargetPlan] = useState<"solo" | "pro">("pro");
 
-  const isTestingLowerPlan = profile?.plan === "starter" || profile?.plan === "solo";
+  const userPlan = profile?.plan || "starter";
+  const isTestingLowerPlan = userPlan === "starter" || userPlan === "solo";
   const isPro =
     !isTestingLowerPlan &&
-    (profile?.plan === "pro" ||
-      (profile?.plan as string) === "unlimited" ||
-      (profile?.plan as string) === "admin" ||
+    (userPlan === "pro" ||
+      (userPlan as string) === "unlimited" ||
+      (userPlan as string) === "admin" ||
       profile?.is_admin === true ||
       profile?.admin_role === "super_admin");
+
+  const webLimits = getPlanLimits(profile?.plan);
+  const [aiUsage, setAiUsage] = useState<AiWebUsage>(() => ({
+    used: 0,
+    limit: webLimits.aiWebRequestsPerMonth,
+    remaining: webLimits.aiWebRequestsPerMonth,
+  }));
+
+  useEffect(() => {
+    if (!company?.id) return;
+    let active = true;
+    void getAiWebUsage(company.id, profile?.plan).then((u) => {
+      if (active) setAiUsage(u);
+    });
+    return () => {
+      active = false;
+    };
+  }, [company?.id, profile?.plan]);
+
+  const isWebQuotaReached = aiUsage.limit !== null && aiUsage.used >= aiUsage.limit;
 
   const handleSend = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     if (!input.trim() || loading) return;
 
-    if (!isPro) {
+    if (isWebQuotaReached) {
+      setUpgradeTargetPlan(userPlan === "solo" ? "pro" : "solo");
       setUpgradeModalOpen(true);
       return;
     }
@@ -88,6 +111,25 @@ export function AssistantPage() {
           is_web_client: true,
         },
       });
+
+      if (data?.quota) {
+        setAiUsage({
+          used: Number(data.quota.used ?? 0),
+          limit: data.quota.limit ?? aiUsage.limit,
+          remaining: data.quota.remaining ?? null,
+        });
+      } else if (!error) {
+        setAiUsage((prev) => ({
+          ...prev,
+          used: prev.used + 1,
+          remaining: prev.limit === null ? null : Math.max(prev.limit - (prev.used + 1), 0),
+        }));
+      }
+
+      if (data?.quota_exceeded) {
+        setUpgradeTargetPlan(userPlan === "solo" ? "pro" : "solo");
+        setUpgradeModalOpen(true);
+      }
 
       const reply = data?.reply || (error ? `⚠️ Erreur: ${error.message}` : "🤖 Désolé, l'assistant n'a pas pu traiter votre demande.");
 
@@ -116,27 +158,42 @@ export function AssistantPage() {
   return (
     <PageContainer
       title="Assistant IA (Bylz Copilot)"
-      subtitle="Pilotez votre facturation et votre fiscalité par texte, à la voix ou via WhatsApp"
+      subtitle="Posez vos questions et préparez vos brouillons dans l'application (WhatsApp texte et vocal en Pro)"
     >
       <SEO title="Assistant IA Copilot | Bylz" canonical="/assistant" />
 
-      {/* Upgrade Banner for Non-Pro Users */}
-      {!isPro && (
-        <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-600 dark:text-amber-400 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <Sparkles className="w-5 h-5 flex-shrink-0" />
-            <div className="text-xs sm:text-sm font-medium">
-              L'<strong>Assistant IA Copilot (Web & WhatsApp)</strong> est réservé aux abonnés <strong>PRO ⚡</strong>.
-            </div>
+      {/* Usage Banner */}
+      <div className="p-4 rounded-xl bg-surface border border-border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <Sparkles className="w-5 h-5 text-primary flex-shrink-0" />
+          <div className="text-xs sm:text-sm font-medium text-text">
+            {aiUsage.limit === null ? (
+              <span>
+                Assistant IA web <strong>illimité</strong> et assistant WhatsApp (texte et vocal) actifs sur votre offre Pro.
+              </span>
+            ) : (
+              <span>
+                Assistant IA web ce mois-ci : <strong>{aiUsage.used} / {aiUsage.limit} demandes</strong>
+                {userPlan === "starter"
+                  ? " (50/mois en Solo, illimité + WhatsApp en Pro)"
+                  : " (illimité + WhatsApp texte et vocal en Pro)"}
+              </span>
+            )}
           </div>
-          <button
-            onClick={() => setUpgradeModalOpen(true)}
-            className="px-4 py-2 text-xs font-bold bg-amber-500 hover:bg-amber-600 text-white rounded-lg transition-colors whitespace-nowrap"
-          >
-            Débloquer le Plan PRO ⚡
-          </button>
         </div>
-      )}
+        {!isPro && (
+          <button
+            type="button"
+            onClick={() => {
+              setUpgradeTargetPlan(userPlan === "solo" ? "pro" : "solo");
+              setUpgradeModalOpen(true);
+            }}
+            className="px-4 py-2 text-xs font-bold bg-primary hover:bg-primary-hover text-white rounded-lg transition-colors whitespace-nowrap"
+          >
+            {userPlan === "solo" ? "Passer à Pro (illimité)" : "Augmenter le quota"}
+          </button>
+        )}
+      </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Main AI Web Chat Panel */}
@@ -150,7 +207,9 @@ export function AssistantPage() {
               <div>
                 <h3 className="text-sm font-bold text-text flex items-center gap-2">
                   Bylz Copilot IA
-                  <span className="px-2 py-0.5 text-[10px] font-extrabold bg-accent text-accent-foreground rounded-full">PRO ⚡</span>
+                  <span className="px-2 py-0.5 text-[10px] font-extrabold bg-accent text-accent-foreground rounded-full">
+                    {aiUsage.limit === null ? "ILLIMITÉ · PRO" : `${aiUsage.used}/${aiUsage.limit} CE MOIS`}
+                  </span>
                 </h3>
                 <p className="text-xs text-muted flex items-center gap-1.5">
                   <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
@@ -169,27 +228,20 @@ export function AssistantPage() {
 
           {/* Chat Messages Log */}
           <div className="flex-1 p-4 overflow-y-auto space-y-4 bg-bg/40 relative">
-            {!isPro && (
-              <div className="absolute inset-0 z-10 backdrop-blur-sm bg-slate-950/80 flex flex-col items-center justify-center p-6 text-center animate-in fade-in duration-200">
-                <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-amber-500/20 to-amber-600/10 border border-amber-500/30 flex items-center justify-center text-amber-400 mb-4 shadow-xl shadow-amber-500/10">
-                  <Sparkles className="w-7 h-7" />
-                </div>
-                <span className="px-3 py-1 text-[11px] font-black tracking-wide uppercase bg-amber-500/20 text-amber-300 border border-amber-500/40 rounded-full mb-3">
-                  Réservé au Plan PRO ⚡
-                </span>
-                <h3 className="text-lg font-bold text-white mb-2">
-                  Débloquez l'Assistant Bylz Copilot IA
-                </h3>
-                <p className="text-xs sm:text-sm text-slate-300 max-w-md mb-6 leading-relaxed">
-                  Générez vos factures et devis par message ou note vocale, calculez vos cotisations URSSAF et pilotez votre activité 24/7 sur le web et WhatsApp.
+            {isWebQuotaReached && (
+              <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <p className="text-xs text-text font-medium">
+                  Quota mensuel atteint ({aiUsage.used} / {aiUsage.limit} demandes web ce mois-ci). Passez au plan supérieur pour continuer.
                 </p>
                 <button
                   type="button"
-                  onClick={() => setUpgradeModalOpen(true)}
-                  className="px-6 py-3 bg-gradient-to-r from-amber-500 via-amber-600 to-amber-500 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-black text-sm rounded-xl transition-all shadow-xl shadow-amber-500/20 cursor-pointer active:scale-95 flex items-center gap-2"
+                  onClick={() => {
+                    setUpgradeTargetPlan(userPlan === "solo" ? "pro" : "solo");
+                    setUpgradeModalOpen(true);
+                  }}
+                  className="px-4 py-2 bg-primary hover:bg-primary-hover text-white font-bold text-xs rounded-lg whitespace-nowrap"
                 >
-                  <Sparkles className="w-4 h-4" />
-                  Passer au Plan PRO ⚡
+                  Débloquer plus de demandes
                 </button>
               </div>
             )}
@@ -235,12 +287,13 @@ export function AssistantPage() {
               type="button"
               onClick={() => {
                 if (!isPro) {
+                  setUpgradeTargetPlan("pro");
                   setUpgradeModalOpen(true);
                   return;
                 }
-                alert("🎙️ Dictée vocale active sur WhatsApp ! Transmettez directement vos notes vocales.");
+                toast("Dictée vocale disponible sur WhatsApp : envoyez directement une note vocale.", "info");
               }}
-              title="Dictée Vocale"
+              title="Notes vocales WhatsApp (Pro)"
               className="p-2.5 text-emerald-400 hover:text-emerald-300 hover:bg-emerald-500/10 rounded-xl transition-all border border-emerald-500/20 shadow-xs cursor-pointer"
             >
               <Mic className="w-5 h-5" />
@@ -248,14 +301,14 @@ export function AssistantPage() {
             <input
               type="text"
               value={input}
-              disabled={!isPro || loading}
+              disabled={isWebQuotaReached || loading}
               onChange={(e) => setInput(e.target.value)}
-              placeholder={!isPro ? "Fonctionnalité réservée aux membres du Plan PRO ⚡" : "Posez une question ou dictez : 'Créer une facture de 400€ pour Client X'..."}
+              placeholder={isWebQuotaReached ? "Limite mensuelle atteinte" : "Posez une question ou dictez : 'Créer une facture de 400€ pour Client X'..."}
               className="flex-1 bg-surface text-text placeholder:text-muted border border-border focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/30 rounded-xl px-4 py-2.5 text-xs sm:text-sm outline-none transition-all shadow-inner font-medium disabled:opacity-50 disabled:cursor-not-allowed"
             />
             <button
               type="submit"
-              disabled={!isPro || !input.trim() || loading}
+              disabled={isWebQuotaReached || !input.trim() || loading}
               className="px-5 py-2.5 bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-500 hover:from-emerald-500 hover:to-teal-500 text-white rounded-xl text-xs sm:text-sm font-black flex items-center gap-2 transition-all shadow-lg shadow-emerald-950/40 disabled:opacity-40 disabled:pointer-events-none active:scale-95 border border-emerald-400/30 cursor-pointer"
             >
               <span>Envoyer</span>
@@ -303,11 +356,14 @@ export function AssistantPage() {
               {!isPro ? (
                 <button
                   type="button"
-                  onClick={() => setUpgradeModalOpen(true)}
+                  onClick={() => {
+                    setUpgradeTargetPlan("pro");
+                    setUpgradeModalOpen(true);
+                  }}
                   className="w-full py-2.5 px-4 bg-gradient-to-r from-amber-500 via-amber-600 to-amber-500 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-black text-xs rounded-xl flex items-center justify-center gap-2 transition-all shadow-md cursor-pointer"
                 >
                   <Sparkles className="w-4 h-4" />
-                  Débloquer WhatsApp Copilot (Plan PRO ⚡)
+                  Débloquer WhatsApp (Plan Pro)
                 </button>
               ) : (
                 <button
@@ -354,6 +410,7 @@ export function AssistantPage() {
         open={upgradeModalOpen}
         onClose={() => setUpgradeModalOpen(false)}
         feature="aiCopilot"
+        targetPlan={upgradeTargetPlan}
       />
     </PageContainer>
   );

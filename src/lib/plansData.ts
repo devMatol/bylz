@@ -53,7 +53,7 @@ export const PLANS_DATA: Record<"starter" | "solo" | "pro", PlanData> = {
   starter: {
     id: "starter",
     name: "Starter",
-    description: "Pour lancer votre activité en micro-entreprise",
+    description: "L'essentiel illimité pour facturer et suivre votre micro-entreprise gratuitement",
     pricing: {
       annualTotal: 0,
       monthlyPrice: 0,
@@ -66,16 +66,16 @@ export const PLANS_DATA: Record<"starter" | "solo" | "pro", PlanData> = {
     },
     get features(): string[] {
       const items = [
-        "Jusqu'à 3 factures et devis par mois",
-        "Jusqu'à 3 clients actifs",
+        "Devis, factures, avoirs et clients illimités",
+        "Recherche SIRET, catalogue, suivi des statuts et signature en ligne",
+        "Export PDF sans mention « Créée avec Bylz »",
+        "Livre des recettes + export CSV, estimation URSSAF et jauge TVA",
+        "Relance manuelle en 1 clic",
+        "Assistant IA web limité à 10 demandes par mois",
       ];
       if (isWhatsAppStarterEnabled()) {
-        items.push("3 factures créées par WhatsApp par mois");
+        items.push("3 documents créés via WhatsApp par mois");
       }
-      items.push(
-        "Export PDF avec mentions légales essentielles",
-        "Sans engagement, sans carte bancaire"
-      );
       return items;
     },
   },
@@ -84,7 +84,7 @@ export const PLANS_DATA: Record<"starter" | "solo" | "pro", PlanData> = {
     name: "Solo",
     badge: "RECOMMANDÉ INDÉPENDANTS",
     recommended: true,
-    description: "Facturation et pilotage fiscal illimités pour les indépendants actifs",
+    description: "Automatisation des relances, import PDF et assistant IA web étendu",
     pricing: {
       annualTotal: 50,
       monthlyPrice: 8.9,
@@ -96,20 +96,17 @@ export const PLANS_DATA: Record<"starter" | "solo" | "pro", PlanData> = {
       annualSavingsFormatted: "56,80 €",
     },
     features: [
-      "Factures & Devis illimités",
-      "Clients et catalogue illimités",
-      "Tableau de bord fiscal en temps réel",
-      "Calcul des cotisations URSSAF (BNC / BIC 2026)",
-      "Alertes seuils de franchise de TVA (37 500 € / 85 000 €)",
-      "Relances automatiques des factures par e-mail",
-      "Livre chronologique des recettes & export CSV",
-      "Réponse sous 24 h ouvrées, du lundi au vendredi",
+      "Toutes les fonctionnalités Starter incluses",
+      "Relances automatiques par e-mail (J+7, J+14, J+30)",
+      "Importation d'anciennes factures PDF",
+      "Assistant IA web : 50 demandes par mois",
+      "Réponse par e-mail sous 24 h ouvrées",
     ],
   },
   pro: {
     id: "pro",
     name: "Pro",
-    description: "Tout Solo avec paiement en ligne, multi-entreprises et assistant IA",
+    description: "Assistant IA illimité web et WhatsApp, paiement en ligne par carte",
     pricing: {
       annualTotal: 80,
       monthlyPrice: 12.9,
@@ -122,10 +119,10 @@ export const PLANS_DATA: Record<"starter" | "solo" | "pro", PlanData> = {
     },
     features: [
       "Toutes les fonctionnalités Solo incluses",
+      "Assistant IA web illimité",
+      "Assistant sur WhatsApp (texte et vocal)",
       "Paiement en ligne par carte (Stripe Connect)",
       "Multi-entreprises sous un seul compte",
-      "Assistant IA de facturation (Web & WhatsApp)",
-      "Réponse sous 24 h ouvrées, du lundi au vendredi",
     ],
   },
 };
@@ -138,37 +135,31 @@ export const FEATURE_MATRIX: FeatureMatrixCategory[] = [
     category: "Facturation & Clients",
     features: [
       {
-        name: "Factures & Devis mensuels",
-        starter: "3 / mois",
+        name: "Devis, factures et avoirs",
+        starter: "Illimités",
         solo: "Illimités",
         pro: "Illimités",
       },
       {
         name: "Nombre de clients actifs",
-        starter: "3 max",
+        starter: "Illimités",
         solo: "Illimités",
         pro: "Illimités",
       },
       {
-        name: "Factures PDF avec mentions légales essentielles",
+        name: "PDF avec mentions légales (sans « Créée avec Bylz »)",
         starter: true,
         solo: true,
         pro: true,
       },
       {
-        name: "Recherche SIRET automatique client",
+        name: "Recherche SIRET, catalogue et suivi des statuts",
         starter: true,
         solo: true,
         pro: true,
       },
       {
-        name: "Personnalisation du logo & coordonnées",
-        starter: true,
-        solo: true,
-        pro: true,
-      },
-      {
-        name: "Avoirs & Notes de crédit",
+        name: "Signature en ligne des devis",
         starter: true,
         solo: true,
         pro: true,
@@ -186,26 +177,20 @@ export const FEATURE_MATRIX: FeatureMatrixCategory[] = [
     category: "Pilotage Fiscal & Cotisations",
     features: [
       {
-        name: "Tableau de bord fiscal en temps réel",
-        starter: false,
+        name: "Estimation des cotisations URSSAF (BNC / BIC 2026)",
+        starter: true,
         solo: true,
         pro: true,
       },
       {
-        name: "Alertes seuils de franchise de TVA (37 500 € / 85 000 €)",
-        starter: false,
-        solo: true,
-        pro: true,
-      },
-      {
-        name: "Calcul des cotisations URSSAF (barème officiel 2026)",
-        starter: false,
+        name: "Jauge et suivi des seuils de TVA (37 500 € / 85 000 €)",
+        starter: true,
         solo: true,
         pro: true,
       },
       {
         name: "Livre chronologique des recettes & export CSV",
-        starter: false,
+        starter: true,
         solo: true,
         pro: true,
       },
@@ -218,18 +203,44 @@ export const FEATURE_MATRIX: FeatureMatrixCategory[] = [
     ],
   },
   {
-    category: "Automatisations & Productivité",
+    category: "Relances, Assistant IA & Paiements",
     features: [
       {
-        name: "Relances automatiques par e-mail",
+        name: "Relance manuelle d'impayé en 1 clic",
+        starter: true,
+        solo: true,
+        pro: true,
+      },
+      {
+        name: "Relances automatiques par e-mail (J+7, J+14, J+30)",
         starter: false,
         solo: true,
         pro: true,
       },
       {
-        name: "Importation de factures PDF historiques",
-        starter: true,
+        name: "Importation d'anciennes factures PDF",
+        starter: false,
         solo: true,
+        pro: true,
+      },
+      {
+        name: "Assistant IA dans l'application web",
+        starter: "10 demandes / mois",
+        solo: "50 demandes / mois",
+        pro: "Illimité",
+      },
+      {
+        name: "Réponse par e-mail sous 24 h ouvrées",
+        starter: false,
+        solo: true,
+        pro: true,
+      },
+      {
+        name: "Assistant sur WhatsApp (texte et vocal)",
+        get starter(): string | boolean {
+          return isWhatsAppStarterEnabled() ? "3 / mois" : false;
+        },
+        solo: false,
         pro: true,
       },
       {
@@ -243,26 +254,6 @@ export const FEATURE_MATRIX: FeatureMatrixCategory[] = [
         starter: false,
         solo: false,
         pro: true,
-      },
-      {
-        name: "Factures créées par WhatsApp",
-        get starter(): string | boolean {
-          return isWhatsAppStarterEnabled() ? "3 / mois" : false;
-        },
-        solo: false,
-        pro: "Illimité",
-      },
-      {
-        name: "Assistant IA de facturation (Web & WhatsApp)",
-        starter: false,
-        solo: false,
-        pro: true,
-      },
-      {
-        name: "Support par e-mail (du lundi au vendredi)",
-        starter: "Sous 24h ouvrées",
-        solo: "Sous 24h ouvrées",
-        pro: "Sous 24h ouvrées",
       },
     ],
   },

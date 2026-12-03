@@ -122,7 +122,7 @@ export function PricingPage() {
                   
                 </div>
                 <p className="text-xs text-slate-600 leading-relaxed border-t border-slate-200 pt-4 font-normal">
-                  Idéal pour démarrer votre activité en micro-entreprise.
+                  L'essentiel illimité pour facturer et suivre votre micro-entreprise gratuitement.
                 </p>
                 <ul className="space-y-2.5 text-xs text-slate-700 font-medium pt-2">
                   {PLANS_DATA.starter.features.map((feat, i) => (
@@ -402,7 +402,7 @@ export function PricingPage() {
                 </Link>
               </div>
               <p className="text-xs text-slate-400 font-medium">
-                Gratuit pour toujours jusqu'à 3 factures/mois
+                Devis, factures et clients illimités sur l'offre gratuite, sans carte bancaire
               </p>
             </div>
           </section>
