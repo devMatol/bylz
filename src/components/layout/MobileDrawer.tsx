@@ -24,6 +24,7 @@ import { useAuth } from "../../contexts/AuthContext";
 import { Button } from "../ui/Button";
 import { triggerPwaInstallModal } from "../pwa/PwaInstallBanner";
 import { cn } from "../../lib/utils";
+import { isCompanyUrssafExempt } from "../../lib/urssafChoice";
 
 interface MobileDrawerProps {
   isOpen: boolean;
@@ -103,10 +104,10 @@ export function MobileDrawer({ isOpen, onClose }: MobileDrawerProps) {
       desc: "Registre chronologique des encaissements",
     },
     {
-      label: "📊 URSSAF & Cotisations",
+      label: isCompanyUrssafExempt(company) ? "💶 TVA & Déclarations" : "📊 URSSAF & Cotisations",
       path: "/urssaf",
       icon: Landmark,
-      desc: "Suivi du CA & cotisations sociales",
+      desc: isCompanyUrssafExempt(company) ? "Suivi du CA & seuils de TVA" : "Suivi du CA & cotisations sociales",
     },
     {
       label: "🔔 Relances Automatiques",

@@ -22,6 +22,7 @@ import { ThresholdGaugeCard } from "../components/fiscal/ThresholdGaugeCard";
 import { FiscalCharts } from "../components/fiscal/FiscalCharts";
 import { TvaBreakdownCard } from "../components/fiscal/TvaBreakdownCard";
 import { formatAmount, cn } from "../lib/utils";
+import { isCompanyUrssafExempt } from "../lib/urssafChoice";
 import { formatDateLong, todayISO } from "../lib/date";
 import type { Payment, UrssafDeclaration } from "../types/database";
 
@@ -38,6 +39,7 @@ export function UrssafPage() {
     profile?.is_admin === true ||
     profile?.admin_role === "super_admin" ||
     canUseFeature(profile?.plan, "fiscalDashboard");
+  const isUrssafExempt = isCompanyUrssafExempt(company);
   const [activeTab, setActiveTab] = useState<"gauges" | "tva" | "urssaf">("gauges");
   const [dataView, setDataView] = useState<"total" | "electronic">("total");
   const [periods, setPeriods] = useState<UrssafPeriod[]>([]);
@@ -116,22 +118,26 @@ export function UrssafPage() {
       });
       setMonthlyData(chartPoints);
 
-      // URSSAF periods
-      const declarations: UrssafDeclaration[] = await fetchUrssafDeclarations(company.id);
-      const computed = computeUrssafPeriods(
-        company.created_at,
-        company.urssaf_frequency,
-        payments,
-        declarations,
-        company.activity_type
-      );
-      setPeriods(computed);
+      // URSSAF periods (micro-entreprise / entreprises concernées uniquement)
+      if (!isUrssafExempt) {
+        const declarations: UrssafDeclaration[] = await fetchUrssafDeclarations(company.id);
+        const computed = computeUrssafPeriods(
+          company.created_at,
+          company.urssaf_frequency,
+          payments,
+          declarations,
+          company.activity_type
+        );
+        setPeriods(computed);
+      } else {
+        setPeriods([]);
+      }
     } catch (err) {
       toast(err instanceof Error ? err.message : "Erreur de chargement des données fiscales", "danger");
     } finally {
       setLoading(false);
     }
-  }, [company, dataView, toast]);
+  }, [company, dataView, isUrssafExempt, toast]);
 
   useEffect(() => {
     void load();
@@ -210,19 +216,21 @@ export function UrssafPage() {
 
 
 
-          <button
-            type="button"
-            onClick={() => setActiveTab("urssaf")}
-            className={cn(
-              "flex items-center gap-2 px-4 py-2 min-h-[40px] rounded-xl text-xs font-bold transition-all",
-              activeTab === "urssaf"
-                ? "bg-primary text-white shadow-md shadow-primary/20"
-                : "bg-surface-hover text-muted hover:text-text"
-            )}
-          >
-            <Landmark className="w-4 h-4" />
-            <span>🏦 Cotisations URSSAF</span>
-          </button>
+          {!isUrssafExempt && (
+            <button
+              type="button"
+              onClick={() => setActiveTab("urssaf")}
+              className={cn(
+                "flex items-center gap-2 px-4 py-2 min-h-[40px] rounded-xl text-xs font-bold transition-all",
+                activeTab === "urssaf"
+                  ? "bg-primary text-white shadow-md shadow-primary/20"
+                  : "bg-surface-hover text-muted hover:text-text"
+              )}
+            >
+              <Landmark className="w-4 h-4" />
+              <span>🏦 Cotisations URSSAF</span>
+            </button>
+          )}
         </div>
 
         {/* Data Scope Toggle */}
@@ -264,32 +272,43 @@ export function UrssafPage() {
           {activeTab === "gauges" && fiscalMetrics && (
             <div className="space-y-6">
               {/* Threshold Gauges Grid */}
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <ThresholdGaugeCard
-                  title="Plafond Chiffre d'Affaires Micro-Entreprise"
-                  subtitle={fiscalMetrics.caConfig.taxBoxLabel}
-                  currentValue={fiscalMetrics.ytdCollected}
-                  thresholdLimit={fiscalMetrics.caConfig.caCeiling}
-                  projectedValue={fiscalMetrics.projectedEndYear}
-                  status={fiscalMetrics.caStatus}
-                />
+              <div className={cn("grid grid-cols-1 gap-6", !isUrssafExempt && "lg:grid-cols-2")}>
+                {!isUrssafExempt && (
+                  <ThresholdGaugeCard
+                    title="Plafond Chiffre d'Affaires Micro-Entreprise"
+                    subtitle={fiscalMetrics.caConfig.taxBoxLabel}
+                    currentValue={fiscalMetrics.ytdCollected}
+                    thresholdLimit={fiscalMetrics.caConfig.caCeiling}
+                    projectedValue={fiscalMetrics.projectedEndYear}
+                    status={fiscalMetrics.caStatus}
+                  />
+                )}
 
-                <ThresholdGaugeCard
-                  title="Seuil de Franchise en Base de TVA"
-                  subtitle={`TVA non applicable jusqu'à ${fiscalMetrics.caConfig.tvaBase.toLocaleString("fr-FR")} € / Seuil majoré ${fiscalMetrics.caConfig.tvaMax.toLocaleString("fr-FR")} €`}
-                  currentValue={fiscalMetrics.ytdCollected}
-                  thresholdLimit={fiscalMetrics.caConfig.tvaBase}
-                  projectedValue={fiscalMetrics.projectedEndYear}
-                  status={fiscalMetrics.tvaStatus}
-                  secondaryThreshold={fiscalMetrics.caConfig.tvaMax}
-                  secondaryThresholdLabel="Seuil de majoration d'urgence"
-                />
+                {isUrssafExempt && company.vat_regime === "vat" ? (
+                  <TvaBreakdownCard
+                    tvaCollected={fiscalMetrics.tvaCollected}
+                    tvaDeductible={fiscalMetrics.tvaDeductible}
+                    tvaNetToPay={fiscalMetrics.tvaNetToPay}
+                    isAssujetti={true}
+                  />
+                ) : (
+                  <ThresholdGaugeCard
+                    title="Seuil de Franchise en Base de TVA"
+                    subtitle={`TVA non applicable jusqu'à ${fiscalMetrics.caConfig.tvaBase.toLocaleString("fr-FR")} € / Seuil majoré ${fiscalMetrics.caConfig.tvaMax.toLocaleString("fr-FR")} €`}
+                    currentValue={fiscalMetrics.ytdCollected}
+                    thresholdLimit={fiscalMetrics.caConfig.tvaBase}
+                    projectedValue={fiscalMetrics.projectedEndYear}
+                    status={fiscalMetrics.tvaStatus}
+                    secondaryThreshold={fiscalMetrics.caConfig.tvaMax}
+                    secondaryThresholdLabel="Seuil de majoration d'urgence"
+                  />
+                )}
               </div>
 
               {/* Visual Chart Component */}
               <FiscalCharts
                 monthlyData={monthlyData}
-                caThreshold={fiscalMetrics.caConfig.caCeiling}
+                caThreshold={isUrssafExempt ? undefined : fiscalMetrics.caConfig.caCeiling}
               />
             </div>
           )}
@@ -458,7 +477,11 @@ export function UrssafPage() {
             <LockedFeatureOverlay
               planBadge="PLAN SOLO ⚡"
               title="Débloquez vos Déclarations & Pilotage Fiscal"
-              description="Suivez automatiquement vos plafonds de franchise TVA (37 500 € en services, 85 000 € en vente), calculez vos cotisations URSSAF et générez vos déclarations en un clic."
+              description={
+                isUrssafExempt
+                  ? "Suivez automatiquement votre chiffre d'affaires, votre TVA collectée et déductible et vos seuils de TVA."
+                  : "Suivez automatiquement vos plafonds de franchise TVA (37 500 € en services, 85 000 € en vente), calculez vos cotisations URSSAF et générez vos déclarations en un clic."
+              }
               buttonText="Débloquer le Plan Solo (14 jours offerts)"
               onUnlock={() => setUpgradeModalOpen(true)}
             />

@@ -8,17 +8,10 @@ import { cn } from "../../lib/utils";
 import { supabase } from "../../lib/supabase";
 import { useToast } from "../ui/Toast";
 import { createClient, updateClient } from "../../lib/api";
+import { lookupCompanyBySiretOrSiren, type SiretLookupResult } from "../../lib/siretLookup";
 import type { Client, ClientType } from "../../types/database";
 
-interface SiretResult {
-  legal_name: string;
-  address: string;
-  postal_code?: string;
-  city?: string;
-  naf_code: string;
-  naf_label: string;
-  active: boolean;
-}
+type SiretResult = Pick<SiretLookupResult, "legal_name" | "address" | "postal_code" | "city" | "naf_code" | "naf_label" | "active">;
 
 interface ClientModalProps {
   open: boolean;
@@ -108,12 +101,15 @@ export function ClientModal({
 
   async function lookupSiret(siret: string) {
     try {
-      const { data: json, error } = await supabase.functions.invoke<SiretResult>(
-        "siret-lookup",
-        { body: { siret } }
-      );
-      if (error) throw new Error(error.message || "Erreur de recherche");
-      if (!json) throw new Error("Réponse vide");
+      const json = await lookupCompanyBySiretOrSiren(siret, async (siret14) => {
+        const { data, error } = await supabase.functions.invoke<SiretResult>(
+          "siret-lookup",
+          { body: { siret: siret14 } }
+        );
+        if (error || !data) return null;
+        return data;
+      });
+      if (!json) throw new Error("Entreprise ou SIRET introuvable");
       setSiretResult(json);
       setName(json.legal_name);
       setAddress(json.address);

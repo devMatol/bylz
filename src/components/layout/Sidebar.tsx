@@ -5,6 +5,7 @@ import { NAV_ITEMS } from "../../lib/constants";
 import { ThemeToggle } from "../shared/ThemeToggle";
 import { useAuth } from "../../contexts/AuthContext";
 import { useNotifications } from "../../contexts/NotificationsContext";
+import { isCompanyUrssafExempt } from "../../lib/urssafChoice";
 import { SupportModal } from "../support/SupportModal";
 import { UpgradeModal } from "../shared/UpgradeModal";
 import { trackUpgradeClick } from "../../lib/analytics";
@@ -19,8 +20,9 @@ const PLAN_BADGE: Record<string, { label: string; icon: typeof Zap; className: s
 };
 
 export function Sidebar() {
-  const { user, profile, realProfile, signOut } = useAuth();
+  const { user, profile, company, realProfile, signOut } = useAuth();
   const { lateInvoicesCount, urssafDueSoon } = useNotifications();
+  const isUrssafExempt = isCompanyUrssafExempt(company);
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
   const [supportOpen, setSupportOpen] = useState(false);
@@ -104,7 +106,7 @@ export function Sidebar() {
                 {item.path === "/invoices" && lateInvoicesCount > 0 && (
                   <span className="ml-auto w-2 h-2 rounded-full bg-danger flex-shrink-0" />
                 )}
-                {item.path === "/urssaf" && urssafDueSoon && (
+                {item.path === "/urssaf" && urssafDueSoon && !isUrssafExempt && (
                   <span className="ml-auto w-2 h-2 rounded-full bg-danger flex-shrink-0" />
                 )}
                 {/* Plan lock indicator — only for Starter users */}
