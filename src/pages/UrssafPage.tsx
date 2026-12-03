@@ -15,6 +15,7 @@ import {
   computeUrssafPeriods,
   fetchUrssafDeclarations,
   markUrssafDeclared,
+  isPurchaseInvoice,
   type UrssafPeriod,
 } from "../lib/api";
 import { computeFiscalMetrics, type FiscalLanding } from "../lib/fiscal";
@@ -56,7 +57,7 @@ export function UrssafPage() {
       // 1. Fetch invoices
       const { data: invoices, error } = await supabase
         .from("invoices")
-        .select("id, number, type, status, ereporting_status, pa_status, facturx_pdf_url, total_ht, total_vat, total_ttc, paid_at, issue_date, created_at, clients(name)")
+        .select("*, clients(name)")
         .eq("company_id", company.id);
       if (error) throw error;
 
@@ -73,20 +74,26 @@ export function UrssafPage() {
         );
       }
 
-      const invoiceIds = eligibleInvoices.map((i: any) => i.id);
+      const salesInvoices = eligibleInvoices.filter((i: any) => !isPurchaseInvoice(i));
+      const salesInvoiceIds = salesInvoices.map((i: any) => i.id);
       let payments: Payment[] = [];
-      if (invoiceIds.length > 0) {
+      if (salesInvoiceIds.length > 0) {
         const { data: pmt, error: pErr } = await supabase
           .from("payments")
-          .select("*, invoices:invoices(number, clients(name))")
-          .in("invoice_id", invoiceIds);
+          .select("*, invoices:invoices(number, type, pa_status, clients(name))")
+          .in("invoice_id", salesInvoiceIds);
         if (pErr) throw pErr;
-        payments = (pmt || []) as any[];
+        payments = ((pmt || []) as any[]).filter((p) => !isPurchaseInvoice(p.invoices || {}));
       }
 
       // Filter pending sales vs purchases
-      const pendingSales = eligibleInvoices.filter((i: any) => i.type !== "credit_note" && i.status !== "paid");
-      const purchaseList = eligibleInvoices.filter((i: any) => i.type === "purchase" || i.pa_status === "received");
+      const pendingSales = salesInvoices.filter((i: any) => i.type !== "credit_note" && i.status !== "paid");
+      const purchaseList = eligibleInvoices
+        .filter((i: any) => isPurchaseInvoice(i))
+        .map((i: any) => ({
+          ...i,
+          client_name: i.supplier_name || i.clients?.name || "Fournisseur",
+        }));
 
       setAllPayments(payments);
       setPendingInvoices(pendingSales);

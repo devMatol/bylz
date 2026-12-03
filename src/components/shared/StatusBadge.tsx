@@ -14,7 +14,7 @@ type StatusVariant =
 
 interface StatusBadgeProps {
   status: StatusVariant;
-  type?: "invoice" | "credit_note";
+  type?: "invoice" | "credit_note" | "purchase";
   className?: string;
 }
 

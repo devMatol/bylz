@@ -39,6 +39,7 @@ import {
   sendDocumentByEmail,
   deleteInvoice,
   toggleInvoiceAutoReminders,
+  isPurchaseInvoice,
 } from "../lib/api";
 import { formatDateLong, todayISO, isValidDate } from "../lib/date";
 import { formatAmount, cn } from "../lib/utils";
@@ -118,6 +119,39 @@ export function InvoiceDetailPage() {
   const isDraft = invoice.status === "draft";
   const isPendingOrLate = invoice.status === "pending" || invoice.status === "late" || invoice.status === "partially_paid";
   const isCreditNote = invoice.type === "credit_note";
+  const isPurchase = isPurchaseInvoice(invoice);
+  const displayParty: Client | null = client || (isPurchase && invoice.supplier_name
+    ? ({
+        id: "supplier-inbound",
+        company_id: invoice.company_id,
+        name: invoice.supplier_name,
+        type: "b2b",
+        siren: invoice.supplier_siren || null,
+        siret: invoice.supplier_siret || null,
+        vat_number: invoice.supplier_vat_number || null,
+        email: null,
+        address: null,
+        created_at: invoice.created_at,
+      } as Client)
+    : null);
+
+  async function openStorageDocument(pathOrUrl: string, fallbackError: string) {
+    try {
+      let url = pathOrUrl;
+      if (!url.startsWith("http://") && !url.startsWith("https://")) {
+        const { data: signed, error: signErr } = await supabase.storage
+          .from("documents")
+          .createSignedUrl(url, 3600);
+        if (signErr || !signed?.signedUrl) {
+          throw new Error(signErr?.message || "Impossible de générer le lien");
+        }
+        url = signed.signedUrl;
+      }
+      window.open(url, "_blank", "noopener,noreferrer");
+    } catch (e: any) {
+      toast(e.message || fallbackError, "danger");
+    }
+  }
 
   function computeDaysLate(): number {
     const due = parseISO(invoice.due_date);
@@ -161,8 +195,8 @@ export function InvoiceDetailPage() {
         amount: parseFloat(payAmount),
         method: payMethod,
       });
-      toast("Facture marquée comme payée", "success");
-      if (client?.email) {
+      toast(isPurchase ? "Facture d'achat marquée comme réglée" : "Facture marquée comme payée", "success");
+      if (!isPurchase && client?.email) {
         void sendPaymentReceiptEmail({
           clientEmail: client.email,
           clientName: client.name,
@@ -338,8 +372,8 @@ export function InvoiceDetailPage() {
 
   return (
     <PageContainer
-      title={`Facture ${invoice.number.startsWith("DRAFT-") ? "Brouillon" : invoice.number}`}
-      subtitle={client?.name || ""}
+      title={`${isPurchase ? "Facture reçue" : "Facture"} ${invoice.number.startsWith("DRAFT-") ? "Brouillon" : invoice.number}`}
+      subtitle={displayParty?.name || ""}
     >
       {searchParams.get("notice") === "client_check" && (
         <div
@@ -355,7 +389,7 @@ export function InvoiceDetailPage() {
         <div className="mx-auto w-full" style={{ maxWidth: "640px" }}>
           <DocumentPreview
             company={company}
-            client={client}
+            client={displayParty}
             documentType="invoice"
             number={invoice.number}
             issueDate={invoice.issue_date}
@@ -373,17 +407,27 @@ export function InvoiceDetailPage() {
         {/* Sidebar */}
         <div className="flex flex-col gap-4">
           {/* Inbound PDP Received Banner */}
-          {invoice.pa_status === "received" && (
-            <div className="p-3.5 rounded-card bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs space-y-2 shadow-xs">
-              <div className="flex items-center gap-2 font-bold text-emerald-200">
-                <CheckCircle2 className="w-4 h-4 text-emerald-400 flex-shrink-0" />
-                <span>Facture reçue par voie électronique</span>
+          {isPurchase && (
+            <div className="p-3.5 rounded-card bg-emerald-500/10 border border-emerald-500/30 text-emerald-800 dark:text-emerald-200 text-xs space-y-2 shadow-xs">
+              <div className="flex items-center gap-2 font-bold">
+                <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 flex-shrink-0" />
+                <span>Facture fournisseur reçue par voie électronique</span>
               </div>
-              <p className="text-emerald-300/80 leading-relaxed text-[11px]">
-                Facture fournisseur B2B télétransmise et vérifiée automatiquement depuis le réseau électronique Factur-X / E-Invoicing.
-              </p>
+              <div className="space-y-1 text-[11px] leading-relaxed">
+                {displayParty?.name && (
+                  <p>
+                    <span className="font-semibold">Fournisseur :</span> {displayParty.name}
+                    {invoice.supplier_siret ? ` (SIRET ${invoice.supplier_siret})` : invoice.supplier_siren ? ` (SIREN ${invoice.supplier_siren})` : ""}
+                  </p>
+                )}
+                {invoice.source_format && (
+                  <p>
+                    <span className="font-semibold">Format source :</span> {invoice.source_format}
+                  </p>
+                )}
+              </div>
               {invoice.factpulse_ref && (
-                <p className="font-mono text-[10px] text-emerald-400/90 bg-emerald-950/40 p-1.5 rounded border border-emerald-500/20">
+                <p className="font-mono text-[10px] text-emerald-700 dark:text-emerald-300 bg-emerald-950/10 dark:bg-emerald-950/40 p-1.5 rounded border border-emerald-500/20 break-all">
                   Réf. FactPulse : {invoice.factpulse_ref}
                 </p>
               )}
@@ -412,8 +456,8 @@ export function InvoiceDetailPage() {
             </div>
           </div>
 
-          {/* FactPulse PA Transmission Timeline Card (B2B Only) */}
-          {client && (
+          {/* FactPulse PA Transmission Timeline Card (Sortant B2B Uniquement) */}
+          {!isPurchase && client && (
             <PaTimeline invoice={invoice} isB2b={client.type === "b2b"} onRefresh={load} />
           )}
 
@@ -424,7 +468,8 @@ export function InvoiceDetailPage() {
             </span>
             {heroAction && <div className="pb-2 mb-1 border-b border-border">{heroAction}</div>}
 
-            {/* Public Link Sharing Actions */}
+            {/* Public Link Sharing Actions (ventes uniquement) */}
+            {!isPurchase && (
             <div className="bg-primary/10 border border-primary/20 rounded-xl p-3 space-y-2 mb-2">
               <p className="text-[11px] font-bold text-primary uppercase tracking-wider">Partage & Paiement Client</p>
               <div className="flex flex-col gap-1.5">
@@ -486,6 +531,7 @@ export function InvoiceDetailPage() {
                 </a>
               </div>
             </div>
+            )}
 
             {invoice.signature_data && (
               <div className="bg-emerald-500/10 border border-emerald-500/20 p-2.5 rounded-lg text-[11px] text-emerald-400 space-y-1 mb-2">
@@ -496,7 +542,7 @@ export function InvoiceDetailPage() {
               </div>
             )}
 
-            {isDraft && !isCreditNote && (
+            {isDraft && !isCreditNote && !isPurchase && (
               <ActionButton
                 icon={<FileText className="w-4 h-4" />}
                 onClick={() => navigate(`/invoices/new?id=${invoice.id}`)}
@@ -505,7 +551,7 @@ export function InvoiceDetailPage() {
                 Modifier
               </ActionButton>
             )}
-            {isPendingOrLate && !isCreditNote && (
+            {isPendingOrLate && !isCreditNote && !isPurchase && (
               <ActionButton
                 icon={<Bell className="w-4 h-4" />}
                 onClick={openRemind}
@@ -514,7 +560,7 @@ export function InvoiceDetailPage() {
                 Relancer
               </ActionButton>
             )}
-            {!isCreditNote && !isDraft && (
+            {!isCreditNote && !isDraft && !isPurchase && (
               <ActionButton
                 icon={<FileText className="w-4 h-4" />}
                 onClick={() => {
@@ -526,35 +572,30 @@ export function InvoiceDetailPage() {
                 Créer un avoir
               </ActionButton>
             )}
-            <PdfButton
-              documentType="invoice"
-              documentId={invoice.id}
-              size="sm"
-              variant="ghost"
-            />
+            {!isPurchase && (
+              <PdfButton
+                documentType="invoice"
+                documentId={invoice.id}
+                size="sm"
+                variant="ghost"
+              />
+            )}
             {invoice.facturx_pdf_url && (
               <ActionButton
                 icon={<Download className="w-4 h-4 text-emerald-600" />}
-                onClick={async () => {
-                  try {
-                    let url = invoice.facturx_pdf_url!;
-                    if (!url.startsWith("http://") && !url.startsWith("https://")) {
-                      const { data: signed, error: signErr } = await supabase.storage
-                        .from("documents")
-                        .createSignedUrl(url, 3600);
-                      if (signErr || !signed?.signedUrl) {
-                        throw new Error(signErr?.message || "Impossible de générer le lien");
-                      }
-                      url = signed.signedUrl;
-                    }
-                    window.open(url, "_blank");
-                  } catch (e: any) {
-                    toast(e.message || "Erreur lors du téléchargement Factur-X", "danger");
-                  }
-                }}
+                onClick={() => void openStorageDocument(invoice.facturx_pdf_url!, "Erreur lors du téléchargement PDF")}
                 disabled={busy}
               >
-                Télécharger Factur-X
+                {isPurchase ? "Télécharger le PDF reçu" : "Télécharger Factur-X"}
+              </ActionButton>
+            )}
+            {invoice.facturx_xml_url && (
+              <ActionButton
+                icon={<Download className="w-4 h-4 text-primary" />}
+                onClick={() => void openStorageDocument(invoice.facturx_xml_url!, "Erreur lors du téléchargement XML")}
+                disabled={busy}
+              >
+                Télécharger le XML
               </ActionButton>
             )}
             {isDraft && (
@@ -573,7 +614,7 @@ export function InvoiceDetailPage() {
           </div>
 
           {/* Reminder history & Auto-reminders control */}
-          {isPendingOrLate && !isCreditNote && (
+          {isPendingOrLate && !isCreditNote && !isPurchase && (
             <div className="border border-border rounded-card p-4 card-shadow space-y-3">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-semibold text-muted uppercase tracking-wide">

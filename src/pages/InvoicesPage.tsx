@@ -18,7 +18,7 @@ import { useAuth } from "../contexts/AuthContext";
 import { canUseFeature } from "../lib/planLimits";
 import { useToast } from "../components/ui/Toast";
 import { useDebounce } from "../hooks/useDebounce";
-import { fetchInvoices, fetchInvoiceStats, deleteInvoice, fetchBankTransactions } from "../lib/api";
+import { fetchInvoices, fetchInvoiceStats, deleteInvoice, fetchBankTransactions, isPurchaseInvoice } from "../lib/api";
 import { BankSyncSection } from "../components/settings/BankSyncSection";
 import { formatDateShort } from "../lib/date";
 import { cn, formatAmount } from "../lib/utils";
@@ -47,6 +47,9 @@ interface Row {
   status: InvoiceStatus;
   pa_status?: PaStatus;
   type: InvoiceType;
+  source_format?: string | null;
+  facturx_pdf_url?: string | null;
+  facturx_xml_url?: string | null;
 }
 
 export function InvoicesPage() {
@@ -159,8 +162,8 @@ export function InvoicesPage() {
   const showHistoryBanner = !dismissedHistory && company && company.previous_ca === 0;
 
   // Filter Sales vs Purchases
-  const salesRows = (rows || []).filter((r) => r.pa_status !== "received");
-  const purchaseRows = (rows || []).filter((r) => r.pa_status === "received");
+  const salesRows = (rows || []).filter((r) => !isPurchaseInvoice(r));
+  const purchaseRows = (rows || []).filter((r) => isPurchaseInvoice(r));
   const activeRows = activeTab === "sales" ? salesRows : purchaseRows;
 
   // Custom tab stats
@@ -467,9 +470,9 @@ export function InvoicesPage() {
                           </td>
                           <td className="p-3">
                             <div className="inline-flex items-center gap-1.5 whitespace-nowrap flex-shrink-0">
-                              {r.pa_status === "received" && (
+                              {isPurchaseInvoice(r) && (
                                 <span className="inline-flex items-center px-2 py-0.5 rounded-pill text-xs font-extrabold bg-violet-500/15 text-violet-800 dark:text-violet-300 border border-violet-500/30">
-                                  Achat électronique
+                                  {r.source_format ? `Reçue · ${r.source_format}` : "Achat électronique"}
                                 </span>
                               )}
                               <StatusBadge status={r.status} type={r.type} />
@@ -523,9 +526,9 @@ export function InvoicesPage() {
                             <span className="font-mono font-bold text-sm text-text">
                               {r.number}
                             </span>
-                            {r.pa_status === "received" && (
+                            {isPurchaseInvoice(r) && (
                               <span className="px-1.5 py-0.5 rounded text-xs font-bold bg-violet-500/10 text-violet-800 dark:text-violet-300 border border-violet-500/20">
-                                Achat électronique
+                                {r.source_format ? `Reçue · ${r.source_format}` : "Achat électronique"}
                               </span>
                             )}
                           </div>

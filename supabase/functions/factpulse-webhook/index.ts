@@ -1,5 +1,10 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.0";
+import { getOrRefreshFactPulseToken } from "../_shared/factpulse-client.ts";
+import {
+  importSingleInboundFlow,
+  type InboundCompanyRecord,
+} from "../_shared/factpulse-inbound.ts";
 import {
   verifyWebhookSignatureAndTime,
   mapCdarStatusCodeToPaStatus,
@@ -92,7 +97,75 @@ serve(async (req) => {
       .eq("factpulse_ref", factpulseRef)
       .maybeSingle();
 
-    // Règle critique : Si la facture n'est pas encore trouvée (ex: événement reçu avant écriture du flowId),
+    const isInboundEvent =
+      eventType === "inbound_invoice_received" ||
+      data.flowDirection === "In" ||
+      data.flow_direction === "In" ||
+      data.flowType === "SupplierInvoice" ||
+      data.flow_type === "SupplierInvoice";
+
+    // Lot 18 : si l'événement signale une facture entrante inconnue en base, déclencher l'import unifié
+    if (!invoice && isInboundEvent) {
+      const allowProduction = Deno.env.get("FACTPULSE_ALLOW_PRODUCTION") || null;
+      if (allowProduction !== "true") {
+        return new Response(
+          JSON.stringify({ success: false, error_code: "production_disabled", factpulse_ref: factpulseRef }),
+          { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      const { data: rawCompanies } = await supabase
+        .from("companies")
+        .select("id, legal_name, siren, siret, factpulse_client_uid, factpulse_last_inbound_sync_at");
+
+      const token = await getOrRefreshFactPulseToken(false);
+      const importResult = await importSingleInboundFlow({
+        flowId: String(factpulseRef),
+        adminClient: supabase,
+        token,
+        clientUid: Deno.env.get("FACTPULSE_CLIENT_UID") || null,
+        companies: (rawCompanies || []) as InboundCompanyRecord[],
+        allowProduction,
+        allowedCompanyIds: Deno.env.get("FACTPULSE_ALLOWED_COMPANY_IDS") || null,
+      });
+
+      if (importResult.invoiceId && eventId) {
+        const { error: insertErr } = await supabase.from("pa_webhook_events").insert({
+          event_id: eventId,
+          invoice_id: importResult.invoiceId,
+          event_type: eventType,
+          payload: sanitizedPayload,
+        });
+        if (insertErr && (insertErr.code === "23505" || insertErr.message?.includes("duplicate key"))) {
+          return new Response(
+            JSON.stringify({ status: "already_processed", event_id: eventId, invoice_id: importResult.invoiceId }),
+            { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+          );
+        }
+      }
+
+      if (importResult.status === "error") {
+        return new Response(
+          JSON.stringify({ success: false, error: importResult.reason, factpulse_ref: factpulseRef }),
+          { status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      return new Response(
+        JSON.stringify({
+          success: importResult.status !== "ignored",
+          inbound: true,
+          import_status: importResult.status,
+          reason: importResult.reason || null,
+          invoice_id: importResult.invoiceId || null,
+          company_id: importResult.companyId || null,
+          factpulse_ref: factpulseRef,
+        }),
+        { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    // Règle critique : Si la facture sortante n'est pas encore trouvée (ex: événement reçu avant écriture du flowId),
     // on ne bloque PAS l'événement dans pa_webhook_events et on répond 404 pour que FactPulse réessaie.
     if (!invoice) {
       console.warn(`⚠️ Facture introuvable pour factpulse_ref: ${factpulseRef}. Signalement 404 pour nouvel essai.`);

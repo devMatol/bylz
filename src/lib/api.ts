@@ -557,6 +557,9 @@ export async function quoteHasInvoice(
 
 // ---------- Invoices ----------
 
+import { isPurchaseInvoice } from "./invoiceFilters";
+export { isPurchaseInvoice };
+
 export async function fetchInvoices(
   companyId: string,
   status?: InvoiceStatus | "all",
@@ -577,7 +580,7 @@ export async function fetchInvoices(
   if (search) {
     const safe = sanitizeFilterTerm(search);
     if (safe) {
-      query = query.or(`number.ilike.%${safe}%,clients.name.ilike.%${safe}%`);
+      query = query.or(`number.ilike.%${safe}%,supplier_name.ilike.%${safe}%,clients.name.ilike.%${safe}%`);
     }
   }
 
@@ -632,14 +635,20 @@ export async function fetchInvoices(
     payment_method: i.payment_method,
     stripe_payment_link: i.stripe_payment_link,
     facturx_pdf_url: i.facturx_pdf_url,
+    facturx_xml_url: i.facturx_xml_url || null,
     ereporting_status: i.ereporting_status,
+    supplier_name: i.supplier_name || null,
+    supplier_siren: i.supplier_siren || null,
+    supplier_siret: i.supplier_siret || null,
+    supplier_vat_number: i.supplier_vat_number || null,
+    source_format: i.source_format || null,
     note: i.note,
     created_at: i.created_at,
     // B5: Un avoir n'est jamais en retard
     status: (i.type === "credit_note" && i.status === "late")
       ? ((i.paid_amount != null && Number(i.paid_amount) >= Number(i.total_ttc)) ? "paid" : "pending")
       : i.status,
-    client_name: i.clients?.name || "-",
+    client_name: i.supplier_name || i.clients?.name || "-",
     client_type: i.clients?.type || "b2b",
     client_email: i.clients?.email || null,
   }));
@@ -671,11 +680,13 @@ export async function fetchInvoice(
       .select("*")
       .eq("invoice_id", id)
       .order("position", { ascending: true }),
-    supabase
-      .from("clients")
-      .select("*")
-      .eq("id", invoice.client_id)
-      .maybeSingle(),
+    invoice.client_id
+      ? supabase
+          .from("clients")
+          .select("*")
+          .eq("id", invoice.client_id)
+          .maybeSingle()
+      : Promise.resolve({ data: null, error: null }),
     supabase
       .from("invoices")
       .select("id, number")
@@ -1241,7 +1252,9 @@ export async function fetchDashboardData(
     client_name: i.clients?.name || "-",
   })) as (Invoice & { client_name: string })[];
 
-  const invoiceIds = invoiceRows.map((i) => i.id);
+  // Exclure strictement les factures d'achats reçues du calcul du CA, URSSAF, TVA et des relances clients
+  const salesRows = invoiceRows.filter((i) => !isPurchaseInvoice(i));
+  const invoiceIds = salesRows.map((i) => i.id);
 
   let payments: Payment[] = [];
   if (invoiceIds.length > 0) {
@@ -1256,7 +1269,7 @@ export async function fetchDashboardData(
   // Filter payments if electronic-only view is requested
   if (dataView === "electronic") {
     const electronicInvoiceIds = new Set(
-      invoiceRows
+      salesRows
         .filter(
           (i) =>
             i.ereporting_status === "submitted" ||
@@ -1346,14 +1359,14 @@ export async function fetchDashboardData(
     ? Math.round(((caEncaisse - caPrevious) / caPrevious) * 100)
     : null;
 
-  const recentInvoices = invoiceRows
+  const recentInvoices = salesRows
     .filter((i) => i.status !== "draft")
     .slice(0, 5);
 
   const todayStr = now.toISOString().slice(0, 10);
 
   // B5: Prochaines échéances ne montre que le FUTUR (due_date >= today), trié par date croissante
-  const upcomingEcheances = invoiceRows
+  const upcomingEcheances = salesRows
     .filter(
       (i) =>
         i.type !== "credit_note" &&
@@ -1364,7 +1377,7 @@ export async function fetchDashboardData(
     .slice(0, 5);
 
   // B5: Retards dans un bloc séparé "À relancer" (due_date < today)
-  const lateInvoices = invoiceRows
+  const lateInvoices = salesRows
     .filter(
       (i) =>
         i.type !== "credit_note" &&
