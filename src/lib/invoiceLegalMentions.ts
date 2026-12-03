@@ -73,6 +73,34 @@ export const B2B_LEGAL_PENALTY_MENTION =
 export const VAT_FRANCHISE_MENTION =
   "Auto-entrepreneur, TVA non applicable, art. 293 B du CGI";
 
+const VAT_FRANCHISE_SEGMENT_RE =
+  /(?:^|[\s\-|•·;]+)(?:auto-entrepreneur\s*[,:\-–]?\s*)?(?:TVA\s+non\s+applicable(?:\s*[,\-\s(:]*art\.?\s*293\s*B(?:\s+du\s+CGI)?\)?)?|franchise\s+en\s+base\s+de\s+TVA\s*\(?art\.?\s*293\s*B(?:\s+du\s+CGI)?\)?)\s*\.?/gi;
+
+/**
+ * Supprime les mentions redondantes de franchise de TVA (art. 293 B) dans le pied de page
+ * lorsque celle-ci est déjà affichée sous le Total TTC.
+ */
+export function stripDuplicateVatMentionFromFooter(
+  footerText?: string | null,
+  shouldStrip = true
+): string {
+  const raw = (footerText || "").trim();
+  if (!raw || !shouldStrip) return raw;
+
+  return raw
+    .split(/\r?\n/)
+    .map((line) =>
+      line
+        .replace(VAT_FRANCHISE_SEGMENT_RE, " ")
+        .replace(/^\s*[-|•·;,.:]+\s*/, "")
+        .replace(/\s*[-|•·;]+\s*$/, "")
+        .replace(/\s{2,}/g, " ")
+        .trim()
+    )
+    .filter(Boolean)
+    .join("\n");
+}
+
 /**
  * Date de la vente ou de la prestation de services (art. L441-9 du Code de commerce).
  */

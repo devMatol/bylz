@@ -52,7 +52,8 @@ export function AdminBlogEditorPage() {
   const [metaDescription, setMetaDescription] = useState("");
   const [category, setCategory] = useState("Législation & Conformité");
   const [readTime, setReadTime] = useState("5 min de lecture");
-  const [author, setAuthor] = useState("Équipe Bylz");
+  const [author, setAuthor] = useState("L'équipe Bylz");
+  const [authorRole, setAuthorRole] = useState("");
   const [coverImageUrl, setCoverImageUrl] = useState("");
   const [status, setStatus] = useState<BlogPostStatus>("draft");
   const [keywords, setKeywords] = useState<string[]>([]);
@@ -123,9 +124,10 @@ export function AdminBlogEditorPage() {
         setSlug(match.slug);
         setExcerpt(match.excerpt);
         setMetaDescription(match.meta_description || match.excerpt);
-        setCategory(match.category);
+        setCategory(match.category === "Facturation & Devis" ? "Devis & Facturation" : match.category);
         setReadTime(match.read_time);
-        setAuthor(match.author);
+        setAuthor(match.author === "Équipe Fiscale Bylz" || match.author === "Équipe Bylz" ? "L'équipe Bylz" : match.author);
+        setAuthorRole(match.author_role || "");
         setCoverImageUrl(match.cover_image_url || "");
         setStatus(match.status);
         setKeywords(match.keywords || []);
@@ -593,7 +595,7 @@ export function AdminBlogEditorPage() {
                       <option value="Législation & Conformité">Législation & Conformité</option>
                       <option value="Fiscalité Micro-entreprise">Fiscalité Micro-entreprise</option>
                       <option value="Gestion & Cotisations">Gestion & Cotisations</option>
-                      <option value="Facturation & Devis">Facturation & Devis</option>
+                      <option value="Devis & Facturation">Devis & Facturation</option>
                       <option value="Productivité & Outils">Productivité & Outils</option>
                     </Select>
                   </div>
@@ -664,6 +666,19 @@ export function AdminBlogEditorPage() {
                 <div>
                   <label className="block text-xs font-semibold text-text mb-1">Auteur</label>
                   <Input type="text" value={author} onChange={(e) => setAuthor(e.target.value)} className="text-xs" />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-text mb-1">
+                    Qualification de l'auteur (optionnel)
+                  </label>
+                  <Input
+                    type="text"
+                    placeholder="Ex: Rédacteur juridique, Expert-comptable..."
+                    value={authorRole}
+                    onChange={(e) => setAuthorRole(e.target.value)}
+                    className="text-xs"
+                  />
                 </div>
 
                 <div>

@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from "react";
+import { useEffect } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import { Sidebar } from "./Sidebar";
 import { BottomNav } from "./BottomNav";
@@ -12,6 +12,7 @@ import {
 import { GlobalAiCopilotWidget } from "../shared/GlobalAiCopilotWidget";
 import { registerServiceWorker } from "../../lib/pushNotifications";
 import { PendingVerificationBanner } from "../auth/PendingVerificationBanner";
+import { NotificationsProvider } from "../../contexts/NotificationsContext";
 
 const routeTitles: Record<string, string> = {
   "/": "Tableau de bord",
@@ -71,9 +72,11 @@ function ShellContent() {
 export function AppShell() {
   return (
     <ErrorBoundary>
-      <PageHeaderProvider>
-        <ShellContent />
-      </PageHeaderProvider>
+      <NotificationsProvider>
+        <PageHeaderProvider>
+          <ShellContent />
+        </PageHeaderProvider>
+      </NotificationsProvider>
     </ErrorBoundary>
   );
 }

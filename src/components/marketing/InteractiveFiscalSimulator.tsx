@@ -36,7 +36,9 @@ export function InteractiveFiscalSimulator() {
       {/* Preset Quick Buttons */}
       <div className="space-y-2">
         <div className="flex items-center justify-between">
-          <label className="text-xs font-bold text-text">Chiffre d'Affaires Annuel Encaissé</label>
+          <label htmlFor="landing-sim-ca-range" className="text-xs font-bold text-text">
+            Chiffre d'Affaires Annuel Encaissé
+          </label>
           <span className="font-mono font-black text-primary text-base sm:text-lg">
             {ca.toLocaleString("fr-FR")} €
           </span>
@@ -44,12 +46,14 @@ export function InteractiveFiscalSimulator() {
 
         {/* Range Slider */}
         <input
+          id="landing-sim-ca-range"
           type="range"
           min={5000}
-          max={60000}
+          max={83600}
           step={500}
           value={ca}
           onChange={(e) => setCa(Number(e.target.value))}
+          aria-label="Curseur d'estimation du chiffre d'affaires annuel"
           className="w-full h-2.5 bg-border rounded-pill appearance-none cursor-pointer accent-primary"
         />
 
@@ -58,6 +62,7 @@ export function InteractiveFiscalSimulator() {
             <button
               key={val}
               type="button"
+              aria-pressed={ca === val}
               onClick={() => setCa(val)}
               className={`text-xs font-bold px-3 py-1.5 rounded-pill border transition-all ${
                 ca === val
@@ -72,9 +77,10 @@ export function InteractiveFiscalSimulator() {
       </div>
 
       {/* Activity Selector */}
-      <div className="grid grid-cols-2 gap-2 text-xs">
+      <div role="group" aria-label="Nature de l'activité" className="grid grid-cols-2 gap-2 text-xs">
         <button
           type="button"
+          aria-pressed={activityType === "bnc"}
           onClick={() => setActivityType("bnc")}
           className={`p-2.5 rounded-card border text-center font-bold transition-all ${
             activityType === "bnc"
@@ -86,6 +92,7 @@ export function InteractiveFiscalSimulator() {
         </button>
         <button
           type="button"
+          aria-pressed={activityType === "bic_service"}
           onClick={() => setActivityType("bic_service")}
           className={`p-2.5 rounded-card border text-center font-bold transition-all ${
             activityType === "bic_service"
@@ -93,14 +100,14 @@ export function InteractiveFiscalSimulator() {
               : "bg-surface-hover border-border text-muted hover:text-text"
           }`}
         >
-          Prestation BIC (21,2%)
+          Prestation BIC ({URSSAF_RATES_2026.bic_service.labelPercent})
         </button>
       </div>
 
       {/* Calculated Stat Cards */}
       <div className="grid grid-cols-2 gap-3 text-xs">
         <div className="p-3.5 rounded-card bg-surface-hover border border-border">
-          <p className="text-muted font-semibold text-[11px] mb-1">Cotisations URSSAF</p>
+          <p className="text-muted font-semibold text-[11px] mb-1">Cotisations URSSAF estimées</p>
           <p className="text-lg font-black text-primary font-mono">
             {urssafAmount.toLocaleString("fr-FR")} €
           </p>

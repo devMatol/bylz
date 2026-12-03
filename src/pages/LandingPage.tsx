@@ -260,17 +260,17 @@ export function LandingPage() {
                 Devis, factures, clients, catalogue, relances, suivi URSSAF et TVA : Bylz suit tout pour vous, avec un assistant IA qui vous aide au quotidien.
               </p>
 
-              <ul className="flex flex-wrap items-center justify-center gap-x-5 gap-y-1.5 pt-1 text-slate-800 text-xs sm:text-sm font-medium">
-                <li className="flex items-center gap-1.5">
-                  <Check className="w-4 h-4 text-blue-700 stroke-[3]" />
+              <ul className="flex flex-col sm:flex-row sm:flex-wrap items-start sm:items-center justify-center max-w-md sm:max-w-none mx-auto gap-x-5 gap-y-2 pt-1 text-slate-800 text-xs sm:text-sm font-medium text-left">
+                <li className="flex items-start sm:items-center gap-1.5">
+                  <Check className="w-4 h-4 text-blue-700 stroke-[3] shrink-0 mt-0.5 sm:mt-0" aria-hidden="true" />
                   <span>Devis et factures PDF avec mentions obligatoires pré-remplies</span>
                 </li>
-                <li className="flex items-center gap-1.5">
-                  <Check className="w-4 h-4 text-blue-700 stroke-[3]" />
+                <li className="flex items-start sm:items-center gap-1.5">
+                  <Check className="w-4 h-4 text-blue-700 stroke-[3] shrink-0 mt-0.5 sm:mt-0" aria-hidden="true" />
                   <span>Estimation de vos cotisations URSSAF et jauge TVA</span>
                 </li>
-                <li className="flex items-center gap-1.5">
-                  <Check className="w-4 h-4 text-blue-700 stroke-[3]" />
+                <li className="flex items-start sm:items-center gap-1.5">
+                  <Check className="w-4 h-4 text-blue-700 stroke-[3] shrink-0 mt-0.5 sm:mt-0" aria-hidden="true" />
                   <span>Relances automatiques et assistant IA (offre Pro)</span>
                 </li>
               </ul>

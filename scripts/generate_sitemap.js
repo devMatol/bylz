@@ -28,9 +28,10 @@ if (!process.env.NETLIFY) {
 const supabaseUrl = process.env.VITE_SUPABASE_URL || "";
 const anonKey = process.env.VITE_SUPABASE_ANON_KEY || "";
 
-const supabase = (supabaseUrl && anonKey && !supabaseUrl.includes("placeholder"))
-  ? createClient(supabaseUrl, anonKey)
-  : null;
+const supabase =
+  supabaseUrl && anonKey && !supabaseUrl.includes("placeholder")
+    ? createClient(supabaseUrl, anonKey)
+    : null;
 const today = new Date().toISOString().slice(0, 10);
 const publicPath = path.join(process.cwd(), "public", "sitemap.xml");
 
@@ -43,8 +44,58 @@ function getGitLastMod(fileRelPath) {
       stdio: ["pipe", "pipe", "ignore"],
     }).trim();
     if (/^\d{4}-\d{2}-\d{2}$/.test(out)) return out;
-  } catch (e) {}
+  } catch {
+    // Ignore git lookup error on shallow / non-git build environments
+  }
   return null;
+}
+
+function readExistingSitemapLastmods() {
+  const map = new Map();
+  if (!fs.existsSync(publicPath)) return map;
+  try {
+    const xml = fs.readFileSync(publicPath, "utf8");
+    const blocks = xml.match(/<url>[\s\S]*?<\/url>/g) || [];
+    for (const block of blocks) {
+      const locMatch = block.match(/<loc>(.*?)<\/loc>/);
+      const modMatch = block.match(/<lastmod>(\d{4}-\d{2}-\d{2})<\/lastmod>/);
+      if (locMatch && modMatch) {
+        map.set(locMatch[1].trim(), modMatch[1].trim());
+      }
+    }
+  } catch {
+    // Ignore malformed existing sitemap
+  }
+  return map;
+}
+
+const FRENCH_MONTHS = {
+  janvier: "01",
+  fevrier: "02",
+  février: "02",
+  mars: "03",
+  avril: "04",
+  mai: "05",
+  juin: "06",
+  juillet: "07",
+  aout: "08",
+  août: "08",
+  septembre: "09",
+  octobre: "10",
+  novembre: "11",
+  decembre: "12",
+  décembre: "12",
+};
+
+function parseArticleDateToIso(dateStr) {
+  if (!dateStr) return null;
+  if (/^\d{4}-\d{2}-\d{2}/.test(dateStr)) return dateStr.slice(0, 10);
+  const m = dateStr.trim().match(/^(\d{1,2})\s+([A-Za-zÀ-ÿ]+)\s+(\d{4})$/);
+  if (!m) return null;
+  const day = m[1].padStart(2, "0");
+  const month = FRENCH_MONTHS[m[2].toLowerCase()];
+  if (!month) return null;
+  return `${m[3]}-${month}-${day}`;
 }
 
 const staticUrls = [
@@ -66,25 +117,32 @@ const staticUrls = [
 async function generateSitemap() {
   console.log("Generating sitemap.xml...");
 
-  const isStrictSupabase = process.env.STRICT_SUPABASE_BUILD === 'true' || process.env.STRICT_SUPABASE_BUILD === true;
+  const isStrictSupabase =
+    process.env.STRICT_SUPABASE_BUILD === "true" || process.env.STRICT_SUPABASE_BUILD === true;
 
   if (isStrictSupabase && (!supabaseUrl || !anonKey || supabaseUrl.includes("placeholder"))) {
-    console.error("FATAL [generate_sitemap]: STRICT_SUPABASE_BUILD=true mais les variables VITE_SUPABASE_URL et VITE_SUPABASE_ANON_KEY sont manquantes.");
+    console.error(
+      "FATAL [generate_sitemap]: STRICT_SUPABASE_BUILD=true mais les variables VITE_SUPABASE_URL et VITE_SUPABASE_ANON_KEY sont manquantes."
+    );
     process.exit(1);
   }
 
-  const existingSitemapExists = fs.existsSync(publicPath);
-
+  const existingLastmods = readExistingSitemapLastmods();
   const blogMap = new Map();
+  const fallbackBlogGitDate = getGitLastMod("src/data/blogArticles.ts") || today;
 
-  const blogLastMod = getGitLastMod("src/data/blogArticles.ts") || today;
-
-  // Populate from static blog articles fallback copy
+  // Populate from static blog articles using each article's own updatedAt / publication date
   for (const art of BLOG_ARTICLES) {
     const slug = BLOG_SLUG_REDIRECTS[art.slug] || art.slug;
+    const loc = `https://bylz.fr/blog/${slug}`;
+    const articleDate =
+      parseArticleDateToIso(art.updatedAt) ||
+      parseArticleDateToIso(art.date) ||
+      existingLastmods.get(loc) ||
+      fallbackBlogGitDate;
     blogMap.set(slug, {
-      loc: `https://bylz.fr/blog/${slug}`,
-      lastmod: blogLastMod,
+      loc,
+      lastmod: articleDate,
       priority: "0.7",
       changefreq: "monthly",
     });
@@ -108,36 +166,60 @@ async function generateSitemap() {
       if (posts && posts.length > 0) {
         for (const p of posts) {
           const canonicalSlug = BLOG_SLUG_REDIRECTS[p.slug] || p.slug;
+          const loc = `https://bylz.fr/blog/${canonicalSlug}`;
+          const dbLastmod = (p.updated_at || p.published_at || "").slice(0, 10);
           blogMap.set(canonicalSlug, {
-            loc: `https://bylz.fr/blog/${canonicalSlug}`,
-            lastmod: (p.updated_at || p.published_at || blogLastMod).slice(0, 10),
+            loc,
+            lastmod: /^\d{4}-\d{2}-\d{2}$/.test(dbLastmod)
+              ? dbLastmod
+              : blogMap.get(canonicalSlug)?.lastmod || existingLastmods.get(loc) || fallbackBlogGitDate,
             priority: "0.7",
             changefreq: "monthly",
           });
         }
       } else if (isStrictSupabase) {
-        console.error("FATAL [generate_sitemap]: STRICT_SUPABASE_BUILD=true mais la table blog_posts n'a renvoyé aucun article publié.");
+        console.error(
+          "FATAL [generate_sitemap]: STRICT_SUPABASE_BUILD=true mais la table blog_posts n'a renvoyé aucun article publié."
+        );
         process.exit(1);
       } else {
-        console.warn("AVERTISSEMENT [generate_sitemap]: La table blog_posts n'a renvoyé aucun article publié. Repli sur src/data/blogArticles.ts.");
+        console.warn(
+          "AVERTISSEMENT [generate_sitemap]: La table blog_posts n'a renvoyé aucun article publié. Repli sur src/data/blogArticles.ts."
+        );
       }
     } catch (err) {
       if (isStrictSupabase) {
-        console.error("FATAL [generate_sitemap]: STRICT_SUPABASE_BUILD=true mais la requête sur la table blog_posts a échoué :", err.message);
+        console.error(
+          "FATAL [generate_sitemap]: STRICT_SUPABASE_BUILD=true mais la requête sur la table blog_posts a échoué :",
+          err.message
+        );
         process.exit(1);
       }
-      console.warn("AVERTISSEMENT [generate_sitemap]: Impossible de joindre la base distante (" + (process.env.CONTEXT || 'local') + "). Repli sur src/data/blogArticles.ts :", err.message);
+      console.warn(
+        "AVERTISSEMENT [generate_sitemap]: Impossible de joindre la base distante (" +
+          (process.env.CONTEXT || "local") +
+          "). Repli sur src/data/blogArticles.ts :",
+        err.message
+      );
     }
   } else {
-    console.warn("AVERTISSEMENT [generate_sitemap]: Supabase non configuré en contexte (" + (process.env.CONTEXT || 'local') + "). Repli sur la copie statique src/data/blogArticles.ts.");
+    console.warn(
+      "AVERTISSEMENT [generate_sitemap]: Supabase non configuré en contexte (" +
+        (process.env.CONTEXT || "local") +
+        "). Repli sur la copie statique src/data/blogArticles.ts."
+    );
   }
 
-  const resolvedStaticUrls = staticUrls.map((u) => ({
-    loc: u.loc,
-    lastmod: (u.file && getGitLastMod(u.file)) || today,
-    changefreq: u.changefreq,
-    priority: u.priority,
-  }));
+  const resolvedStaticUrls = staticUrls.map((u) => {
+    const gitDate = u.file ? getGitLastMod(u.file) : null;
+    const prevDate = existingLastmods.get(u.loc);
+    return {
+      loc: u.loc,
+      lastmod: gitDate || prevDate || today,
+      changefreq: u.changefreq,
+      priority: u.priority,
+    };
+  });
 
   const allUrls = [...resolvedStaticUrls, ...Array.from(blogMap.values())];
 

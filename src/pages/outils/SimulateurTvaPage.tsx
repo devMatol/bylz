@@ -5,17 +5,17 @@ import { SEO_METADATA } from "../../lib/seoMeta";
 import { MarketingNavbar } from "../../components/marketing/MarketingNavbar";
 import { MarketingFooter } from "../../components/marketing/MarketingFooter";
 import { TrustBadgesRow } from "../../components/marketing/TrustBadgesRow";
+import { VAT_THRESHOLDS_2026, MICRO_CA_CEILINGS_2026 } from "../../lib/fiscalRates";
 
 export function SimulateurTvaPage() {
   const [ca, setCa] = useState<number>(32500);
   const [activity, setActivity] = useState<"service" | "vente">("service");
 
-  const thresholds = {
-    service: { base: 37500, majore: 41250 },
-    vente: { base: 85000, majore: 93500 },
-  };
+  const currentThreshold =
+    activity === "vente" ? VAT_THRESHOLDS_2026.sales : VAT_THRESHOLDS_2026.services;
+  const maxCaSlider =
+    activity === "vente" ? MICRO_CA_CEILINGS_2026.sales : MICRO_CA_CEILINGS_2026.services;
 
-  const currentThreshold = thresholds[activity];
   const percentBase = Math.round((ca / currentThreshold.base) * 100);
   const isBaseExceeded = ca > currentThreshold.base;
   const isMajoreExceeded = ca > currentThreshold.majore;
@@ -26,7 +26,7 @@ export function SimulateurTvaPage() {
     name: "Simulateur Plafond TVA Micro-Entreprise 2026",
     applicationCategory: "BusinessApplication",
     description:
-      "Calculateur gratuit pour vérifier l'approche des seuils de franchise de TVA en micro-entreprise.",
+      "Simulateur gratuit d'estimation pour vérifier l'approche des seuils de franchise de TVA en micro-entreprise.",
     url: "https://bylz.fr/outils/simulateur-seuil-tva",
     offers: {
       "@type": "Offer",
@@ -52,14 +52,14 @@ export function SimulateurTvaPage() {
           {/* Header */}
           <div className="text-center max-w-3xl mx-auto space-y-4">
             <div className="inline-flex items-center space-x-2 px-3.5 py-1.5 rounded-full bg-blue-50 border border-blue-200 text-blue-800 text-xs font-bold shadow-xs">
-              <Calculator className="w-4 h-4 text-blue-700" />
-              <span>Calculateur de Plafonds TVA</span>
+              <Calculator className="w-4 h-4 text-blue-700" aria-hidden="true" />
+              <span>Estimation des plafonds TVA 2026</span>
             </div>
             <h1 className="text-4xl sm:text-5xl font-black tracking-tight text-slate-900">
               Simulateur Seuil de Franchise de TVA 2026
             </h1>
             <p className="text-base text-slate-600 leading-relaxed font-medium">
-              Vérifiez si vous êtes en franchise de TVA ou si vous approchez du seuil de basculement.
+              Obtenez une estimation de votre positionnement par rapport aux seuils de franchise en base de TVA (services et vente).
             </p>
           </div>
 
@@ -68,12 +68,14 @@ export function SimulateurTvaPage() {
             {/* Input CA */}
             <div className="space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <label className="text-sm font-extrabold text-slate-900">
+                <label htmlFor="tva-ca-input" className="text-sm font-extrabold text-slate-900">
                   Chiffre d'Affaires Cumulé de l'Année
                 </label>
                 <div className="flex items-center space-x-2">
                   <input
+                    id="tva-ca-input"
                     type="number"
+                    min={0}
                     value={ca}
                     onChange={(e) => setCa(Math.max(0, Number(e.target.value)))}
                     aria-label="Chiffre d'Affaires cumulé annuel en euros"
@@ -83,24 +85,44 @@ export function SimulateurTvaPage() {
                 </div>
               </div>
 
-              <input
-                type="range"
-                min={0}
-                max={activity === "service" ? 100000 : 150000}
-                step={500}
-                value={ca}
-                onChange={(e) => setCa(Number(e.target.value))}
-                aria-label="Curseur du chiffre d'affaires cumulé annuel"
-                className="w-full h-3 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-blue-600"
-              />
+              <div>
+                <label htmlFor="tva-ca-range" className="sr-only">
+                  Curseur du chiffre d'affaires cumulé annuel (maximum {maxCaSlider.toLocaleString("fr-FR")} €)
+                </label>
+                <input
+                  id="tva-ca-range"
+                  type="range"
+                  min={0}
+                  max={maxCaSlider}
+                  step={500}
+                  value={Math.min(ca, maxCaSlider)}
+                  onChange={(e) => setCa(Number(e.target.value))}
+                  aria-label={`Curseur du chiffre d'affaires cumulé annuel (maximum ${maxCaSlider.toLocaleString("fr-FR")} euros)`}
+                  className="w-full h-3 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-blue-600"
+                />
+                <div className="flex justify-between text-[11px] font-medium text-slate-500 mt-1">
+                  <span>0 €</span>
+                  <span>
+                    Seuil base : {currentThreshold.base.toLocaleString("fr-FR")} € · Majoré : {currentThreshold.majore.toLocaleString("fr-FR")} €
+                  </span>
+                  <span>{maxCaSlider.toLocaleString("fr-FR")} €</span>
+                </div>
+              </div>
             </div>
 
             {/* Activity Selector */}
             <div className="space-y-2">
-              <label className="text-sm font-extrabold text-slate-900">Secteur d'Activité</label>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <span id="tva-activity-label" className="block text-sm font-extrabold text-slate-900">
+                Secteur d'Activité
+              </span>
+              <div
+                role="group"
+                aria-labelledby="tva-activity-label"
+                className="grid grid-cols-1 sm:grid-cols-2 gap-3"
+              >
                 <button
                   type="button"
+                  aria-pressed={activity === "service"}
                   onClick={() => setActivity("service")}
                   className={`p-4 rounded-2xl border text-left font-bold text-xs min-h-[44px] transition-all ${
                     activity === "service"
@@ -109,10 +131,13 @@ export function SimulateurTvaPage() {
                   }`}
                 >
                   <p className="text-sm font-bold">Prestations de Services & Libéral</p>
-                  <p className="text-[11px] text-slate-700 mt-1">Seuil base : 37 500 € | Seuil majoré : 41 250 €</p>
+                  <p className="text-[11px] text-slate-700 mt-1">
+                    Seuil base : {VAT_THRESHOLDS_2026.services.base.toLocaleString("fr-FR")} € | Seuil majoré : {VAT_THRESHOLDS_2026.services.majore.toLocaleString("fr-FR")} €
+                  </p>
                 </button>
                 <button
                   type="button"
+                  aria-pressed={activity === "vente"}
                   onClick={() => setActivity("vente")}
                   className={`p-4 rounded-2xl border text-left font-bold text-xs min-h-[44px] transition-all ${
                     activity === "vente"
@@ -121,7 +146,9 @@ export function SimulateurTvaPage() {
                   }`}
                 >
                   <p className="text-sm font-bold">Vente de Marchandises</p>
-                  <p className="text-[11px] text-slate-700 mt-1">Seuil base : 85 000 € | Seuil majoré : 93 500 €</p>
+                  <p className="text-[11px] text-slate-700 mt-1">
+                    Seuil base : {VAT_THRESHOLDS_2026.sales.base.toLocaleString("fr-FR")} € | Seuil majoré : {VAT_THRESHOLDS_2026.sales.majore.toLocaleString("fr-FR")} €
+                  </p>
                 </button>
               </div>
             </div>
@@ -139,13 +166,13 @@ export function SimulateurTvaPage() {
               <div className="flex items-center justify-between font-extrabold text-sm">
                 <span className="flex items-center gap-2">
                   {isMajoreExceeded ? (
-                    <ShieldAlert className="w-5 h-5 text-rose-700" />
+                    <ShieldAlert className="w-5 h-5 text-rose-700" aria-hidden="true" />
                   ) : isBaseExceeded ? (
-                    <AlertTriangle className="w-5 h-5 text-amber-700" />
+                    <AlertTriangle className="w-5 h-5 text-amber-700" aria-hidden="true" />
                   ) : (
-                    <CheckCircle2 className="w-5 h-5 text-emerald-700" />
+                    <CheckCircle2 className="w-5 h-5 text-emerald-700" aria-hidden="true" />
                   )}
-                  Niveau d'Approche du Seuil de Base
+                  Estimation d'Approche du Seuil de Base
                 </span>
                 <span className="font-mono text-lg font-black">{percentBase}%</span>
               </div>
@@ -166,17 +193,20 @@ export function SimulateurTvaPage() {
               <div className="text-xs space-y-2 pt-2 border-t border-slate-200/60 font-semibold">
                 {isMajoreExceeded ? (
                   <p className="text-rose-900">
-                    🚨 <strong>Seuil majoré dépassé ({currentThreshold.majore.toLocaleString("fr-FR")} €) !</strong> Vous devenez redevable de la TVA dès le 1er jour du mois de dépassement. Vos factures doivent obligatoirement appliquer la TVA.
+                    <strong>Estimation : seuil majoré dépassé ({currentThreshold.majore.toLocaleString("fr-FR")} €).</strong> Vous devenez redevable de la TVA dès le 1er jour du mois de dépassement. Vos factures doivent appliquer la TVA.
                   </p>
                 ) : isBaseExceeded ? (
                   <p className="text-amber-900">
-                    ⚠️ <strong>Seuil de base franchi ({currentThreshold.base.toLocaleString("fr-FR")} €).</strong> Vous bénéficiez de la tolérance jusqu'à la fin de l'année tant que vous ne dépassez pas le seuil majoré de {currentThreshold.majore.toLocaleString("fr-FR")} €.
+                    <strong>Estimation : seuil de base franchi ({currentThreshold.base.toLocaleString("fr-FR")} €).</strong> Vous bénéficiez de la tolérance jusqu'à la fin de l'année tant que vous ne dépassez pas le seuil majoré de {currentThreshold.majore.toLocaleString("fr-FR")} €.
                   </p>
                 ) : (
                   <p className="text-emerald-900">
-                    ✅ <strong>Franchise en base active.</strong> Vos factures doivent comporter la mention légale : <em>"TVA non applicable, art. 293 B du CGI"</em>.
+                    <strong>Estimation : franchise en base active.</strong> Vos factures doivent comporter la mention légale : <em>« TVA non applicable, art. 293 B du CGI »</em>.
                   </p>
                 )}
+                <p className="text-[11px] font-normal opacity-80">
+                  Estimation indicative pour une année complète d'activité (en cas de début d'activité en cours d'année, le seuil s'apprécie au prorata temporis).
+                </p>
               </div>
             </div>
           </div>

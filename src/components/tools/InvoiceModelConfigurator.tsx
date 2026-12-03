@@ -24,7 +24,8 @@ import { Button } from "../ui/Button";
 import { Input } from "../ui/Input";
 import { Modal } from "../ui/Modal";
 import { supabase } from "../../lib/supabase";
-import { downloadInvoicePdf, type InvoicePdfConfig } from "../../lib/generateInvoicePdf";
+import type { InvoicePdfConfig } from "../../lib/generateInvoicePdf";
+import { stripDuplicateVatMentionFromFooter } from "../../lib/invoiceLegalMentions";
 import { trackEvent } from "../../lib/analytics";
 
 export type PresetKey = "auto_entrepreneur" | "artisan_btp" | "freelance_service" | "commerce";
@@ -198,9 +199,11 @@ export function InvoiceModelConfigurator({
     (acc, l) => acc + (Number(l.quantity) || 1) * (Number(l.unitPrice) || 0),
     0
   );
+  const isFranchise = vatRegime === "franchise";
   const vatRate = vatRegime === "vat20" ? 0.20 : vatRegime === "vat10" ? 0.10 : 0;
-  const totalVat = vatRegime === "franchise" ? 0 : totalHt * vatRate;
+  const totalVat = isFranchise ? 0 : totalHt * vatRate;
   const totalTtc = totalHt + totalVat;
+  const cleanedFooterNotes = stripDuplicateVatMentionFromFooter(footerNotes, isFranchise);
 
   const pdfConfig: InvoicePdfConfig = {
     companyName,
@@ -254,7 +257,8 @@ export function InvoiceModelConfigurator({
         total_ttc: Math.round(totalTtc),
       });
 
-      // 2. Generate and download PDF instantly in browser
+      // 2. Generate and download PDF instantly in browser (lazy-loaded on demand)
+      const { downloadInvoicePdf } = await import("../../lib/generateInvoicePdf");
       await downloadInvoicePdf(pdfConfig, `${invoiceNumber.toLowerCase()}-${(companyName || "facture").toLowerCase().replace(/[^a-z0-9]/g, "-")}.pdf`);
 
       // 3. Save draft to localStorage so user can seamlessly import into Bylz
@@ -278,6 +282,7 @@ export function InvoiceModelConfigurator({
     } catch (err: any) {
       console.error("Lead submission error:", err);
       // Even if network fails, download the PDF so the user is never stuck
+      const { downloadInvoicePdf } = await import("../../lib/generateInvoicePdf");
       await downloadInvoicePdf(pdfConfig, "facture-modele.pdf");
       setLeadSuccess(true);
     } finally {
@@ -627,11 +632,16 @@ export function InvoiceModelConfigurator({
                     {formatPriceFr(totalTtc)}
                   </span>
                 </div>
+                {isFranchise && (
+                  <p className="text-[10px] text-slate-500 text-right pt-0.5">
+                    TVA non applicable, art. 293 B du CGI
+                  </p>
+                )}
               </div>
 
               {/* Legal Footer Preview */}
               <div className="border-t border-slate-100 pt-3 text-[9px] text-slate-600 space-y-0.5 leading-tight">
-                <p className="line-clamp-2">{footerNotes}</p>
+                {cleanedFooterNotes && <p className="whitespace-pre-line line-clamp-3">{cleanedFooterNotes}</p>}
                 <p className="text-slate-600 pt-1">Généré avec Bylz | Mentions légales essentielles</p>
               </div>
             </div>

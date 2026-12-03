@@ -352,6 +352,8 @@ export interface BlogPost {
   category: string;
   read_time: string;
   author: string;
+  author_role?: string | null;
+  official_sources?: { label: string; url: string }[] | null;
   cover_image_url?: string | null;
   status: BlogPostStatus;
   keywords?: string[];

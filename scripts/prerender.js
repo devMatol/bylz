@@ -5,6 +5,13 @@ import { SEO_METADATA } from "../src/lib/seoMeta.ts";
 import { BLOG_SLUG_REDIRECTS } from "../src/lib/blogSlugs.ts";
 import { BLOG_ARTICLES } from "../src/data/blogArticles.ts";
 import { HOME_FAQS } from "../src/data/faqData.ts";
+import {
+  normalizeBlogAuthor,
+  normalizeBlogCategory,
+  getOfficialSourcesForArticle,
+  formatFrenchLongDate,
+  sanitizeLegacyBlogHtml,
+} from "../src/lib/blogHelpers.ts";
 
 function loadEnv() {
   const envPath = path.resolve(process.cwd(), ".env");
@@ -36,7 +43,11 @@ const DEFAULT_OG_IMAGE = "https://bylz.fr/og-image.png";
 // Base static blog articles read from single source of truth
 const STATIC_BLOG_ARTICLES = BLOG_ARTICLES.map(art => ({
   ...art,
-  date: art.date.includes("T") ? art.date : "2026-07-15T10:00:00.000Z",
+  author: normalizeBlogAuthor(art.author),
+  category: normalizeBlogCategory(art.category),
+  content: sanitizeLegacyBlogHtml(art.content),
+  date: art.date.includes("T") ? art.date : (art.updatedAt ? `${art.updatedAt}T10:00:00.000Z` : "2026-07-15T10:00:00.000Z"),
+  updatedAt: art.updatedAt ? (art.updatedAt.includes("T") ? art.updatedAt : `${art.updatedAt}T10:00:00.000Z`) : "2026-07-15T10:00:00.000Z",
 }));
 
 function getSeo(p) {
@@ -628,7 +639,7 @@ function renderPageBody(routePath, meta, articles) {
       <article class="bg-white border border-slate-200 rounded-2xl p-6 sm:p-8 space-y-4 flex flex-col justify-between hover:border-[#6e7cf0]/50 transition-all">
         <div class="space-y-3">
           <div class="flex items-center gap-2 text-xs text-slate-700">
-            <span class="px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 font-bold">${art.category || "Fiscalité"}</span>
+            <span class="px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 font-bold">${normalizeBlogCategory(art.category)}</span>
             <span>•</span>
             <span>${art.readTime || "5 min de lecture"}</span>
           </div>
@@ -664,32 +675,50 @@ function renderPageBody(routePath, meta, articles) {
       title: meta.title.replace(" | Blog Bylz", ""),
       excerpt: meta.description,
       content: `<p>${meta.description}</p>`,
-      author: "Équipe Fiscale Bylz",
-      category: "Fiscalité & Facturation",
+      author: "L'équipe Bylz",
+      category: "Fiscalité & Gestion",
       readTime: "5 min de lecture",
-      date: "2026"
+      date: "2026-07-15T10:00:00.000Z",
+      updatedAt: "2026-07-15T10:00:00.000Z",
     };
+
+    const authorName = normalizeBlogAuthor(art.author);
+    const categoryLabel = normalizeBlogCategory(art.category);
+    const publishedLabel = formatFrenchLongDate(art.date);
+    const updatedLabel = formatFrenchLongDate(art.updatedAt || art.date);
+    const officialSources = getOfficialSourcesForArticle(slug, art.officialSources);
+    const safeContent = sanitizeLegacyBlogHtml(art.content);
 
     mainContent = `
       <article class="max-w-3xl mx-auto space-y-8 pt-8 pb-20">
         <header class="space-y-4 border-b border-slate-200 pb-8">
           <a href="/blog" class="text-xs font-bold text-blue-700 hover:underline inline-flex items-center gap-1">← Retour aux articles</a>
           <div>
-            <span class="px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-bold">${art.category || "Fiscalité"}</span>
+            <span class="px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-bold">${categoryLabel}</span>
           </div>
           <h1 class="text-3xl sm:text-5xl font-black tracking-tight text-slate-900 leading-tight">
             ${art.title}
           </h1>
-          <div class="flex items-center gap-3 text-xs text-slate-700">
-            <span>Par <strong class="text-slate-900">${art.author || "Équipe Bylz"}</strong></span>
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-700">
+            <span>Par <strong class="text-slate-900">${authorName}</strong>${art.authorRole ? ` (${art.authorRole})` : ""}</span>
             <span>•</span>
             <span>${art.readTime || "5 min"}</span>
+            ${publishedLabel ? `<span>•</span><span>Publié le ${publishedLabel}</span>` : ""}
+            ${updatedLabel ? `<span>•</span><span>Mis à jour le ${updatedLabel}</span>` : ""}
           </div>
         </header>
 
-        <div class="prose prose-slate max-w-none text-slate-700 leading-relaxed space-y-6 text-base [&>h2]:text-2xl [&>h2]:font-bold [&>h2]:text-white [&>h3]:text-xl [&>h3]:font-bold [&>h3]:text-white [&>ul]:list-disc [&>ul]:pl-5 [&>p]:leading-relaxed [&>strong]:text-slate-900">
-          ${art.content}
+        <div class="prose prose-slate max-w-none text-slate-700 leading-relaxed space-y-6 text-base [&>h2]:text-2xl [&>h2]:font-bold [&>h2]:text-slate-900 [&>h3]:text-xl [&>h3]:font-bold [&>h3]:text-slate-900 [&>ul]:list-disc [&>ul]:pl-5 [&>p]:leading-relaxed [&>strong]:text-slate-900">
+          ${safeContent}
         </div>
+
+        ${officialSources.length > 0 ? `
+        <section class="bg-slate-50 border border-slate-200 rounded-2xl p-6 space-y-3">
+          <h2 class="text-base font-bold text-slate-900">Sources officielles</h2>
+          <ul class="space-y-2 text-sm text-slate-700 list-disc pl-5">
+            ${officialSources.map(src => `<li><a href="${src.url}" target="_blank" rel="noopener noreferrer" class="text-blue-700 underline">${src.label}</a></li>`).join("")}
+          </ul>
+        </section>` : ""}
 
         <div class="bg-white border border-slate-200 rounded-2xl p-8 text-center space-y-4 mt-12">
           <h2 class="text-2xl font-bold text-slate-900">Mettez vos factures aux normes 2026 dès aujourd'hui</h2>
@@ -962,7 +991,7 @@ async function prerender() {
     try {
       const fetchPromise = supabase
         .from("blog_posts")
-        .select("slug, title, excerpt, content, cover_image_url, author, published_at, meta_description")
+        .select("slug, title, excerpt, content, cover_image_url, author, published_at, updated_at, category, read_time, meta_description")
         .eq("status", "published");
       const timeoutPromise = new Promise((_, reject) =>
         setTimeout(() => reject(new Error("Supabase query timeout")), 4000)
@@ -981,9 +1010,12 @@ async function prerender() {
             title: p.title,
             excerpt: p.excerpt || p.meta_description || "Article sur le blog de Bylz.",
             metaDescription: p.meta_description || p.excerpt,
-            content: p.content,
-            author: p.author || "Équipe Bylz",
+            content: sanitizeLegacyBlogHtml(p.content || ""),
+            author: normalizeBlogAuthor(p.author),
+            category: normalizeBlogCategory(p.category),
+            readTime: p.read_time || "5 min de lecture",
             date: p.published_at || new Date().toISOString(),
+            updatedAt: p.updated_at || p.published_at || new Date().toISOString(),
             coverImageUrl: p.cover_image_url || DEFAULT_OG_IMAGE,
           });
         }
@@ -1099,14 +1131,14 @@ async function prerender() {
       "description": excerpt,
       "image": post.coverImageUrl || DEFAULT_OG_IMAGE,
       "datePublished": post.date || new Date().toISOString(),
-      "dateModified": post.date || new Date().toISOString(),
+      "dateModified": post.updatedAt || post.date || new Date().toISOString(),
       "mainEntityOfPage": {
         "@type": "WebPage",
         "@id": `${SITE_URL}/blog/${slug}`
       },
       "author": {
-        "@type": "Person",
-        "name": post.author || "Équipe Bylz"
+        "@type": normalizeBlogAuthor(post.author) === "L'équipe Bylz" ? "Organization" : "Person",
+        "name": normalizeBlogAuthor(post.author)
       },
       "publisher": {
         "@type": "Organization",
