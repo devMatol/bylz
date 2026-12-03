@@ -54,6 +54,7 @@ test("FactPulse auth : 401 sur token statique -> repli identifiants, cache avec 
       const body = JSON.parse(String(init?.body || "{}"));
       assert.equal(body.username, "irfan@example.com");
       assert.equal(body.password, "secret-pwd-12345");
+      assert.equal(body.client_uid, "uid-default-001");
       return new Response(JSON.stringify({ access: authCalls === 1 ? freshJwt : refreshedJwt }), {
         status: 200,
       });
@@ -76,6 +77,7 @@ test("FactPulse auth : 401 sur token statique -> repli identifiants, cache avec 
     FACTPULSE_API_TOKEN: "stale-token-000001",
     FACTPULSE_USERNAME: "irfan@example.com",
     FACTPULSE_PASSWORD: "secret-pwd-12345",
+    FACTPULSE_CLIENT_UID: "uid-default-001",
   };
 
   // 1er appel : token statique 401 -> 1 auth -> 1 rejeu (total 2 appels API, 1 appel /api/token/)

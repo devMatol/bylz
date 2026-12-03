@@ -199,7 +199,7 @@ export async function getOrRefreshFactPulseToken(
 
   const authUrl = config?.authUrl || FACTPULSE_TOKEN_ENDPOINT;
   const authPayload: Record<string, string> = { username, password };
-  if (isCustomClientUid && requestedClientUid) {
+  if (requestedClientUid) {
     authPayload.client_uid = requestedClientUid;
   }
 
