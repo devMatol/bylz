@@ -3,6 +3,7 @@ import { useSearchParams, useNavigate } from "react-router-dom";
 import { SEO } from "../components/seo/SEO";
 import { Step1Company } from "../components/onboarding/Step1Company";
 import { INITIAL_ONBOARDING_DATA, buildInvoiceFooter, type OnboardingData } from "../lib/onboarding";
+import { setCompanyUrssafPreference, toDbUrssafFrequency } from "../lib/urssafChoice";
 import { useAuth } from "../contexts/AuthContext";
 import { supabase } from "../lib/supabase";
 import { useToast } from "../components/ui/Toast";
@@ -34,7 +35,7 @@ export function OnboardingPage() {
       address: data.address,
       naf_code: data.nafCode || null,
       activity_type: data.activityType,
-      urssaf_frequency: data.urssafFrequency,
+      urssaf_frequency: toDbUrssafFrequency(data.urssafFrequency),
       logo_url: data.logoUrl,
       accent_color: data.accentColor,
       invoice_footer: buildInvoiceFooter(data),
@@ -80,6 +81,10 @@ export function OnboardingPage() {
         return;
       }
       companyId = insertedComp?.id;
+    }
+
+    if (companyId) {
+      setCompanyUrssafPreference(companyId, data.urssafFrequency);
     }
 
     let targetInvoiceId: string | null = null;

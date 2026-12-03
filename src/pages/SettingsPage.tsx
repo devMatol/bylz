@@ -57,7 +57,15 @@ import { BankSyncSection } from "../components/settings/BankSyncSection";
 import { PushNotificationToggle } from "../components/pwa/PushNotificationToggle";
 import { WhatsAppCopilotSection } from "../components/settings/WhatsAppCopilotSection";
 import { canUseFeature, type FeatureKey } from "../lib/planLimits";
-import { ACCENT_COLORS } from "../lib/onboarding";
+import { ACCENT_COLORS, deduceStructureFromJuridique } from "../lib/onboarding";
+import { lookupCompanyBySiretOrSiren } from "../lib/siretLookup";
+import {
+  isSocietyStructure,
+  resolveCompanyUrssafOption,
+  setCompanyUrssafPreference,
+  toDbUrssafFrequency,
+  type UrssafFrequencyOption,
+} from "../lib/urssafChoice";
 import { trackBeginCheckout, trackPurchase } from "../lib/analytics";
 
 interface ConnectStatus {
@@ -119,7 +127,7 @@ export function SettingsPage() {
   const [city, setCity] = useState("");
   const [structure, setStructure] = useState<CompanyStructure>("micro");
   const [activityType, setActivityType] = useState<"freelance_bnc" | "artisan_bic" | "commerce" | "liberal">("freelance_bnc");
-  const [urssafFrequency, setUrssafFrequency] = useState<"monthly" | "quarterly">("monthly");
+  const [urssafFrequency, setUrssafFrequency] = useState<UrssafFrequencyOption>("monthly");
   const [vatRegime, setVatRegime] = useState<"franchise" | "vat">("franchise");
   const [vatOption, setVatOption] = useState<VatOption>("non_renseigne");
   const [previousCa, setPreviousCa] = useState<string>("0");
@@ -168,7 +176,7 @@ export function SettingsPage() {
       setCity(company.city || "");
       setStructure(company.structure || "micro");
       setActivityType(company.activity_type || "freelance_bnc");
-      setUrssafFrequency(company.urssaf_frequency || "monthly");
+      setUrssafFrequency(resolveCompanyUrssafOption(company));
       setVatRegime(company.vat_regime || "franchise");
       setVatOption(company.vat_option || "non_renseigne");
       setPreviousCa((company.previous_ca || 0).toString());
@@ -311,7 +319,7 @@ export function SettingsPage() {
           city: city || null,
           structure,
           activity_type: activityType,
-          urssaf_frequency: urssafFrequency,
+          urssaf_frequency: toDbUrssafFrequency(urssafFrequency),
           vat_regime: vatRegime,
           vat_option: vatOption,
           previous_ca: parseFloat(previousCa) || 0,
@@ -319,6 +327,7 @@ export function SettingsPage() {
         .eq("id", company.id);
 
       if (error) throw error;
+      setCompanyUrssafPreference(company.id, urssafFrequency);
       toast("Informations d'entreprise mises à jour avec succès !", "success");
       await refreshProfile();
     } catch (err: any) {
@@ -329,55 +338,44 @@ export function SettingsPage() {
   };
 
   const handleLookupSiret = async () => {
-    const rawSiret = siret.replace(/\s/g, "");
-    if (rawSiret.length !== 14) {
-      toast("Veuillez saisir un SIRET valide de 14 chiffres", "danger");
+    const rawSiret = siret.replace(/\D/g, "");
+    if (rawSiret.length !== 9 && rawSiret.length !== 14) {
+      toast("Veuillez saisir un SIREN (9 chiffres) ou un SIRET (14 chiffres).", "danger");
       return;
     }
     setSearchingSiret(true);
     try {
-      let resultData: { legal_name?: string; address?: string; postal_code?: string; city?: string } | null = null;
-
-      // 1. Appel Edge Function siret-lookup
-      const { data, error } = await supabase.functions.invoke("siret-lookup", {
-        body: { siret: rawSiret },
+      const resultData = await lookupCompanyBySiretOrSiren(rawSiret, async (siret14) => {
+        const { data, error } = await supabase.functions.invoke("siret-lookup", {
+          body: { siret: siret14 },
+        });
+        if (error || !data) return null;
+        return data;
       });
 
-      if (!error && data && (data.legal_name || data.address)) {
-        resultData = data;
-      } else {
-        // 2. Fallback direct API Recherche Entreprises gouv
-        const govRes = await fetch(
-          `https://recherche-entreprises.api.gouv.fr/search?q=${rawSiret}&page=1&per_page=1`
-        );
-        if (govRes.ok) {
-          const govJson = await govRes.json();
-          const firstResult = govJson?.results?.[0];
-          if (firstResult) {
-            const etab = firstResult.matching_etablissements?.[0] || firstResult.siege || {};
-            resultData = {
-              legal_name: firstResult.nom_complet || firstResult.nom_raison_sociale,
-              address: etab.adresse || etab.adresse_complete || `${etab.code_postal || ""} ${etab.libelle_commune || ""}`.trim(),
-              postal_code: etab.code_postal || "",
-              city: etab.libelle_commune || "",
-            };
-          }
-        }
-      }
-
       if (!resultData) {
-        throw new Error(error?.message || "SIRET introuvable dans le registre officiel.");
+        throw new Error("SIRET introuvable dans le registre officiel.");
       }
 
       if (resultData.legal_name === "[NON-DIFFUSIBLE]") {
         toast("Votre statut est enregistré comme 'Non diffusable' auprès de l'INSEE. Veuillez saisir vos coordonnées manuellement.", "info");
       } else {
+        if (resultData.siret && resultData.siret.length === 14) {
+          setSiret(formatSiret(resultData.siret));
+        }
         if (resultData.legal_name) setLegalName(resultData.legal_name);
         if (resultData.address && resultData.address !== "[NON-DIFFUSIBLE]") {
           setAddress(resultData.address);
         }
         if (resultData.postal_code) setPostalCode(resultData.postal_code);
         if (resultData.city) setCity(resultData.city);
+        if (resultData.categorie_juridique) {
+          const deduced = deduceStructureFromJuridique(resultData.categorie_juridique);
+          setStructure(deduced);
+          if (isSocietyStructure(deduced)) {
+            setUrssafFrequency("not_concerned");
+          }
+        }
         toast("Informations de l'entreprise récupérées depuis l'INSEE !", "success");
       }
     } catch (err: any) {
@@ -571,10 +569,22 @@ export function SettingsPage() {
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <Select label="Forme juridique" value={structure} onChange={(e) => setStructure(e.target.value as any)}>
+                  <Select
+                    label="Forme juridique"
+                    value={structure}
+                    onChange={(e) => {
+                      const next = e.target.value as CompanyStructure;
+                      setStructure(next);
+                      if (isSocietyStructure(next)) {
+                        setUrssafFrequency("not_concerned");
+                      } else if (urssafFrequency === "not_concerned") {
+                        setUrssafFrequency("monthly");
+                      }
+                    }}
+                  >
                     <option value="micro">Micro-entreprise (Auto-entrepreneur)</option>
                     <option value="sasu">SASU (SAS Unipersonnelle)</option>
-                    <option value="sas">SAS (Société par Actions Simplifiée)</option>
+                    <option value="sas">SAS / SA (Société par Actions)</option>
                     <option value="eurl">EURL (SARL Unipersonnelle)</option>
                     <option value="sarl">SARL (Société à Responsabilité Limitée)</option>
                   </Select>
@@ -588,7 +598,12 @@ export function SettingsPage() {
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <Select label="Déclaration URSSAF" value={urssafFrequency} onChange={(e) => setUrssafFrequency(e.target.value as any)}>
+                  <Select
+                    label="Déclaration URSSAF"
+                    value={urssafFrequency}
+                    onChange={(e) => setUrssafFrequency(e.target.value as UrssafFrequencyOption)}
+                  >
+                    <option value="not_concerned">Non concerné (société)</option>
                     <option value="monthly">Mensuelle</option>
                     <option value="quarterly">Trimestrielle</option>
                   </Select>

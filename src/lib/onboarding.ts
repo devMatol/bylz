@@ -1,4 +1,5 @@
-import type { ActivityType, UrssafFreq, CompanyStructure } from "../types/database";
+import type { ActivityType, CompanyStructure } from "../types/database";
+import type { UrssafFrequencyOption } from "./urssafChoice";
 
 export interface OnboardingData {
   siret: string;
@@ -8,7 +9,7 @@ export interface OnboardingData {
   nafLabel: string;
   active: boolean;
   activityType: ActivityType | null;
-  urssafFrequency: UrssafFreq;
+  urssafFrequency: UrssafFrequencyOption;
   vatRegime: "franchise" | "vat";
   structure: CompanyStructure;
   logoUrl: string | null;
@@ -107,8 +108,13 @@ export function nafToActivityType(nafCode: string): ActivityType | null {
 export function deduceStructureFromJuridique(code: string): CompanyStructure {
   if (!code) return "micro";
   const clean = code.trim();
-  if (clean.startsWith("1")) return "micro"; // Entrepreneur individuel
-  if (clean === "5499") return "sasu";       // SASU / SAS
-  if (clean === "5710" || clean === "5720") return "eurl"; // EURL / SARL
+  // 1000 / 1xxx : Entrepreneur individuel / micro-entreprise
+  if (clean.startsWith("1")) return "micro";
+  // 5498 : EURL (SARL unipersonnelle) ; 5499 / 54xx : SARL
+  if (clean === "5498") return "eurl";
+  if (clean === "5499" || clean.startsWith("54")) return "sarl";
+  // 5720 : SASU ; 5710 / 57xx : SAS ; 55xx / 56xx : SA et assimilées
+  if (clean === "5720") return "sasu";
+  if (clean === "5710" || clean.startsWith("57") || clean.startsWith("55") || clean.startsWith("56")) return "sas";
   return "micro";
 }
