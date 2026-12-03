@@ -1,5 +1,6 @@
 import { formatAmount } from "../../lib/utils";
 import { formatDateLong } from "../../lib/date";
+import { stripDuplicateVatMentionFromFooter } from "../../lib/invoiceLegalMentions";
 import type {
   Company,
   Client,
@@ -56,6 +57,7 @@ export function DocumentPreview({
   isCreditNote,
 }: DocumentPreviewProps) {
   const isFranchise = company.vat_regime === "franchise";
+  const cleanedFooter = stripDuplicateVatMentionFromFooter(company.invoice_footer, isFranchise);
   const title = isCreditNote
     ? "AVOIR"
     : documentType === "quote"
@@ -242,28 +244,21 @@ export function DocumentPreview({
       </div>
 
       {/* Footer */}
-      {company.invoice_footer && (
+      {cleanedFooter && (
         <div className="px-6 pb-6 pt-3 border-t border-gray-100">
           <p
-            className="text-xs text-gray-400"
-            title={company.invoice_footer}
+            className="text-xs text-gray-400 whitespace-pre-line"
+            title={cleanedFooter}
             style={{
               lineHeight: "1.5",
               display: "-webkit-box",
-              WebkitLineClamp: 2,
+              WebkitLineClamp: 3,
               WebkitBoxOrient: "vertical",
               overflow: "hidden",
               textOverflow: "ellipsis",
             }}
           >
-            {company.invoice_footer}
-          </p>
-        </div>
-      )}
-      {isFranchise && (
-        <div className="px-6 pb-6">
-          <p className="text-[10px] text-gray-400">
-            Auto-entrepreneur : TVA non applicable, art. 293 B du CGI
+            {cleanedFooter}
           </p>
         </div>
       )}

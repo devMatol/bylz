@@ -3,10 +3,10 @@ import {
   formatCompanyLegalName,
   isB2BClient,
   B2B_LEGAL_PENALTY_MENTION,
-  VAT_FRANCHISE_MENTION,
   resolveOperationDate,
+  stripDuplicateVatMentionFromFooter,
   type LegalStructure,
-} from "./invoiceLegalMentions";
+} from "./invoiceLegalMentions.ts";
 
 export interface InvoicePdfConfig {
   companyName: string;
@@ -264,6 +264,12 @@ export async function generateInvoicePdfBytes(cfg: InvoicePdfConfig): Promise<Ui
   page.drawText("Total TTC (Net à payer)", { x: 350, y, size: 11, font: fontBold, color: black });
   const ttcW = fontBold.widthOfTextAtSize(ttcStr, 13);
   page.drawText(ttcStr, { x: width - 50 - ttcW, y, size: 13, font: fontBold, color: accentRgb });
+  if (isFranchise) {
+    y -= 14;
+    page.drawText("TVA non applicable, art. 293 B du CGI", {
+      x: 350, y, size: 8, font, color: gray,
+    });
+  }
   y -= 26;
 
   // Footer Mentions
@@ -278,25 +284,19 @@ export async function generateInvoicePdfBytes(cfg: InvoicePdfConfig): Promise<Ui
   page.drawLine({ start: { x: 50, y }, end: { x: width - 50, y }, thickness: 0.5, color: lightGray });
   y -= 14;
 
-  if (cfg.footerNotes) {
-    const lines = cfg.footerNotes.split("\n").slice(0, 4);
+  const cleanedFooter = stripDuplicateVatMentionFromFooter(cfg.footerNotes, isFranchise);
+  if (cleanedFooter) {
+    const lines = cleanedFooter.split("\n").slice(0, 4);
     for (const fl of lines) {
       page.drawText(fl.slice(0, 95), { x: 50, y, size: 8, font, color: gray });
       y -= 10;
     }
   }
 
-  // Legal watermarks & mandatory mentions (sans doublon si footerNotes contient déjà la mention 293 B)
+  // Legal watermarks & mandatory mentions (la mention TVA de franchise figure déjà une seule fois sous Total TTC)
   if (isB2B) {
     page.drawText(B2B_LEGAL_PENALTY_MENTION, {
       x: 50, y: 56, size: 7.5, font: fontBold, color: gray,
-    });
-  }
-
-  const footerHasVatMention = Boolean(cfg.footerNotes && cfg.footerNotes.includes("293 B"));
-  if (isFranchise && !footerHasVatMention) {
-    page.drawText(VAT_FRANCHISE_MENTION, {
-      x: 50, y: 44, size: 7, font, color: gray,
     });
   }
 
