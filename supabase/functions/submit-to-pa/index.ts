@@ -1,7 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.0";
 import { encode as base64Encode, decode as base64Decode } from "https://deno.land/std@0.168.0/encoding/base64.ts";
-import { callFactPulseApi } from "../_shared/factpulse-client.ts";
+import { callFactPulseApi, redactFactPulseSecrets } from "../_shared/factpulse-client.ts";
 import {
   validateFactPulseAddress,
   isFactPulseTransmissionAllowed,
@@ -431,7 +431,7 @@ serve(async (req) => {
     } catch (err: any) {
       await adminClient.from("pa_submission_errors").insert({
         invoice_id: invoice.id,
-        error: err.message || "Erreur réseau FactPulse",
+        error: redactFactPulseSecrets(err?.message || "Erreur réseau FactPulse"),
         error_code: "submission_error",
       });
 
