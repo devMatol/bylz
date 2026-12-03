@@ -8,7 +8,7 @@ const routeTitles: Record<string, string> = {
   "/invoices": "Factures",
   "/clients": "Clients",
   "/catalog": "Catalogue",
-  "/urssaf": "URSSAF",
+  "/urssaf": "Déclarations",
   "/settings": "Paramètres",
   "/onboarding": "Bienvenue",
 };

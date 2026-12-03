@@ -8,6 +8,7 @@ import {
 } from "react";
 import { useAuth } from "./AuthContext";
 import { fetchLateInvoicesCount, fetchUrssafDeclarations, computeUrssafPeriods } from "../lib/api";
+import { isCompanyUrssafExempt } from "../lib/urssafChoice";
 import { supabase } from "../lib/supabase";
 import type { Payment } from "../types/database";
 
@@ -36,40 +37,42 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     try {
       const lateCount = await fetchLateInvoicesCount(company.id);
 
-      // Compute URSSAF due soon
+      // Compute URSSAF due soon (micro-entreprises / entreprises concernées uniquement)
       let dueSoon = false;
-      try {
-        const { data: invoices } = await supabase
-          .from("invoices")
-          .select("id")
-          .eq("company_id", company.id);
-        const invoiceIds = (invoices || []).map((i: any) => i.id);
-        let payments: Payment[] = [];
-        if (invoiceIds.length > 0) {
-          const { data: pmt } = await supabase
-            .from("payments")
-            .select("*")
-            .in("invoice_id", invoiceIds);
-          payments = (pmt || []) as Payment[];
-        }
-        const declarations = await fetchUrssafDeclarations(company.id);
-        const periods = computeUrssafPeriods(
-          company.created_at,
-          company.urssaf_frequency,
-          payments,
-          declarations,
-          company.activity_type
-        );
-        const current = periods.find((p) => !p.declared);
-        if (current) {
-          const today = new Date().toISOString().slice(0, 10);
-          const days = Math.ceil(
-            (new Date(current.dueDate).getTime() - new Date(today).getTime()) / 86400000
+      if (!isCompanyUrssafExempt(company)) {
+        try {
+          const { data: invoices } = await supabase
+            .from("invoices")
+            .select("id")
+            .eq("company_id", company.id);
+          const invoiceIds = (invoices || []).map((i: any) => i.id);
+          let payments: Payment[] = [];
+          if (invoiceIds.length > 0) {
+            const { data: pmt } = await supabase
+              .from("payments")
+              .select("*")
+              .in("invoice_id", invoiceIds);
+            payments = (pmt || []) as Payment[];
+          }
+          const declarations = await fetchUrssafDeclarations(company.id);
+          const periods = computeUrssafPeriods(
+            company.created_at,
+            company.urssaf_frequency,
+            payments,
+            declarations,
+            company.activity_type
           );
-          dueSoon = days >= 0 && days < 7;
+          const current = periods.find((p) => !p.declared);
+          if (current) {
+            const today = new Date().toISOString().slice(0, 10);
+            const days = Math.ceil(
+              (new Date(current.dueDate).getTime() - new Date(today).getTime()) / 86400000
+            );
+            dueSoon = days >= 0 && days < 7;
+          }
+        } catch {
+          // ignore URSSAF computation errors for badges
         }
-      } catch {
-        // ignore URSSAF computation errors for badges
       }
 
       setLateInvoicesCount(lateCount);

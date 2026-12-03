@@ -20,6 +20,7 @@ import { useAuth } from "../../contexts/AuthContext";
 import { useToast } from "../ui/Toast";
 import { supabase } from "../../lib/supabase";
 import { computeUrssafPeriods, fetchUrssafDeclarations, VAT_THRESHOLDS } from "../../lib/api";
+import { isCompanyUrssafExempt } from "../../lib/urssafChoice";
 import { todayISO, formatDateLong } from "../../lib/date";
 import { formatAmount } from "../../lib/utils";
 import { Modal } from "../ui/Modal";
@@ -118,29 +119,31 @@ export function NotificationCenter() {
         }
       }
 
-      // 2. Scan URSSAF deadlines
-      const { data: pmtData } = await supabase
-        .from("payments")
-        .select("id, invoice_id, amount, paid_at")
-        .in("invoice_id", (invoices || []).map((i) => i.id));
+      // 2. Scan URSSAF deadlines (micro-entreprises / entreprises non exemptées uniquement)
+      if (!isCompanyUrssafExempt(company)) {
+        const { data: pmtData } = await supabase
+          .from("payments")
+          .select("id, invoice_id, amount, paid_at")
+          .in("invoice_id", (invoices || []).map((i) => i.id));
 
-      const declarations = await fetchUrssafDeclarations(company.id);
-      const periods = computeUrssafPeriods(company.created_at, company.urssaf_frequency, (pmtData || []) as any, declarations);
-      const upcomingUrssaf = periods.find((p) => !p.declared);
+        const declarations = await fetchUrssafDeclarations(company.id);
+        const periods = computeUrssafPeriods(company.created_at, company.urssaf_frequency, (pmtData || []) as any, declarations);
+        const upcomingUrssaf = periods.find((p) => !p.declared);
 
-      if (upcomingUrssaf && upcomingUrssaf.revenue > 0) {
-        items.push({
-          id: `urssaf-${upcomingUrssaf.periodStart}`,
-          category: "urssaf",
-          priority: "high",
-          title: `Déclaration URSSAF : ${upcomingUrssaf.label}`,
-          message: `Montant estimé : ${formatAmount(upcomingUrssaf.estimatedAmount)} (sur ${formatAmount(upcomingUrssaf.revenue)} de CA). À faire avant le ${upcomingUrssaf.dueDate}`,
-          date: upcomingUrssaf.dueDate,
-          read: false,
-          actionType: "copy_urssaf",
-          targetId: upcomingUrssaf.periodStart,
-          data: upcomingUrssaf,
-        });
+        if (upcomingUrssaf && upcomingUrssaf.revenue > 0) {
+          items.push({
+            id: `urssaf-${upcomingUrssaf.periodStart}`,
+            category: "urssaf",
+            priority: "high",
+            title: `Déclaration URSSAF : ${upcomingUrssaf.label}`,
+            message: `Montant estimé : ${formatAmount(upcomingUrssaf.estimatedAmount)} (sur ${formatAmount(upcomingUrssaf.revenue)} de CA). À faire avant le ${upcomingUrssaf.dueDate}`,
+            date: upcomingUrssaf.dueDate,
+            read: false,
+            actionType: "copy_urssaf",
+            targetId: upcomingUrssaf.periodStart,
+            data: upcomingUrssaf,
+          });
+        }
       }
 
       // 3. Scan E-Reporting inbound invoices

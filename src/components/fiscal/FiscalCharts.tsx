@@ -10,7 +10,7 @@ interface MonthlyDataPoint {
 
 interface FiscalChartsProps {
   monthlyData: MonthlyDataPoint[];
-  caThreshold: number;
+  caThreshold?: number;
 }
 
 export function FiscalCharts({ monthlyData, caThreshold }: FiscalChartsProps) {
@@ -18,7 +18,7 @@ export function FiscalCharts({ monthlyData, caThreshold }: FiscalChartsProps) {
 
   const maxDataVal = Math.max(
     ...monthlyData.map((d) => d.ca),
-    caThreshold / 12 * 1.5,
+    caThreshold ? (caThreshold / 12) * 1.5 : 0,
     5000
   );
 
