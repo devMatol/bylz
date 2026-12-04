@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { sendGa4Event } from "../_shared/ga4.ts";
+import { logEdgeFunctionError } from "../_shared/log-error.ts";
 
 /**
  * GA4 Event Edge Function (Server-Side Tracking)
@@ -69,6 +70,7 @@ Deno.serve(async (req) => {
     return Response.json({ ignored: true, reason: "unknown_event_format" });
   } catch (error: any) {
     console.error("[ga4-event] Erreur de traitement :", error);
+    await logEdgeFunctionError({ functionName: "ga4-event", err: error, req });
     return Response.json({ error: error.message }, { status: 500 });
   }
 });

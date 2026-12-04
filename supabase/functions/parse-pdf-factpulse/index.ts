@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { factpulseFetchWithAuth, redactFactPulseSecrets } from "../_shared/factpulse-client.ts";
+import { logEdgeFunctionError } from "../_shared/log-error.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -91,6 +92,7 @@ serve(async (req) => {
   } catch (err: any) {
     const safeMsg = redactFactPulseSecrets(err?.message || "Erreur interne");
     console.error("Error in parse-pdf-factpulse:", safeMsg);
+    await logEdgeFunctionError({ functionName: "parse-pdf-factpulse", err, req });
     return new Response(
       JSON.stringify({ error: safeMsg }),
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
