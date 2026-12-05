@@ -12,5 +12,8 @@ verify_jwt = false
 [functions.fetch-inbound-invoices]
 verify_jwt = false
 
+[functions.factpulse-onboarding]
+verify_jwt = false
+
 [functions.log-client-error]
 verify_jwt = false

@@ -1,6 +1,10 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
-import { factpulseFetchWithAuth, redactFactPulseSecrets } from "../_shared/factpulse-client.ts";
+import {
+  factpulseFetchWithAuth,
+  redactFactPulseSecrets,
+  resolveCompanyFactPulseClientUid,
+} from "../_shared/factpulse-client.ts";
 import { logEdgeFunctionError } from "../_shared/log-error.ts";
 
 const corsHeaders = {
@@ -62,10 +66,36 @@ serve(async (req) => {
       );
     }
 
+    const { data: userCompany } = await adminSupabase
+      .from("companies")
+      .select("id, siren, siret, factpulse_client_uid")
+      .eq("user_id", userData.user.id)
+      .order("created_at", { ascending: true })
+      .limit(1)
+      .maybeSingle();
+
+    const companyClientUid = resolveCompanyFactPulseClientUid(
+      userCompany,
+      Deno.env.get("FACTPULSE_CLIENT_UID"),
+      Deno.env.get("FACTPULSE_LEGACY_COMPANY_IDS")
+    );
+
+    if (!companyClientUid) {
+      return new Response(
+        JSON.stringify({
+          error_code: "client_uid_missing",
+          error: "Veuillez d'abord activer votre espace de réception FactPulse dans Paramètres > Conformité pour analyser ce PDF.",
+        }),
+        { status: 412, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
     const factPulseRes = await factpulseFetchWithAuth(
       "https://factpulse.fr/api/v1/processing/parse-facturx",
       { method: "POST" },
       {
+        clientUid: companyClientUid,
+        strictClientUid: true,
         rebuildBody: () => {
           const fd = new FormData();
           fd.append("file", file);

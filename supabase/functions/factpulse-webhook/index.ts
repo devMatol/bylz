@@ -1,8 +1,13 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.0";
-import { getOrRefreshFactPulseToken, redactFactPulseSecrets } from "../_shared/factpulse-client.ts";
+import {
+  getOrRefreshFactPulseToken,
+  redactFactPulseSecrets,
+  resolveCompanyFactPulseClientUid,
+} from "../_shared/factpulse-client.ts";
 import {
   importSingleInboundFlow,
+  matchCompanyByRecipient,
   type InboundCompanyRecord,
 } from "../_shared/factpulse-inbound.ts";
 import {
@@ -117,18 +122,85 @@ serve(async (req) => {
 
       const { data: rawCompanies } = await supabase
         .from("companies")
-        .select("id, legal_name, siren, siret, factpulse_client_uid, factpulse_last_inbound_sync_at");
+        .select("id, legal_name, siren, siret, factpulse_client_uid, factpulse_connection_status, factpulse_last_inbound_sync_at");
 
-      const token = await getOrRefreshFactPulseToken(false);
+      const allCompanies = (rawCompanies || []) as InboundCompanyRecord[];
+      const defaultGlobalUid = Deno.env.get("FACTPULSE_CLIENT_UID") || null;
+      const legacyIds = Deno.env.get("FACTPULSE_LEGACY_COMPANY_IDS") || null;
+
+      const webhookClientUid =
+        (typeof data.client_uid === "string" && data.client_uid.trim()) ||
+        (typeof data.clientUid === "string" && data.clientUid.trim()) ||
+        null;
+      const webhookRecipientSiret =
+        (typeof data.billingSiteSiret === "string" && data.billingSiteSiret.trim()) ||
+        (typeof data.recipient_siret === "string" && data.recipient_siret.trim()) ||
+        (typeof data.recipientSiret === "string" && data.recipientSiret.trim()) ||
+        null;
+
+      let candidateCompanies = allCompanies.filter(
+        (c) =>
+          c.factpulse_connection_status === "pa_connected" ||
+          c.factpulse_connection_status === "directory_active"
+      );
+
+      let targetClientUid: string | null = webhookClientUid;
+      if (!targetClientUid && webhookRecipientSiret) {
+        const matched = matchCompanyByRecipient(candidateCompanies, webhookRecipientSiret);
+        if (matched) {
+          targetClientUid = resolveCompanyFactPulseClientUid(matched, defaultGlobalUid, legacyIds);
+          candidateCompanies = [matched];
+        }
+      } else if (targetClientUid) {
+        candidateCompanies = candidateCompanies.filter(
+          (c) => resolveCompanyFactPulseClientUid(c, defaultGlobalUid, legacyIds) === targetClientUid
+        );
+      }
+
+      if (!targetClientUid) {
+        // Repli ultime uniquement si le webhook n'indique ni client_uid ni SIRET destinataire : entreprise historique
+        const matthiasComp = candidateCompanies.find((c) =>
+          Boolean(resolveCompanyFactPulseClientUid(c, defaultGlobalUid, legacyIds) === defaultGlobalUid)
+        );
+        if (matthiasComp && defaultGlobalUid) {
+          targetClientUid = defaultGlobalUid;
+          candidateCompanies = [matthiasComp];
+        }
+      }
+
+      if (!targetClientUid || candidateCompanies.length === 0) {
+        return new Response(
+          JSON.stringify({
+            success: false,
+            inbound: true,
+            import_status: "ignored",
+            reason: "unknown_or_unconnected_company",
+            factpulse_ref: factpulseRef,
+          }),
+          { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      const token = await getOrRefreshFactPulseToken(false, {
+        clientUid: targetClientUid,
+        strictClientUid: true,
+      });
       const importResult = await importSingleInboundFlow({
         flowId: String(factpulseRef),
         adminClient: supabase,
         token,
-        clientUid: Deno.env.get("FACTPULSE_CLIENT_UID") || null,
-        companies: (rawCompanies || []) as InboundCompanyRecord[],
+        clientUid: targetClientUid,
+        defaultClientUid: defaultGlobalUid,
+        legacyCompanyIds: legacyIds,
+        companies: candidateCompanies,
         allowProduction,
         allowedCompanyIds: Deno.env.get("FACTPULSE_ALLOWED_COMPANY_IDS") || null,
-        refreshToken: () => getOrRefreshFactPulseToken(true),
+        bypassAllowedCompanyIds: false,
+        refreshToken: () =>
+          getOrRefreshFactPulseToken(true, {
+            clientUid: targetClientUid!,
+            strictClientUid: true,
+          }),
       });
 
       if (importResult.invoiceId && eventId) {
