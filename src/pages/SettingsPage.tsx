@@ -52,6 +52,7 @@ function formatSiret(raw: string): string {
 }
 import { UpgradeModal } from "../components/shared/UpgradeModal";
 import { ComplianceSection } from "../components/settings/ComplianceSection";
+import { FactPulseReceptionSection } from "../components/settings/FactPulseReceptionSection";
 import { AutoRemindersSection } from "../components/settings/AutoRemindersSection";
 import { BankSyncSection } from "../components/settings/BankSyncSection";
 import { PushNotificationToggle } from "../components/pwa/PushNotificationToggle";
@@ -476,7 +477,7 @@ export function SettingsPage() {
             { id: "plans", label: "💳 Mon Plan & Facturation" },
             { id: "connect", label: "⚡ Encaissement Stripe" },
             { id: "bank", label: "🏦 Banque & Synchro" },
-            { id: "compliance", label: "🛡️ Conformité & Relances" },
+            { id: "compliance", label: "🛡️ Réception & Conformité" },
             { id: "ai", label: "🤖 Assistant IA & WhatsApp" },
           ]
             .filter((t) => t.id !== "bank" || isMatthias)
@@ -1079,9 +1080,10 @@ export function SettingsPage() {
           </div>
         )}
 
-        {/* TAB 5: CONFORMITÉ & RELANCES */}
+        {/* TAB 5: RÉCEPTION ÉLECTRONIQUE, CONFORMITÉ & RELANCES */}
         {activeTab === "compliance" && (
           <div className="space-y-6 animate-in fade-in duration-200">
+            <FactPulseReceptionSection />
             <ComplianceSection />
 
             {/* C11: Une seule page de réglage pour les relances */}

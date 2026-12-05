@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Plus, Receipt, Eye, Trash2, AlertTriangle, Upload, Send } from "lucide-react";
 import { PageContainer } from "../components/layout/PageContainer";
 import { Button } from "../components/ui/Button";
@@ -22,6 +22,11 @@ import { fetchInvoices, fetchInvoiceStats, deleteInvoice, fetchBankTransactions,
 import { BankSyncSection } from "../components/settings/BankSyncSection";
 import { formatDateShort } from "../lib/date";
 import { cn, formatAmount } from "../lib/utils";
+import {
+  FACTPULSE_STATUS_META,
+  getFactPulseStatusBadgeClass,
+  getFactPulseStepStates,
+} from "../lib/factpulseStatus";
 import type { InvoiceStatus, InvoiceType, PaStatus } from "../types/database";
 
 type Filter = InvoiceStatus | "all";
@@ -63,6 +68,8 @@ export function InvoicesPage() {
   const [activeTab, setActiveTab] = useState<"sales" | "purchases" | "reconciliation">("sales");
   const [unmatchedCount, setUnmatchedCount] = useState(0);
   const [filter, setFilter] = useState<Filter>("all");
+  const { status: receptionStatus } = getFactPulseStepStates(company);
+  const receptionMeta = FACTPULSE_STATUS_META[receptionStatus];
   const [search, setSearch] = useState("");
   const debounced = useDebounce(search);
   const [rows, setRows] = useState<Row[] | null>(null);
@@ -243,6 +250,15 @@ export function InvoicesPage() {
             )}>
               {purchaseRows.length}
             </span>
+            <span
+              title={receptionMeta.label}
+              className={cn(
+                "text-[10px] px-2 py-0.5 rounded-full font-bold border",
+                getFactPulseStatusBadgeClass(receptionStatus)
+              )}
+            >
+              {receptionMeta.shortLabel}
+            </span>
           </button>
           {/* Hide bank connection tab for now except for matthiasollivier123 */}
           {isMatthias && (
@@ -351,6 +367,27 @@ export function InvoicesPage() {
               </button>
             </div>
           </div>
+        </div>
+      )}
+
+      {activeTab === "purchases" && (
+        <div className="mb-5 p-3.5 rounded-xl border border-border bg-surface flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className={`px-2 py-0.5 rounded-full font-bold border text-[11px] ${getFactPulseStatusBadgeClass(receptionStatus)}`}>
+              {receptionMeta.label}
+            </span>
+            <span className="text-muted">
+              Réception automatique via notre partenaire FactPulse et votre plateforme agréée.
+            </span>
+          </div>
+          <Link
+            to="/settings?tab=compliance"
+            className="text-primary font-bold hover:underline whitespace-nowrap"
+          >
+            {receptionStatus === "directory_active"
+              ? "Gérer la réception"
+              : "Configurer la réception électronique"}
+          </Link>
         </div>
       )}
 

@@ -21,6 +21,12 @@ export type TicketStatus = "open" | "in_progress" | "resolved";
 
 export type AdminRole = "super_admin" | "admin" | null;
 export type CompanyStructure = "micro" | "sasu" | "sas" | "eurl" | "sarl";
+export type FactPulseConnectionStatus =
+  | "not_started"
+  | "client_created"
+  | "pa_connected"
+  | "directory_active"
+  | "error";
 
 // Table row interfaces
 
@@ -65,6 +71,10 @@ export interface Company {
   auto_reminders_enabled?: boolean;
   phone?: string | null;
   factpulse_client_uid?: string | null;
+  factpulse_connection_status?: FactPulseConnectionStatus | null;
+  factpulse_platform?: string | null;
+  factpulse_last_checked_at?: string | null;
+  factpulse_last_error?: string | null;
   factpulse_last_inbound_sync_at?: string | null;
   created_at: string;
 }

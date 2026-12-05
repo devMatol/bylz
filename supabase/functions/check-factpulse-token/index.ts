@@ -1,6 +1,11 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.0";
-import { getOrRefreshFactPulseToken, redactFactPulseSecrets } from "../_shared/factpulse-client.ts";
+import {
+  callFactPulseApi,
+  getOrRefreshFactPulseToken,
+  redactFactPulseSecrets,
+  resolveCompanyFactPulseClientUid,
+} from "../_shared/factpulse-client.ts";
 import { requireOperator, unauthorized } from "../_shared/require-operator.ts";
 
 const corsHeaders = {
@@ -25,10 +30,33 @@ serve(async (req) => {
   try {
     let isValid = true;
     let lastError: string | null = null;
+    const body = await req.json().catch(() => ({}));
+    const requestedCompanyId = typeof body?.company_id === "string" ? body.company_id.trim() : "";
+
+    let targetClientUid = (Deno.env.get("FACTPULSE_CLIENT_UID") || "").trim() || null;
+    if (requestedCompanyId) {
+      const { data: comp } = await supabase
+        .from("companies")
+        .select("id, siren, siret, factpulse_client_uid")
+        .eq("id", requestedCompanyId)
+        .maybeSingle();
+      targetClientUid = resolveCompanyFactPulseClientUid(
+        comp,
+        Deno.env.get("FACTPULSE_CLIENT_UID"),
+        Deno.env.get("FACTPULSE_LEGACY_COMPANY_IDS")
+      );
+    }
 
     try {
-      // Force token verification & refresh
-      await getOrRefreshFactPulseToken(true);
+      // Force token verification & refresh avec X-Client-UID explicite
+      await getOrRefreshFactPulseToken(true, {
+        clientUid: targetClientUid,
+        strictClientUid: Boolean(requestedCompanyId),
+      });
+      await callFactPulseApi("/me", "GET", undefined, {
+        clientUid: targetClientUid,
+        strictClientUid: Boolean(requestedCompanyId),
+      });
     } catch (err: any) {
       isValid = false;
       lastError = redactFactPulseSecrets(err?.message || "Erreur de connexion FactPulse");

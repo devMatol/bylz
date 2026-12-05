@@ -2,7 +2,9 @@ export interface FactPulseConfig {
   apiToken?: string;
   username?: string;
   password?: string;
-  clientUid?: string;
+  clientUid?: string | null;
+  accountLevel?: boolean;
+  strictClientUid?: boolean;
   supabaseUrl?: string;
   supabaseServiceKey?: string;
   authUrl?: string;
@@ -10,6 +12,53 @@ export interface FactPulseConfig {
   fetchImpl?: typeof fetch;
   now?: () => number;
   env?: Record<string, string | undefined>;
+}
+
+export const MATTHIAS_LEGACY_COMPANY_SIREN = "100828953";
+
+export function isMatthiasLegacyCompany(company: {
+  id?: string | null;
+  siren?: string | null;
+  siret?: string | null;
+} | null | undefined, legacyCompanyIds?: string | null): boolean {
+  if (!company) return false;
+  const sirenDigits = (company.siren || "").replace(/\D+/g, "");
+  const siretDigits = (company.siret || "").replace(/\D+/g, "");
+  if (sirenDigits === MATTHIAS_LEGACY_COMPANY_SIREN || siretDigits.startsWith(MATTHIAS_LEGACY_COMPANY_SIREN)) {
+    return true;
+  }
+  if (legacyCompanyIds && company.id) {
+    const ids = legacyCompanyIds
+      .split(",")
+      .map((v) => v.trim())
+      .filter(Boolean);
+    if (ids.includes(company.id)) return true;
+  }
+  return false;
+}
+
+/**
+ * Résout le client_uid FactPulse d'une entreprise :
+ * - Priorité au factpulse_client_uid propre à l'entreprise.
+ * - Repli sur FACTPULSE_CLIENT_UID global UNIQUEMENT pour l'entreprise historique de Matthias.
+ */
+export function resolveCompanyFactPulseClientUid(
+  company: {
+    id?: string | null;
+    siren?: string | null;
+    siret?: string | null;
+    factpulse_client_uid?: string | null;
+  } | null | undefined,
+  defaultGlobalClientUid?: string | null,
+  legacyCompanyIds?: string | null
+): string | null {
+  const own = (company?.factpulse_client_uid || "").trim();
+  if (own) return own;
+  if (isMatthiasLegacyCompany(company, legacyCompanyIds)) {
+    const fallback = (defaultGlobalClientUid || "").trim();
+    return fallback || null;
+  }
+  return null;
 }
 
 const DEFAULT_FACTPULSE_BASE_URL = "https://factpulse.fr/api/v1";
@@ -160,9 +209,23 @@ export async function getOrRefreshFactPulseToken(
   const nowMs = (config?.now ?? Date.now)();
   const env = config?.env;
 
+  const accountLevel = Boolean(config?.accountLevel);
   const defaultClientUid = readEnv("FACTPULSE_CLIENT_UID", env);
-  const requestedClientUid = (config?.clientUid || defaultClientUid || "").trim();
-  const cacheKey = requestedClientUid || "__default__";
+  const explicitClientUid = config?.clientUid !== undefined ? (config.clientUid || "").trim() : undefined;
+  const requestedClientUid = accountLevel
+    ? ""
+    : config?.strictClientUid
+      ? (explicitClientUid || "")
+      : (explicitClientUid || defaultClientUid || "").trim();
+
+  if (config?.strictClientUid && !accountLevel && !requestedClientUid) {
+    const err = new Error("Aucun client_uid FactPulse n'est configuré pour cette entreprise.");
+    (err as { code?: string; status?: number }).code = "client_uid_missing";
+    (err as { code?: string; status?: number }).status = 412;
+    throw err;
+  }
+
+  const cacheKey = accountLevel ? "__account__" : requestedClientUid || "__default__";
   const isCustomClientUid = Boolean(requestedClientUid && requestedClientUid !== defaultClientUid);
 
   // 1. Retourne le jeton en cache mémoire s'il n'est pas expiré (et pas de rafraîchissement forcé)
@@ -171,9 +234,9 @@ export async function getOrRefreshFactPulseToken(
     return cached.token;
   }
 
-  // 2. Utilise FACTPULSE_API_TOKEN s'il est configuré, non rejeté par 401 et non personnalisé par clientUid
+  // 2. Utilise FACTPULSE_API_TOKEN s'il est configuré, non rejeté par 401, non accountLevel et non personnalisé par clientUid
   const envToken = (config?.apiToken ?? readEnv("FACTPULSE_API_TOKEN", env)).trim();
-  if (!forceRefresh && !isCustomClientUid && envToken !== "" && !rejectedStaticTokens.has(envToken)) {
+  if (!forceRefresh && !accountLevel && !isCustomClientUid && envToken !== "" && !rejectedStaticTokens.has(envToken)) {
     return envToken;
   }
 
@@ -300,7 +363,21 @@ export async function factpulseFetchWithAuth(
 ): Promise<Response> {
   const fetchImpl = options?.fetchImpl ?? fetch;
   const env = options?.env;
-  const clientUid = (options?.clientUid ?? readEnv("FACTPULSE_CLIENT_UID", env)).trim();
+  const accountLevel = Boolean(options?.accountLevel);
+  const defaultGlobalUid = readEnv("FACTPULSE_CLIENT_UID", env);
+  const clientUid = accountLevel
+    ? ""
+    : options?.strictClientUid
+      ? (options?.clientUid || "").trim()
+      : (options?.clientUid ?? defaultGlobalUid).trim();
+
+  if (options?.strictClientUid && !accountLevel && !clientUid) {
+    const err = new Error("Aucun client_uid FactPulse n'est configuré pour cette entreprise.");
+    (err as { code?: string; status?: number }).code = "client_uid_missing";
+    (err as { code?: string; status?: number }).status = 412;
+    throw err;
+  }
+
   const baseUrl = options?.baseUrl || DEFAULT_FACTPULSE_BASE_URL;
   const url = endpointOrUrl.startsWith("http")
     ? endpointOrUrl
@@ -314,7 +391,7 @@ export async function factpulseFetchWithAuth(
       ...(init.headers || {}),
       Authorization: `Bearer ${authToken}`,
     };
-    if (clientUid) headers["X-Client-UID"] = clientUid;
+    if (!accountLevel && clientUid) headers["X-Client-UID"] = clientUid;
     return await fetchImpl(url, {
       ...init,
       headers,

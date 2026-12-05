@@ -174,7 +174,7 @@ test("Garde-fou FACTPULSE_ALLOW_PRODUCTION !== 'true' bloque tout appel réseau 
 test("Lot 18 : nouvelle facture Factur-X -> création purchase/received + stockage PDF et XML + curseur avancé", async () => {
   const admin = createFakeAdminClient({
     companies: [
-      { id: "comp-1", legal_name: "Studio Test", siren: "552100554", siret: "55210055400013", factpulse_last_inbound_sync_at: null },
+      { id: "comp-1", legal_name: "Studio Test", siren: "552100554", siret: "55210055400013", factpulse_connection_status: "pa_connected", factpulse_last_inbound_sync_at: null },
     ],
   });
 
@@ -236,6 +236,7 @@ test("Lot 18 : nouvelle facture Factur-X -> création purchase/received + stocka
     fetchImpl: fetchMock,
     getToken: async () => "jwt-token",
     defaultClientUid: "client-uid-global",
+    legacyCompanyIds: "comp-1",
     allowProduction: "true",
     triggeredBy: "cron",
   });
@@ -272,7 +273,7 @@ test("Lot 18 : nouvelle facture Factur-X -> création purchase/received + stocka
 
 test("Lot 18 : idempotence sur doublon (pré-check et contrainte unique 23505)", async () => {
   const admin = createFakeAdminClient({
-    companies: [{ id: "comp-1", siren: "552100554", siret: "55210055400013" }],
+    companies: [{ id: "comp-1", siren: "552100554", siret: "55210055400013", factpulse_connection_status: "pa_connected" }],
     invoices: [{ id: "existing-1", company_id: "comp-1", factpulse_ref: "flow-dup", number: "F-DUP" }],
   });
 
@@ -302,6 +303,8 @@ test("Lot 18 : idempotence sur doublon (pré-check et contrainte unique 23505)",
     adminClient: admin,
     fetchImpl: fetchMock,
     getToken: async () => "jwt",
+    defaultClientUid: "client-uid-global",
+    legacyCompanyIds: "comp-1",
     allowProduction: "true",
   });
 
@@ -339,8 +342,8 @@ test("Lot 18 : idempotence sur doublon (pré-check et contrainte unique 23505)",
 test("Lot 18 : pagination nextCursor + entreprise inconnue + isolation erreur réseau par entreprise", async () => {
   const admin = createFakeAdminClient({
     companies: [
-      { id: "comp-ok", siren: "552100554", siret: "55210055400013", factpulse_client_uid: "uid-ok", factpulse_last_inbound_sync_at: "2026-12-01T00:00:00Z" },
-      { id: "comp-ko", siren: "443061841", siret: "44306184100047", factpulse_client_uid: "uid-ko", factpulse_last_inbound_sync_at: "2026-12-01T00:00:00Z" },
+      { id: "comp-ok", siren: "552100554", siret: "55210055400013", factpulse_client_uid: "uid-ok", factpulse_connection_status: "pa_connected", factpulse_last_inbound_sync_at: "2026-12-01T00:00:00Z" },
+      { id: "comp-ko", siren: "443061841", siret: "44306184100047", factpulse_client_uid: "uid-ko", factpulse_connection_status: "pa_connected", factpulse_last_inbound_sync_at: "2026-12-01T00:00:00Z" },
     ],
   });
 

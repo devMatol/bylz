@@ -3,7 +3,14 @@ import { useNavigate } from "react-router-dom";
 import { Search, Shield, Eye, AlertCircle, RefreshCw } from "lucide-react";
 import { supabase } from "../../lib/supabase";
 import { useAuth } from "../../contexts/AuthContext";
-import type { Profile } from "../../types/database";
+import type { Company, FactPulseConnectionStatus, Profile } from "../../types/database";
+import {
+  FACTPULSE_STATUS_META,
+  formatPlatformLabel,
+  getFactPulseStatusBadgeClass,
+  matchCompanyByUserMap,
+  normalizeFactPulseStatus,
+} from "../../lib/factpulseStatus";
 import { Card } from "../../components/ui/Card";
 import { Skeleton } from "../../components/ui/Skeleton";
 import { formatDateShort } from "../../lib/date";
@@ -12,10 +19,12 @@ export function AdminUsersPage() {
   const navigate = useNavigate();
   const { user, profile, realProfile } = useAuth();
   const [users, setUsers] = useState<Profile[]>([]);
+  const [companyByUser, setCompanyByUser] = useState<Map<string, Pick<Company, "id" | "user_id" | "legal_name" | "commercial_name" | "siren" | "factpulse_client_uid" | "factpulse_connection_status" | "factpulse_platform" | "factpulse_last_checked_at" | "factpulse_last_inbound_sync_at">>>(new Map());
   const [loading, setLoading] = useState(true);
   const [errorNotice, setErrorNotice] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [planFilter, setPlanFilter] = useState<string>("all");
+  const [factpulseFilter, setFactpulseFilter] = useState<string>("all");
 
   const activeProfile = realProfile || profile;
 
@@ -42,10 +51,35 @@ export function AdminUsersPage() {
     setLoading(true);
     setErrorNotice(null);
     try {
-      const { data, error } = await supabase
-        .from("profiles")
-        .select("*")
-        .order("created_at", { ascending: false });
+      const [{ data, error }, { data: compData }] = await Promise.all([
+        supabase
+          .from("profiles")
+          .select("*")
+          .order("created_at", { ascending: false }),
+        supabase
+          .from("companies")
+          .select("id, user_id, legal_name, commercial_name, siren, factpulse_client_uid, factpulse_connection_status, factpulse_platform, factpulse_last_checked_at, factpulse_last_inbound_sync_at"),
+      ]);
+
+      if (compData) {
+        setCompanyByUser(
+          matchCompanyByUserMap(
+            compData as Pick<
+              Company,
+              | "id"
+              | "user_id"
+              | "legal_name"
+              | "commercial_name"
+              | "siren"
+              | "factpulse_client_uid"
+              | "factpulse_connection_status"
+              | "factpulse_platform"
+              | "factpulse_last_checked_at"
+              | "factpulse_last_inbound_sync_at"
+            >[]
+          )
+        );
+      }
 
       if (error) {
         console.warn("Supabase profiles query error:", error);
@@ -76,11 +110,21 @@ export function AdminUsersPage() {
 
   const filteredUsers = users.filter((u) => {
     const rawUser = u as unknown as { email?: string; full_name?: string };
-    const emailMatch = rawUser.email ? rawUser.email.toLowerCase().includes(search.toLowerCase()) : false;
-    const nameMatch = rawUser.full_name ? rawUser.full_name.toLowerCase().includes(search.toLowerCase()) : false;
-    const matchesSearch = search === "" || emailMatch || nameMatch;
+    const comp = companyByUser.get(u.id);
+    const q = search.toLowerCase();
+    const emailMatch = rawUser.email ? rawUser.email.toLowerCase().includes(q) : false;
+    const nameMatch = rawUser.full_name ? rawUser.full_name.toLowerCase().includes(q) : false;
+    const compMatch = comp
+      ? `${comp.commercial_name || ""} ${comp.legal_name || ""} ${comp.siren || ""}`.toLowerCase().includes(q)
+      : false;
+    const matchesSearch = search === "" || emailMatch || nameMatch || compMatch;
     const matchesPlan = planFilter === "all" || u.plan === planFilter;
-    return matchesSearch && matchesPlan;
+    const fpStatus: FactPulseConnectionStatus = normalizeFactPulseStatus(
+      comp?.factpulse_connection_status,
+      Boolean(comp?.factpulse_client_uid || comp?.factpulse_last_inbound_sync_at)
+    );
+    const matchesFactPulse = factpulseFilter === "all" || fpStatus === factpulseFilter;
+    return matchesSearch && matchesPlan && matchesFactPulse;
   });
 
   return (
@@ -119,6 +163,21 @@ export function AdminUsersPage() {
             <option value="starter">Starter</option>
             <option value="solo">Solo</option>
             <option value="pro">Pro</option>
+          </select>
+
+          {/* FactPulse Connection Filter */}
+          <select
+            value={factpulseFilter}
+            onChange={(e) => setFactpulseFilter(e.target.value)}
+            aria-label="Filtrer par statut de raccordement FactPulse"
+            className="w-full sm:w-auto bg-slate-900 border border-slate-800 rounded-card px-3 py-2 text-xs text-white font-bold focus:outline-none focus:border-rose-500"
+          >
+            <option value="all">Tous les raccordements PA</option>
+            <option value="not_started">Non configuré</option>
+            <option value="client_created">Espace créé</option>
+            <option value="pa_connected">PA connectée</option>
+            <option value="directory_active">Annuaire actif</option>
+            <option value="error">Erreur</option>
           </select>
 
           <button
@@ -160,6 +219,7 @@ export function AdminUsersPage() {
                 <tr className="bg-slate-950/80 border-b border-slate-800 text-slate-400 font-bold uppercase tracking-wider">
                   <th className="p-4">Utilisateur</th>
                   <th className="p-4">Plan Actuel</th>
+                  <th className="p-4">Raccordement PA</th>
                   <th className="p-4">Rôle</th>
                   <th className="p-4">Statut</th>
                   <th className="p-4">Inscrit le</th>
@@ -169,12 +229,19 @@ export function AdminUsersPage() {
               <tbody className="divide-y divide-slate-800/60">
                 {filteredUsers.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="p-8 text-center text-slate-500">
+                    <td colSpan={7} className="p-8 text-center text-slate-500">
                       Aucun utilisateur ne correspond à votre recherche
                     </td>
                   </tr>
                 ) : (
-                  filteredUsers.map((u) => (
+                  filteredUsers.map((u) => {
+                    const comp = companyByUser.get(u.id);
+                    const fpStatus = normalizeFactPulseStatus(
+                      comp?.factpulse_connection_status,
+                      Boolean(comp?.factpulse_client_uid || comp?.factpulse_last_inbound_sync_at)
+                    );
+                    const fpMeta = FACTPULSE_STATUS_META[fpStatus];
+                    return (
                     <tr key={u.id} className="hover:bg-slate-800/40 transition-colors">
                       <td className="p-4 font-bold text-white">
                         <div className="flex flex-col">
@@ -200,6 +267,26 @@ export function AdminUsersPage() {
                         >
                           {u.plan}
                         </span>
+                      </td>
+                      <td className="p-4">
+                        {comp ? (
+                          <div className="flex flex-col gap-1">
+                            <span className={`inline-flex w-fit items-center px-2 py-0.5 rounded-full text-[10px] font-bold border ${getFactPulseStatusBadgeClass(fpStatus)}`}>
+                              {fpMeta.shortLabel}
+                            </span>
+                            <span className="text-[11px] text-slate-400 truncate max-w-[170px]">
+                              {comp.commercial_name || comp.legal_name}
+                              {comp.siren && comp.siren.trim() ? ` (${comp.siren.trim()})` : ""}
+                            </span>
+                            {comp.factpulse_platform && (
+                              <span className="text-[10px] text-slate-500">
+                                {formatPlatformLabel(comp.factpulse_platform)}
+                              </span>
+                            )}
+                          </div>
+                        ) : (
+                          <span className="text-slate-500">Aucune entreprise</span>
+                        )}
                       </td>
                       <td className="p-4">
                         {u.admin_role === "super_admin" || u.email === "matthiasollivier123@gmail.com" ? (
@@ -235,7 +322,8 @@ export function AdminUsersPage() {
                         </button>
                       </td>
                     </tr>
-                  ))
+                    );
+                  })
                 )}
               </tbody>
             </table>

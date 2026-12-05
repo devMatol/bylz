@@ -300,7 +300,18 @@ test("Sécurité logs & pa_inbound_runs.errors : aucun secret ni Bearer dans les
         return {
           select: () => ({
             then: (resolve: (v: { data: unknown[]; error: null }) => void) =>
-              resolve({ data: [{ id: "comp-1", siren: "849578943", siret: "84957894300029" }], error: null }),
+              resolve({
+                data: [
+                  {
+                    id: "comp-1",
+                    siren: "849578943",
+                    siret: "84957894300029",
+                    factpulse_client_uid: "uid-test-1",
+                    factpulse_connection_status: "pa_connected",
+                  },
+                ],
+                error: null,
+              }),
           }),
           update: () => ({ eq: async () => ({ error: null }) }),
         };

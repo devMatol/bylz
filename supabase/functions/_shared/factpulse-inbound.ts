@@ -7,7 +7,7 @@
  * - GET  /api/v1/afnor/flow/v1/flows/{flowId}?docType=Original|ReadableView|Converted (téléchargement PDF/XML binaire)
  */
 import { isFactPulseTransmissionAllowed } from "./factpulse-helpers.ts";
-import { redactFactPulseSecrets } from "./factpulse-client.ts";
+import { redactFactPulseSecrets, resolveCompanyFactPulseClientUid } from "./factpulse-client.ts";
 
 export interface AfnorFlowSearchItem {
   flowId: string;
@@ -53,6 +53,7 @@ export interface InboundCompanyRecord {
   siren?: string | null;
   siret?: string | null;
   factpulse_client_uid?: string | null;
+  factpulse_connection_status?: string | null;
   factpulse_last_inbound_sync_at?: string | null;
 }
 
@@ -62,6 +63,7 @@ export interface InboundBatchDeps {
   getToken: (clientUid?: string | null, forceRefresh?: boolean) => Promise<string>;
   baseUrl?: string;
   defaultClientUid?: string | null;
+  legacyCompanyIds?: string | null;
   allowProduction?: string | null;
   allowedCompanyIds?: string | null;
   triggeredBy?: string;
@@ -96,8 +98,7 @@ export function extractSirenFromValue(value?: string | null): string {
 
 export function matchCompanyByRecipient(
   companies: InboundCompanyRecord[],
-  billingSiteSiret?: string | null,
-  preferredCompanyId?: string | null
+  billingSiteSiret?: string | null
 ): InboundCompanyRecord | null {
   const targetDigits = normalizeDigits(billingSiteSiret);
   const targetSiren = extractSirenFromValue(billingSiteSiret);
@@ -117,10 +118,7 @@ export function matchCompanyByRecipient(
     return null;
   }
 
-  // Repli uniquement si un UID client dédié cible explicitement une seule entreprise et que BT-47 est absent
-  if (preferredCompanyId) {
-    return companies.find((c) => c.id === preferredCompanyId) || null;
-  }
+  // Isolation stricte : sans SIREN destinataire correspondant, aucun rattachement
   return null;
 }
 
@@ -318,10 +316,12 @@ export async function importSingleInboundFlow(options: {
   baseUrl?: string;
   token: string;
   clientUid?: string | null;
+  defaultClientUid?: string | null;
+  legacyCompanyIds?: string | null;
   companies: InboundCompanyRecord[];
-  preferredCompanyId?: string | null;
   allowProduction?: string | null;
   allowedCompanyIds?: string | null;
+  bypassAllowedCompanyIds?: boolean;
   refreshToken?: () => Promise<string>;
 }): Promise<FlowImportResult> {
   const {
@@ -330,10 +330,12 @@ export async function importSingleInboundFlow(options: {
     fetchImpl = fetch,
     baseUrl = "https://factpulse.fr/api/v1",
     clientUid,
+    defaultClientUid = null,
+    legacyCompanyIds = null,
     companies,
-    preferredCompanyId = null,
     allowProduction,
     allowedCompanyIds,
+    bypassAllowedCompanyIds = false,
     refreshToken,
   } = options;
   let activeToken = options.token;
@@ -364,12 +366,8 @@ export async function importSingleInboundFlow(options: {
 
   const incoming = (await detailRes.json()) as IncomingInvoicePayload;
 
-  // 2. Rattachement strict à la bonne entreprise Bylz via SIREN/SIRET destinataire (BT-47)
-  const targetCompany = matchCompanyByRecipient(
-    companies,
-    incoming.billingSiteSiret,
-    preferredCompanyId
-  );
+  // 2. Rattachement strict : SIREN destinataire (BT-47) ET même client FactPulse que le flux reçu
+  const targetCompany = matchCompanyByRecipient(companies, incoming.billingSiteSiret);
 
   if (!targetCompany) {
     return {
@@ -379,11 +377,27 @@ export async function importSingleInboundFlow(options: {
     };
   }
 
-  // 3. Garde-fou production / liste blanche par entreprise
+  if (clientUid) {
+    const expectedUid = resolveCompanyFactPulseClientUid(
+      targetCompany,
+      defaultClientUid,
+      legacyCompanyIds
+    );
+    if (!expectedUid || expectedUid !== clientUid) {
+      return {
+        flowId,
+        status: "ignored",
+        companyId: targetCompany.id,
+        reason: "client_uid_mismatch",
+      };
+    }
+  }
+
+  // 3. Garde-fou général (interrupteur FACTPULSE_ALLOW_PRODUCTION)
   const allowedCheck = isFactPulseTransmissionAllowed(
     allowProduction,
     targetCompany.id,
-    allowedCompanyIds
+    bypassAllowedCompanyIds ? null : allowedCompanyIds
   );
   if (!allowedCheck.allowed) {
     return {
@@ -558,8 +572,8 @@ export async function runInboundInvoiceBatch(deps: InboundBatchDeps): Promise<In
     getToken,
     baseUrl = "https://factpulse.fr/api/v1",
     defaultClientUid = null,
+    legacyCompanyIds = null,
     allowProduction,
-    allowedCompanyIds,
     triggeredBy = "cron",
   } = deps;
 
@@ -614,7 +628,7 @@ export async function runInboundInvoiceBatch(deps: InboundBatchDeps): Promise<In
 
   const { data: rawCompanies, error: compErr } = await adminClient
     .from("companies")
-    .select("id, legal_name, siren, siret, factpulse_client_uid, factpulse_last_inbound_sync_at");
+    .select("id, legal_name, siren, siret, factpulse_client_uid, factpulse_connection_status, factpulse_last_inbound_sync_at");
 
   if (compErr) {
     return await finishRun({
@@ -629,16 +643,16 @@ export async function runInboundInvoiceBatch(deps: InboundBatchDeps): Promise<In
   }
 
   const allCompanies = (rawCompanies || []) as InboundCompanyRecord[];
-  const allowedList = (allowedCompanyIds || "")
-    .split(",")
-    .map((s) => s.trim())
-    .filter(Boolean);
 
   const eligibleCompanies = allCompanies.filter((c) => {
-    const hasIdentity = Boolean(extractSirenFromValue(c.siren || c.siret) || c.factpulse_client_uid);
-    if (!hasIdentity) return false;
-    if (allowedList.length > 0 && !allowedList.includes(c.id)) return false;
-    return true;
+    const hasSiren = extractSirenFromValue(c.siren || c.siret).length === 9;
+    if (!hasSiren) return false;
+    const statusOk =
+      c.factpulse_connection_status === "pa_connected" ||
+      c.factpulse_connection_status === "directory_active";
+    if (!statusOk) return false;
+    const resolvedUid = resolveCompanyFactPulseClientUid(c, defaultClientUid, legacyCompanyIds);
+    return Boolean(resolvedUid);
   });
 
   if (eligibleCompanies.length === 0) {
@@ -653,10 +667,11 @@ export async function runInboundInvoiceBatch(deps: InboundBatchDeps): Promise<In
     });
   }
 
-  // Regrouper par client_uid FactPulse afin d'éviter des appels redondants si plusieurs sociétés partagent le client_uid global
+  // Regrouper strictement par client_uid résolu (aucun mélange entre comptes FactPulse)
   const groups = new Map<string, InboundCompanyRecord[]>();
   for (const c of eligibleCompanies) {
-    const uid = (c.factpulse_client_uid || defaultClientUid || "__default__").trim();
+    const uid = resolveCompanyFactPulseClientUid(c, defaultClientUid, legacyCompanyIds);
+    if (!uid) continue;
     const list = groups.get(uid) || [];
     list.push(c);
     groups.set(uid, list);
@@ -668,10 +683,7 @@ export async function runInboundInvoiceBatch(deps: InboundBatchDeps): Promise<In
   let companiesProcessed = 0;
   const errors: { scope: string; id?: string; message: string }[] = [];
 
-  for (const [groupKey, groupCompanies] of groups.entries()) {
-    const effectiveClientUid = groupKey === "__default__" ? null : groupKey;
-    const preferredCompanyId =
-      effectiveClientUid && groupCompanies.length === 1 ? groupCompanies[0].id : null;
+  for (const [effectiveClientUid, groupCompanies] of groups.entries()) {
 
     // Curseur minimal du groupe (si une entreprise n'a jamais synchronisé, updatedAfter est null)
     let updatedAfter: string | null = null;
@@ -734,10 +746,11 @@ export async function runInboundInvoiceBatch(deps: InboundBatchDeps): Promise<In
           baseUrl,
           token,
           clientUid: effectiveClientUid,
+          defaultClientUid,
+          legacyCompanyIds,
           companies: groupCompanies,
-          preferredCompanyId,
           allowProduction,
-          allowedCompanyIds,
+          bypassAllowedCompanyIds: true,
           refreshToken: refreshGroupToken,
         });
         if (res.status === "created") invoicesCreated++;

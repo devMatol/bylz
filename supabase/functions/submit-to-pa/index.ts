@@ -1,7 +1,11 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.0";
 import { encode as base64Encode, decode as base64Decode } from "https://deno.land/std@0.168.0/encoding/base64.ts";
-import { callFactPulseApi, redactFactPulseSecrets } from "../_shared/factpulse-client.ts";
+import {
+  callFactPulseApi,
+  redactFactPulseSecrets,
+  resolveCompanyFactPulseClientUid,
+} from "../_shared/factpulse-client.ts";
 import {
   validateFactPulseAddress,
   isFactPulseTransmissionAllowed,
@@ -144,11 +148,14 @@ serve(async (req) => {
     }
 
     // Garde-fou strict fail-closed (FACTPULSE_ALLOW_PRODUCTION)
-    // Comme l'URL FactPulse est unique (https://factpulse.fr/api/v1), tout envoi sans validation explicite est bloqué
+    // Si l'entreprise a terminé le raccordement PA (pa_connected/directory_active), on ne la bloque plus par FACTPULSE_ALLOWED_COMPANY_IDS
+    const hasConnectedPa =
+      invoice.company.factpulse_connection_status === "pa_connected" ||
+      invoice.company.factpulse_connection_status === "directory_active";
     const allowCheck = isFactPulseTransmissionAllowed(
       Deno.env.get("FACTPULSE_ALLOW_PRODUCTION"),
       invoice.company_id,
-      Deno.env.get("FACTPULSE_ALLOWED_COMPANY_IDS")
+      hasConnectedPa ? null : Deno.env.get("FACTPULSE_ALLOWED_COMPANY_IDS")
     );
     if (!allowCheck.allowed) {
       console.warn("⚠️ Transmission FactPulse bloquée par FACTPULSE_ALLOW_PRODUCTION !== 'true'");
@@ -159,6 +166,22 @@ serve(async (req) => {
           error: allowCheck.error,
         }),
         { status: allowCheck.status || 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    const companyClientUid = resolveCompanyFactPulseClientUid(
+      invoice.company,
+      Deno.env.get("FACTPULSE_CLIENT_UID"),
+      Deno.env.get("FACTPULSE_LEGACY_COMPANY_IDS")
+    );
+    if (!companyClientUid) {
+      return new Response(
+        JSON.stringify({
+          success: false,
+          error_code: "client_uid_missing",
+          error: "Veuillez d'abord raccorder votre plateforme agréée via FactPulse dans Paramètres > Conformité.",
+        }),
+        { status: 412, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
@@ -427,7 +450,10 @@ serve(async (req) => {
     try {
       const webhookCallbackUrl = "https://sbwbjkzustnlnnilkogm.supabase.co/functions/v1/factpulse-webhook";
       const submitEndpoint = `/processing/invoices/submit-complete?callback_url=${encodeURIComponent(webhookCallbackUrl)}&webhook_mode=inline`;
-      resData = await callFactPulseApi(submitEndpoint, "POST", payload);
+      resData = await callFactPulseApi(submitEndpoint, "POST", payload, {
+        clientUid: companyClientUid,
+        strictClientUid: true,
+      });
     } catch (err: any) {
       await adminClient.from("pa_submission_errors").insert({
         invoice_id: invoice.id,
