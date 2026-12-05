@@ -612,19 +612,19 @@ export function DashboardPage() {
 
               {/* B5: Bloc dédié "À relancer" pour les retards avec bouton Relancer */}
               {(data?.lateInvoices || []).length > 0 && (
-                <Card className="lg:col-span-2 border-danger/30 bg-danger/5">
+                <Card className="lg:col-span-2">
                   <div className="flex items-center justify-between mb-4">
                     <div className="flex items-center gap-2">
-                      <AlertCircle className="w-4 h-4 text-danger" />
+                      <AlertCircle className="w-4 h-4 text-muted" />
                       <h3 className="text-sm font-bold text-text">À relancer</h3>
-                      <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-danger/15 text-danger border border-danger/20">
+                      <span className="px-2 py-0.5 rounded-pill text-xs font-semibold bg-danger/10 text-danger border border-danger/20">
                         {(data?.lateInvoices || []).length} impayé{(data?.lateInvoices || []).length > 1 ? "s" : ""}
                       </span>
                     </div>
                     <button
                       type="button"
                       onClick={() => navigate("/invoices?filter=late")}
-                      className="min-h-[40px] px-2 -mr-2 inline-flex items-center text-xs text-danger font-semibold hover:underline"
+                      className="min-h-[40px] px-2 -mr-2 inline-flex items-center text-xs text-primary-text font-semibold hover:underline"
                     >
                       Voir tous les retards
                     </button>
@@ -651,8 +651,9 @@ export function DashboardPage() {
                             <p className="text-sm font-semibold text-text truncate">
                               {inv.client_name}
                             </p>
-                            <p className="text-xs text-danger font-medium mt-0.5">
-                              {inv.number} · Échue le {safeFormatDate(inv.due_date)} ({daysOverdue} j de retard)
+                            <p className="text-xs text-muted mt-0.5">
+                              {inv.number} · Échue le {safeFormatDate(inv.due_date)} ·{" "}
+                              <span className="text-danger font-semibold">{daysOverdue} j de retard</span>
                             </p>
                           </div>
 
@@ -662,7 +663,7 @@ export function DashboardPage() {
                               type="button"
                               variant="outline"
                               size="sm"
-                              className="text-xs font-bold border-danger/30 text-danger hover:bg-danger/10 min-h-[40px] px-3.5 py-2 sm:px-3 sm:py-1"
+                              className="text-xs font-semibold min-h-[40px] px-3.5 py-2 sm:px-3 sm:py-1"
                               onClick={() => setReminderInvoice(inv)}
                             >
                               Relancer
@@ -910,7 +911,7 @@ function CaBarChart({
   const maxCa = safeData.length > 0 ? Math.max(...safeData.map((d) => safeNum(d.ca))) : 0;
   const maxVal = Math.max(maxCa, 1);
   const barW = safeData.length > 0 ? chartW / safeData.length : chartW;
-  const accentColor = accent || "var(--primary)";
+  const accentColor = "var(--primary)";
 
   const yTicks = 4;
   const tickVals = Array.from({ length: yTicks + 1 }, (_, i) => (maxVal / yTicks) * i);

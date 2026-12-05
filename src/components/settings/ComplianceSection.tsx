@@ -67,29 +67,6 @@ export function ComplianceSection() {
 
   return (
     <Card className="p-6 space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border pb-4">
-        <div>
-          <h3 className="text-lg font-black text-text tracking-tight flex items-center gap-2">
-            <ShieldCheck className="w-5 h-5 text-primary" />
-            <span>Préparation à la facturation électronique</span>
-          </h3>
-          <p className="text-xs text-muted mt-1">
-            Préparation de la facturation électronique. La transmission via un prestataire n'est pas encore ouverte.
-          </p>
-        </div>
-
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          disabled
-          className="text-xs font-semibold opacity-60 cursor-not-allowed"
-        >
-          <Clock className="w-3.5 h-3.5 mr-1.5" />
-          Bientôt disponible
-        </Button>
-      </div>
-
       {/* Standards & Démarche de conformité (Réforme 2026) */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div className="p-4 rounded-card bg-surface-hover/40 border border-emerald-500/30 space-y-2">

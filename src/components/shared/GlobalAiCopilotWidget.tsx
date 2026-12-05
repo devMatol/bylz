@@ -101,13 +101,13 @@ export function GlobalAiCopilotWidget() {
       <div className="hidden md:flex fixed bottom-6 right-6 z-40 items-center gap-1.5">
         <button
           onClick={() => setOpen(!open)}
-          className="px-3.5 py-2.5 bg-emerald-700 bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-500 text-white rounded-2xl shadow-xl shadow-emerald-600/20 hover:scale-105 active:scale-95 transition-all flex items-center gap-2 font-black text-xs border border-emerald-400/30 bylz-glow-accent cursor-pointer"
+          className="px-3.5 py-2.5 bg-primary hover:bg-primary-hover text-white rounded shadow-md hover:scale-[1.02] active:scale-95 transition-all flex items-center gap-2 font-semibold text-sm border border-transparent cursor-pointer"
           title="Ouvrir l'Assistant IA Bylz Copilot"
         >
-          <Bot className="w-5 h-5 text-white" />
-          <span className="hidden sm:inline tracking-wide">Assistant IA</span>
+          <Bot className="w-4 h-4 text-white" />
+          <span className="hidden sm:inline">Assistant IA</span>
           {aiUsage.limit !== null && (
-            <span className="px-1.5 py-0.5 text-[9px] font-black bg-emerald-950 text-white rounded-md border border-white/20">
+            <span className="px-1.5 py-0.5 text-[10px] font-bold bg-white/15 text-white rounded">
               {aiUsage.limit}/mois
             </span>
           )}

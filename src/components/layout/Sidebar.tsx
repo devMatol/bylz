@@ -14,9 +14,9 @@ import { cn } from "../../lib/utils";
 import { Logo } from "../shared/Logo";
 
 const PLAN_BADGE: Record<string, { label: string; icon: typeof Zap; className: string }> = {
-  starter: { label: "STARTER", icon: Lock, className: "bg-surface-hover text-muted" },
-  solo: { label: "SOLO", icon: Zap, className: "bg-primary/15 text-primary" },
-  pro: { label: "PRO", icon: Zap, className: "bg-amber-500/15 text-amber-800 dark:text-amber-400 border border-amber-500/30" },
+  starter: { label: "STARTER", icon: Lock, className: "bg-surface-hover text-muted border border-border" },
+  solo: { label: "SOLO", icon: Zap, className: "bg-primary/10 text-primary-text border border-primary/25" },
+  pro: { label: "PRO", icon: Zap, className: "bg-primary/10 text-primary-text border border-primary/25" },
 };
 
 export function Sidebar() {
@@ -95,7 +95,7 @@ export function Sidebar() {
                   cn(
                     "flex items-center gap-3 px-3 py-2.5 rounded text-sm font-medium transition-all duration-200 border-l-[3px]",
                     isActive
-                      ? "bg-primary/10 text-primary border-primary dark:text-blue-300 dark:bg-blue-950/40 dark:border-blue-400 bylz-glow-primary"
+                      ? "bg-primary/10 text-primary-text border-primary dark:bg-blue-950/50 dark:border-primary-text"
                       : "text-muted border-transparent hover:text-text hover:bg-surface-hover"
                   )
                 }
@@ -111,12 +111,7 @@ export function Sidebar() {
                 )}
                 {/* Plan lock indicator — only for Starter users */}
                 {isLocked && (
-                  <span className={cn(
-                    "ml-auto inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-bold flex-shrink-0",
-                    item.requiredPlan === "pro"
-                      ? "bg-amber-500/15 text-amber-500"
-                      : "bg-primary/15 text-primary"
-                  )}>
+                  <span className="ml-auto inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-bold flex-shrink-0 bg-primary/10 text-primary-text border border-primary/20">
                     {item.requiredPlan === "pro" ? "PRO" : "SOLO"}
                     <Zap className="w-2.5 h-2.5" />
                   </span>

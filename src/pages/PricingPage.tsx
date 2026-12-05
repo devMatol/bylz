@@ -83,8 +83,9 @@ export function PricingPage() {
 
       <MarketingNavbar theme="light" />
 
-      <main id="main-content" className="pt-28 sm:pt-32 pb-20 sm:pb-24">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10 sm:space-y-12">
+      <main id="main-content">
+        <section className="pt-28 sm:pt-32 pb-12 sm:pb-16 bg-slate-50 border-b border-slate-200 px-4 sm:px-6 lg:px-8">
+          <div className="max-w-7xl mx-auto space-y-10 sm:space-y-12">
           {/* Header */}
           <div className="text-center max-w-3xl mx-auto space-y-4">
             <div className="inline-flex items-center space-x-2 px-3.5 py-1.5 rounded-full bg-blue-50 text-blue-800 text-xs font-bold border border-blue-200">
@@ -246,7 +247,11 @@ export function PricingPage() {
           </div>
 
           {/* Full Comparison Table with Touch Scroll */}
-          <div className="pt-8 sm:pt-12 space-y-6 sm:space-y-8">
+          </div>
+        </section>
+
+        <section className="py-12 sm:py-16 bg-white border-b border-slate-200 px-4 sm:px-6 lg:px-8">
+          <div className="max-w-7xl mx-auto space-y-6 sm:space-y-8">
             <div className="text-center space-y-2">
               <h2 className="text-2xl font-bold text-slate-900">Comparatif détaillé des fonctionnalités</h2>
               <p className="text-xs text-slate-600 font-medium">Glissez horizontalement pour comparer tous les plans</p>
@@ -333,12 +338,15 @@ export function PricingPage() {
                 </table>
               </div>
             </div>
-          </div>
 
           <TrustBadgesRow />
 
           {/* FAQ Section */}
-          <section id="faq" className="pt-12 sm:pt-16 space-y-8">
+          </div>
+        </section>
+
+        <section id="faq" className="py-12 sm:py-16 bg-slate-50 border-b border-slate-200 px-4 sm:px-6 lg:px-8">
+          <div className="max-w-7xl mx-auto space-y-8">
             <div className="text-center max-w-3xl mx-auto space-y-3">
               <h2 className="text-2xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
                 Foire aux Questions
@@ -354,7 +362,7 @@ export function PricingPage() {
                 return (
                   <div
                     key={idx}
-                    className="rounded-2xl bg-slate-50 border border-slate-200 overflow-hidden shadow-xs transition-colors"
+                    className="rounded-2xl bg-white border border-slate-200 overflow-hidden shadow-sm transition-colors"
                   >
                     <button
                       type="button"
@@ -385,10 +393,12 @@ export function PricingPage() {
                 );
               })}
             </div>
-          </section>
+          </div>
+        </section>
 
-          {/* Final CTA Banner */}
-          <section className="pt-8 sm:pt-12">
+        {/* Final CTA Banner */}
+        <section className="py-12 sm:py-16 bg-white px-4 sm:px-6 lg:px-8">
+          <div className="max-w-7xl mx-auto">
             <div className="rounded-3xl bg-[#011142] text-white p-10 sm:p-14 text-center space-y-6 shadow-xl border border-blue-900/40">
               <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight">
                 Prêt à simplifier votre activité ?
@@ -405,8 +415,8 @@ export function PricingPage() {
                 Devis, factures et clients illimités sur l'offre gratuite, sans carte bancaire
               </p>
             </div>
-          </section>
-        </div>
+          </div>
+        </section>
       </main>
 
       <MarketingFooter theme="light" />

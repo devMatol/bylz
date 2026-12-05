@@ -58,7 +58,7 @@ export function MobileDrawer({ isOpen, onClose }: MobileDrawerProps) {
 
   const planBadge =
     profile?.plan === "pro" ? (
-      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-400 border border-amber-500/30 text-[10px] font-extrabold uppercase">
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-pill bg-primary/10 text-primary-text border border-primary/25 text-[10px] font-extrabold uppercase">
         <Crown className="w-3 h-3" />
         Bylz Pro
       </span>

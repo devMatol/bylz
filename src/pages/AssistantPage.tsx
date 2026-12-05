@@ -212,15 +212,15 @@ export function AssistantPage() {
                   </span>
                 </h3>
                 <p className="text-xs text-muted flex items-center gap-1.5">
-                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                  <span className="w-2 h-2 rounded-full bg-success" />
                   En ligne & connecté aux données de {company?.legal_name || "votre entreprise"}
                 </p>
               </div>
             </div>
 
             <div className="flex items-center gap-2">
-              <span className="text-[11px] font-medium text-muted bg-muted px-2.5 py-1 rounded-lg border border-border flex items-center gap-1">
-                <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
+              <span className="text-xs font-medium text-muted bg-surface-hover px-2.5 py-1 rounded border border-border flex items-center gap-1">
+                <ShieldCheck className="w-3.5 h-3.5 text-success" />
                 Données Isolées & Chiffrées
               </span>
             </div>
@@ -256,16 +256,16 @@ export function AssistantPage() {
                   </div>
                 )}
                 <div
-                  className={`max-w-[80%] rounded-2xl px-4 py-3 text-xs sm:text-sm leading-relaxed ${
+                  className={`max-w-[80%] rounded-card px-4 py-3 text-sm leading-relaxed ${
                     m.sender === "user"
-                      ? "bg-emerald-600 text-white rounded-tr-none font-medium shadow-sm"
-                      : "bg-surface border border-border text-text rounded-tl-none whitespace-pre-line shadow-sm"
+                      ? "bg-primary text-white font-medium shadow-sm"
+                      : "bg-surface border border-border text-text shadow-sm whitespace-pre-line"
                   }`}
                 >
                   {m.text}
                   <div
-                    className={`text-[10px] mt-1.5 font-mono ${
-                      m.sender === "user" ? "text-emerald-100/80 text-right" : "text-slate-400"
+                    className={`text-xs mt-1.5 font-mono ${
+                      m.sender === "user" ? "text-white/80 text-right" : "text-muted"
                     }`}
                   >
                     {m.time}
@@ -274,15 +274,15 @@ export function AssistantPage() {
               </div>
             ))}
             {loading && (
-              <div className="flex items-center gap-2 text-xs text-slate-300 font-medium bg-surface border border-border w-max px-3 py-2 rounded-xl">
-                <Sparkles className="w-4 h-4 text-emerald-400 animate-spin" />
+              <div className="flex items-center gap-2 text-xs text-muted font-medium bg-surface border border-border w-max px-3 py-2 rounded-card">
+                <Sparkles className="w-4 h-4 text-primary-text animate-spin" />
                 L'IA analyse vos instructions...
               </div>
             )}
           </div>
 
           {/* Chat Input Bar */}
-          <form onSubmit={handleSend} className="p-3.5 bg-slate-950/90 border-t border-slate-800 flex items-center gap-2.5">
+          <form onSubmit={handleSend} className="p-3.5 bg-surface border-t border-border flex items-center gap-2.5">
             <button
               type="button"
               onClick={() => {
@@ -294,7 +294,7 @@ export function AssistantPage() {
                 toast("Dictée vocale disponible sur WhatsApp : envoyez directement une note vocale.", "info");
               }}
               title="Notes vocales WhatsApp (Pro)"
-              className="p-2.5 text-emerald-400 hover:text-emerald-300 hover:bg-emerald-500/10 rounded-xl transition-all border border-emerald-500/20 shadow-xs cursor-pointer"
+              className="p-2.5 text-primary-text hover:bg-primary/10 rounded transition-colors border border-border cursor-pointer"
             >
               <Mic className="w-5 h-5" />
             </button>
@@ -304,12 +304,12 @@ export function AssistantPage() {
               disabled={isWebQuotaReached || loading}
               onChange={(e) => setInput(e.target.value)}
               placeholder={isWebQuotaReached ? "Limite mensuelle atteinte" : "Posez une question ou dictez : 'Créer une facture de 400€ pour Client X'..."}
-              className="flex-1 bg-surface text-text placeholder:text-muted border border-border focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/30 rounded-xl px-4 py-2.5 text-xs sm:text-sm outline-none transition-all shadow-inner font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+              className="flex-1 bg-bg text-text placeholder:text-muted border border-border-control/70 dark:border-border-control focus:border-primary focus:ring-2 focus:ring-primary/25 rounded px-4 py-2.5 text-sm outline-none transition-all font-medium disabled:opacity-50 disabled:cursor-not-allowed"
             />
             <button
               type="submit"
               disabled={isWebQuotaReached || !input.trim() || loading}
-              className="px-5 py-2.5 bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-500 hover:from-emerald-500 hover:to-teal-500 text-white rounded-xl text-xs sm:text-sm font-black flex items-center gap-2 transition-all shadow-lg shadow-emerald-950/40 disabled:opacity-40 disabled:pointer-events-none active:scale-95 border border-emerald-400/30 cursor-pointer"
+              className="px-5 py-2.5 bg-primary hover:bg-primary-hover text-white rounded text-sm font-semibold flex items-center gap-2 transition-colors shadow-sm disabled:opacity-40 disabled:pointer-events-none cursor-pointer"
             >
               <span>Envoyer</span>
               <Send className="w-4 h-4" />
@@ -320,9 +320,9 @@ export function AssistantPage() {
         {/* WhatsApp Pairing & Integration Sidebar */}
         <div className="space-y-6">
           {/* WhatsApp Copilot Card */}
-          <div className="bg-card rounded-2xl border border-border p-5 space-y-4 shadow-sm">
+          <div className="bg-surface rounded-card border border-border p-5 space-y-4 card-shadow">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-500 flex items-center justify-center">
+              <div className="w-10 h-10 rounded-card bg-primary/10 border border-primary/20 text-primary-text flex items-center justify-center">
                 <MessageSquare className="w-5 h-5" />
               </div>
               <div>
@@ -331,23 +331,23 @@ export function AssistantPage() {
               </div>
             </div>
 
-            <div className="p-3 rounded-xl bg-muted/40 border border-border space-y-3 text-xs">
+            <div className="p-3 rounded-card bg-surface-hover/50 border border-border space-y-3 text-xs">
               <div className="flex items-center justify-between text-muted">
                 <span>Statut du numéro :</span>
-                <span className="text-emerald-500 font-bold flex items-center gap-1">
+                <span className="text-success font-bold flex items-center gap-1">
                   <CheckCircle2 className="w-3.5 h-3.5" /> {company?.phone ? "Numéro connecté" : "En attente"}
                 </span>
               </div>
 
               <div>
-                <label className="text-[11px] font-bold text-muted mb-1 block">Numéro de mobile WhatsApp :</label>
+                <label className="text-xs font-bold text-muted mb-1 block">Numéro de mobile WhatsApp :</label>
                 <input
                   type="text"
                   placeholder="+33 6 12 34 56 78"
                   value={phoneInput}
                   disabled={!isPro}
                   onChange={(e) => setPhoneInput(e.target.value)}
-                  className="w-full bg-surface text-text font-mono text-xs px-3 py-2 rounded-lg border border-border focus:border-emerald-500 outline-none disabled:opacity-60"
+                  className="w-full bg-surface text-text font-mono text-sm px-3 py-2 rounded border border-border-control/70 dark:border-border-control focus:border-primary outline-none disabled:opacity-60"
                 />
               </div>
             </div>
@@ -360,7 +360,7 @@ export function AssistantPage() {
                     setUpgradeTargetPlan("pro");
                     setUpgradeModalOpen(true);
                   }}
-                  className="w-full py-2.5 px-4 bg-gradient-to-r from-amber-500 via-amber-600 to-amber-500 hover:from-amber-400 hover:to-amber-500 text-slate-950 font-black text-xs rounded-xl flex items-center justify-center gap-2 transition-all shadow-md cursor-pointer"
+                  className="w-full py-2.5 px-4 bg-primary hover:bg-primary-hover text-white font-semibold text-sm rounded flex items-center justify-center gap-2 transition-colors shadow-sm cursor-pointer"
                 >
                   <Sparkles className="w-4 h-4" />
                   Débloquer WhatsApp (Plan Pro)
@@ -370,7 +370,7 @@ export function AssistantPage() {
                   type="button"
                   onClick={handleActivateWhatsApp}
                   disabled={savingPhone}
-                  className="w-full py-2.5 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl flex items-center justify-center gap-2 transition-all shadow-xs cursor-pointer disabled:opacity-50"
+                  className="w-full py-2.5 px-4 bg-primary hover:bg-primary-hover text-white font-semibold text-sm rounded flex items-center justify-center gap-2 transition-colors shadow-sm cursor-pointer disabled:opacity-50"
                 >
                   <Phone className="w-4 h-4" />
                   {savingPhone ? "Activation..." : "Activer & Ouvrir le Pilote WhatsApp"}

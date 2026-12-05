@@ -27,9 +27,9 @@ export function StatCard({
     return (
       <Card className={cn("p-3.5 sm:p-4 h-full flex flex-col justify-between", className)}>
         <div>
-          <div className="flex items-center justify-between gap-1 mb-1">
-            <p className="text-xs text-muted font-semibold truncate">{label}</p>
-            {icon && <span className="text-primary/70 scale-90">{icon}</span>}
+          <div className="flex items-center justify-between gap-1 mb-1.5">
+            <p className="text-xs text-muted font-semibold uppercase tracking-wide truncate">{label}</p>
+            {icon && <span className="text-primary-text/80">{icon}</span>}
           </div>
           <div className="flex items-baseline justify-between gap-1 flex-wrap">
             <Amount value={value} size="md" />

@@ -7,6 +7,22 @@ import { Crown, ShieldAlert, Menu, X, ArrowLeft } from "lucide-react";
 
 import { FactPulseTokenBanner } from "./FactPulseTokenBanner";
 
+const ADMIN_PAGE_TITLES: Array<{ prefix: string; title: string }> = [
+  { prefix: "/admin/errors", title: "Erreurs | Admin Bylz" },
+  { prefix: "/admin/logs", title: "Logs Techniques | Admin Bylz" },
+  { prefix: "/admin/emails", title: "E-mails | Admin Bylz" },
+  { prefix: "/admin/support", title: "Support | Admin Bylz" },
+  { prefix: "/admin/users/", title: "Fiche Utilisateur | Admin Bylz" },
+  { prefix: "/admin/users", title: "Utilisateurs | Admin Bylz" },
+  { prefix: "/admin/seo", title: "SEO & Search Console | Admin Bylz" },
+  { prefix: "/admin/blog/editor", title: "Éditeur Blog | Admin Bylz" },
+  { prefix: "/admin/blog", title: "Articles Blog | Admin Bylz" },
+  { prefix: "/admin/ventes", title: "Ventes & Revenus | Admin Bylz" },
+  { prefix: "/admin/reach", title: "Audience & Trafic | Admin Bylz" },
+  { prefix: "/admin/offres", title: "Offres & Plans | Admin Bylz" },
+  { prefix: "/admin/admins", title: "Administrateurs | Admin Bylz" },
+];
+
 export function AdminLayout() {
   const { realProfile, profile, user, isImpersonating } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -16,9 +32,14 @@ export function AdminLayout() {
   const isOwnerEmail = user?.email?.toLowerCase() === "matthiasollivier123@gmail.com";
   const isSuperAdmin = activeProfile?.admin_role === "super_admin" || isOwnerEmail;
 
-  // Auto-close mobile drawer on route change
+  // Auto-close mobile drawer on route change & update dedicated admin title
   useEffect(() => {
     setMobileMenuOpen(false);
+  }, [location.pathname]);
+
+  useEffect(() => {
+    const matched = ADMIN_PAGE_TITLES.find((item) => location.pathname.startsWith(item.prefix));
+    document.title = matched ? matched.title : "Administration | Bylz";
   }, [location.pathname]);
 
   return (
