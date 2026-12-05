@@ -1,6 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.57.4";
 import { checkWebAiMonthlyQuota, checkWhatsAppMonthlyQuota } from "./prepared_server_quota.ts";
+import { logEdgeFunctionError } from "../_shared/log-error.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -1492,6 +1493,7 @@ Sinon, réponds de manière concise, précise et amicale en français sur WhatsA
     );
   } catch (err: any) {
     console.error("WhatsApp Webhook error:", err);
+    await logEdgeFunctionError({ functionName: "whatsapp-webhook", err, req });
     const errDetail = err?.stack || err?.message || String(err);
     dbg(`[CRITICAL ERROR] ${errDetail}`);
 

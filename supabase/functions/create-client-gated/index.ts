@@ -1,5 +1,6 @@
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
 import { createClient } from 'npm:@supabase/supabase-js@2.49.1';
+import { logEdgeFunctionError } from '../_shared/log-error.ts';
 
 const supabase = createClient(
   Deno.env.get('SUPABASE_URL') ?? '',
@@ -89,6 +90,7 @@ Deno.serve(async (req) => {
     return corsResponse({ client: newClient });
   } catch (error: any) {
     console.error(`Create client gated error: ${error.message}`);
+    await logEdgeFunctionError({ functionName: 'create-client-gated', err: error, req });
     return corsResponse({ error: error.message }, 500);
   }
 });

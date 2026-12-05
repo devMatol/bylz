@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { requireOperator, unauthorized } from "../_shared/require-operator.ts";
+import { logEdgeFunctionError } from "../_shared/log-error.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -117,6 +118,7 @@ Retournez STRICTEMENT un tableau JSON de 6 objets respectant cette structure exa
     });
   } catch (err: any) {
     console.error("Error in blog-suggest-topics:", err);
+    await logEdgeFunctionError({ functionName: "blog-suggest-topics", err, req });
     return new Response(JSON.stringify({ error: err.message || "Erreur interne" }), {
       status: 500,
       headers: { ...corsHeaders, "Content-Type": "application/json" },

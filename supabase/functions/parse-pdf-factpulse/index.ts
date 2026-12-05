@@ -5,6 +5,7 @@ import {
   redactFactPulseSecrets,
   resolveCompanyFactPulseClientUid,
 } from "../_shared/factpulse-client.ts";
+import { logEdgeFunctionError } from "../_shared/log-error.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -121,6 +122,7 @@ serve(async (req) => {
   } catch (err: any) {
     const safeMsg = redactFactPulseSecrets(err?.message || "Erreur interne");
     console.error("Error in parse-pdf-factpulse:", safeMsg);
+    await logEdgeFunctionError({ functionName: "parse-pdf-factpulse", err, req });
     return new Response(
       JSON.stringify({ error: safeMsg }),
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }

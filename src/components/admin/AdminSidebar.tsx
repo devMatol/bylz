@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { NavLink, Link, useNavigate } from "react-router-dom";
 import {
   TrendingUp,
@@ -7,6 +8,7 @@ import {
   ShieldCheck,
   LifeBuoy,
   FileText,
+  AlertTriangle,
   ArrowLeft,
   Crown,
   Shield,
@@ -14,6 +16,7 @@ import {
   BarChart3,
 } from "lucide-react";
 import { useAuth } from "../../contexts/AuthContext";
+import { supabase } from "../../lib/supabase";
 import { cn } from "../../lib/utils";
 
 interface AdminSidebarProps {
@@ -28,6 +31,29 @@ export function AdminSidebar({ onItemClick, isMobile = false }: AdminSidebarProp
   const activeProfile = realProfile || profile;
   const isOwnerEmail = user?.email?.toLowerCase() === "matthiasollivier123@gmail.com";
   const isSuperAdmin = activeProfile?.admin_role === "super_admin" || isOwnerEmail;
+  const [unresolvedErrorCount, setUnresolvedErrorCount] = useState<number>(0);
+
+  useEffect(() => {
+    let active = true;
+    const fetchCount = async () => {
+      try {
+        const { data, error } = await supabase.rpc("get_admin_errors_summary_24h");
+        if (!error && data && active && typeof (data as { unresolved_count?: unknown }).unresolved_count === "number") {
+          setUnresolvedErrorCount((data as { unresolved_count: number }).unresolved_count);
+        }
+      } catch {
+        // Ignorer si la RPC n'est pas encore disponible
+      }
+    };
+
+    void fetchCount();
+    const onUpdated = () => void fetchCount();
+    window.addEventListener("bylz:admin-errors-updated", onUpdated);
+    return () => {
+      active = false;
+      window.removeEventListener("bylz:admin-errors-updated", onUpdated);
+    };
+  }, []);
 
   const adminNavItems = [
     { label: "Portée & Reach", path: "/admin/reach", icon: BarChart3 },
@@ -40,6 +66,7 @@ export function AdminSidebar({ onItemClick, isMobile = false }: AdminSidebarProp
     { label: "Administrateurs", path: "/admin/admins", icon: ShieldCheck, superAdminOnly: true },
     { label: "Support", path: "/admin/support", icon: LifeBuoy },
     { label: "Logs d'audit", path: "/admin/logs", icon: FileText },
+    { label: "Erreurs", path: "/admin/errors", icon: AlertTriangle, showErrorBadge: true },
   ];
 
   const handleSignOut = async () => {
@@ -95,6 +122,14 @@ export function AdminSidebar({ onItemClick, isMobile = false }: AdminSidebarProp
             >
               <Icon className="w-4 h-4 text-rose-400 flex-shrink-0" />
               <span>{item.label}</span>
+              {"showErrorBadge" in item && item.showErrorBadge && unresolvedErrorCount > 0 && (
+                <span
+                  aria-label={`${unresolvedErrorCount} erreurs non résolues`}
+                  className="ml-auto px-1.5 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-bold leading-none"
+                >
+                  {unresolvedErrorCount > 99 ? "99+" : unresolvedErrorCount}
+                </span>
+              )}
               {item.superAdminOnly && (
                 <span title="Super Admin uniquement">
                   <Shield className="w-3 h-3 ml-auto text-amber-400/80" />

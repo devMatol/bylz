@@ -2,6 +2,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.57.4";
 import * as jose from "npm:jose@5.9.6";
 import { requireOperator, resolveCaller, unauthorized } from "../_shared/require-operator.ts";
+import { logEdgeFunctionError } from "../_shared/log-error.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -338,6 +339,7 @@ Deno.serve(async (req: Request) => {
     );
   } catch (err: any) {
     console.error("Sync bank transactions error:", err);
+    await logEdgeFunctionError({ functionName: "sync-bank-transactions", err, req });
     return new Response(
       JSON.stringify({ error: err.message || "Erreur lors de la synchronisation bancaire" }),
       { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }

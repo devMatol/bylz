@@ -183,6 +183,9 @@ const AdminSupportPage = lazy(() =>
 const AdminLogsPage = lazy(() =>
   import("./pages/admin/AdminLogsPage").then((m) => ({ default: m.AdminLogsPage }))
 );
+const AdminErrorsPage = lazy(() =>
+  import("./pages/admin/AdminErrorsPage").then((m) => ({ default: m.AdminErrorsPage }))
+);
 const AdminBlogListPage = lazy(() =>
   import("./pages/admin/AdminBlogListPage").then((m) => ({ default: m.AdminBlogListPage }))
 );
@@ -433,6 +436,7 @@ function App() {
                   <Route path="support" element={<AdminSupportPage />} />
                   <Route path="emails" element={<AdminEmailsPage />} />
                   <Route path="logs" element={<AdminLogsPage />} />
+                  <Route path="errors" element={<AdminErrorsPage />} />
 
                   {/* Super Admin Only Sub-Routes */}
                   <Route element={<AdminRoute requireSuperAdmin />}>

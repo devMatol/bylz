@@ -16,6 +16,7 @@ import {
   getPaStatusRank,
   sanitizeWebhookPayload,
 } from "../_shared/factpulse-helpers.ts";
+import { logEdgeFunctionError } from "../_shared/log-error.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -320,6 +321,7 @@ serve(async (req) => {
     );
   } catch (err: any) {
     console.error("Erreur lors du traitement du webhook FactPulse:", err);
+    await logEdgeFunctionError({ functionName: "factpulse-webhook", err, req, severity: "critical" });
     return new Response(
       JSON.stringify({ error: "Erreur interne lors du traitement du webhook." }),
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }

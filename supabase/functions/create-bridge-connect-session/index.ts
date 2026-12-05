@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.57.4";
+import { logEdgeFunctionError } from "../_shared/log-error.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -184,6 +185,7 @@ Deno.serve(async (req: Request) => {
     });
   } catch (err: any) {
     console.error("create-bridge-connect-session error:", err);
+    await logEdgeFunctionError({ functionName: "create-bridge-connect-session", err, req });
     return new Response(JSON.stringify({ error: err.message }), {
       status: 500,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
