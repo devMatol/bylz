@@ -147,15 +147,11 @@ serve(async (req) => {
       );
     }
 
-    // Garde-fou strict fail-closed (FACTPULSE_ALLOW_PRODUCTION)
-    // Si l'entreprise a terminé le raccordement PA (pa_connected/directory_active), on ne la bloque plus par FACTPULSE_ALLOWED_COMPANY_IDS
-    const hasConnectedPa =
-      invoice.company.factpulse_connection_status === "pa_connected" ||
-      invoice.company.factpulse_connection_status === "directory_active";
+    // Garde-fou strict fail-closed (FACTPULSE_ALLOW_PRODUCTION et FACTPULSE_ALLOWED_COMPANY_IDS en phase pilote)
     const allowCheck = isFactPulseTransmissionAllowed(
       Deno.env.get("FACTPULSE_ALLOW_PRODUCTION"),
       invoice.company_id,
-      hasConnectedPa ? null : Deno.env.get("FACTPULSE_ALLOWED_COMPANY_IDS")
+      Deno.env.get("FACTPULSE_ALLOWED_COMPANY_IDS")
     );
     if (!allowCheck.allowed) {
       console.warn("⚠️ Transmission FactPulse bloquée par FACTPULSE_ALLOW_PRODUCTION !== 'true'");

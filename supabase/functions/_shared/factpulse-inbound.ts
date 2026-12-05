@@ -574,6 +574,7 @@ export async function runInboundInvoiceBatch(deps: InboundBatchDeps): Promise<In
     defaultClientUid = null,
     legacyCompanyIds = null,
     allowProduction,
+    allowedCompanyIds,
     triggeredBy = "cron",
   } = deps;
 
@@ -643,6 +644,10 @@ export async function runInboundInvoiceBatch(deps: InboundBatchDeps): Promise<In
   }
 
   const allCompanies = (rawCompanies || []) as InboundCompanyRecord[];
+  const allowedList = (allowedCompanyIds || "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean);
 
   const eligibleCompanies = allCompanies.filter((c) => {
     const hasSiren = extractSirenFromValue(c.siren || c.siret).length === 9;
@@ -651,6 +656,7 @@ export async function runInboundInvoiceBatch(deps: InboundBatchDeps): Promise<In
       c.factpulse_connection_status === "pa_connected" ||
       c.factpulse_connection_status === "directory_active";
     if (!statusOk) return false;
+    if (allowedList.length > 0 && !allowedList.includes(c.id)) return false;
     const resolvedUid = resolveCompanyFactPulseClientUid(c, defaultClientUid, legacyCompanyIds);
     return Boolean(resolvedUid);
   });
@@ -750,7 +756,8 @@ export async function runInboundInvoiceBatch(deps: InboundBatchDeps): Promise<In
           legacyCompanyIds,
           companies: groupCompanies,
           allowProduction,
-          bypassAllowedCompanyIds: true,
+          allowedCompanyIds,
+          bypassAllowedCompanyIds: allowedList.length === 0,
           refreshToken: refreshGroupToken,
         });
         if (res.status === "created") invoicesCreated++;

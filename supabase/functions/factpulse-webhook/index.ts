@@ -193,7 +193,8 @@ serve(async (req) => {
         legacyCompanyIds: legacyIds,
         companies: candidateCompanies,
         allowProduction,
-        bypassAllowedCompanyIds: true,
+        allowedCompanyIds: Deno.env.get("FACTPULSE_ALLOWED_COMPANY_IDS") || null,
+        bypassAllowedCompanyIds: false,
         refreshToken: () =>
           getOrRefreshFactPulseToken(true, {
             clientUid: targetClientUid!,

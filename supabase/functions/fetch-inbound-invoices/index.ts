@@ -43,6 +43,7 @@ serve(async (req) => {
     defaultClientUid: Deno.env.get("FACTPULSE_CLIENT_UID") || null,
     legacyCompanyIds: Deno.env.get("FACTPULSE_LEGACY_COMPANY_IDS") || null,
     allowProduction: Deno.env.get("FACTPULSE_ALLOW_PRODUCTION") || null,
+    allowedCompanyIds: Deno.env.get("FACTPULSE_ALLOWED_COMPANY_IDS") || null,
     triggeredBy,
   });
 
