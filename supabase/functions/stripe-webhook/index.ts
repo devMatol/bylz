@@ -2,6 +2,7 @@ import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
 import Stripe from 'npm:stripe@17.7.0';
 import { createClient } from 'npm:@supabase/supabase-js@2.49.1';
 import { sendGa4Event } from '../_shared/ga4.ts';
+import { logEdgeFunctionError } from '../_shared/log-error.ts';
 
 const stripeSecret = Deno.env.get('STRIPE_SECRET_KEY')!;
 const stripeWebhookSecret = Deno.env.get('STRIPE_WEBHOOK_SECRET')!;
@@ -75,6 +76,7 @@ Deno.serve(async (req) => {
     return Response.json({ received: true });
   } catch (error: any) {
     console.error('Error processing webhook:', error);
+    await logEdgeFunctionError({ functionName: 'stripe-webhook', source: 'stripe', severity: 'critical', err: error, req });
     return Response.json({ error: error.message }, { status: 500 });
   }
 });

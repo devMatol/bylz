@@ -1,6 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.0";
 import * as djwt from "https://deno.land/x/djwt@v2.8/mod.ts";
+import { logEdgeFunctionError } from "../_shared/log-error.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -485,6 +486,7 @@ Retournez STRICTEMENT un objet JSON valide avec cette structure :
     );
   } catch (err: any) {
     console.error("Auto-Publish Blog Error:", err);
+    await logEdgeFunctionError({ functionName: "auto-publish-blog", err, req });
     return new Response(JSON.stringify({ error: err.message }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
       status: 500,

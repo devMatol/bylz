@@ -1,6 +1,7 @@
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
 import Stripe from 'npm:stripe@17.7.0';
 import { createClient } from 'npm:@supabase/supabase-js@2.49.1';
+import { logEdgeFunctionError } from '../_shared/log-error.ts';
 
 const supabase = createClient(
   Deno.env.get('SUPABASE_URL') ?? '',
@@ -155,6 +156,7 @@ Deno.serve(async (req) => {
     return corsResponse({ url: accountLink.url, accountId: connectAccountId });
   } catch (error: any) {
     console.error(`Create connect account error: ${error.message}`);
+    await logEdgeFunctionError({ functionName: 'create-connect-account', err: error, req });
     let msg = error?.message || "Erreur lors de la création du compte Stripe Connect";
     if (msg.includes("signed up for Connect")) {
       msg = "Stripe Connect n'est pas encore activé sur votre compte Stripe. Rendez-vous sur https://dashboard.stripe.com/connect et cliquez sur 'Activer Connect' pour débloquer les comptes connectés.";

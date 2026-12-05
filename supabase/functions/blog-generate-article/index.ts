@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { requireOperator, unauthorized } from "../_shared/require-operator.ts";
+import { logEdgeFunctionError } from "../_shared/log-error.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -139,6 +140,7 @@ Remplissez les champs de retour structuré demandés par le schéma de réponse.
     });
   } catch (err: any) {
     console.error("Error in blog-generate-article:", err);
+    await logEdgeFunctionError({ functionName: "blog-generate-article", err, req });
     return new Response(JSON.stringify({ error: err.message || "Erreur interne" }), {
       status: 500,
       headers: { ...corsHeaders, "Content-Type": "application/json" },

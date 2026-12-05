@@ -19,6 +19,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.57.4";
 import { PDFDocument, rgb, StandardFonts } from "npm:pdf-lib@1.17.1";
+import { logEdgeFunctionError } from "../_shared/log-error.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -786,6 +787,7 @@ Deno.serve(async (req: Request) => {
     });
   } catch (err: any) {
     console.error("send-email Edge Function error:", err);
+    await logEdgeFunctionError({ functionName: "send-email", source: "email", err, req });
     return new Response(
       JSON.stringify({ error: err?.message || "Erreur interne", stack: String(err?.stack || "") }),
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }

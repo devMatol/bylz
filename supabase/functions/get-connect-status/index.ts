@@ -1,6 +1,7 @@
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
 import Stripe from 'npm:stripe@17.7.0';
 import { createClient } from 'npm:@supabase/supabase-js@2.49.1';
+import { logEdgeFunctionError } from '../_shared/log-error.ts';
 
 const supabase = createClient(
   Deno.env.get('SUPABASE_URL') ?? '',
@@ -80,6 +81,7 @@ Deno.serve(async (req) => {
     });
   } catch (error: any) {
     console.error(`Get connect status error: ${error.message}`);
+    await logEdgeFunctionError({ functionName: 'get-connect-status', err: error, req });
     return corsResponse({ error: error.message }, 500);
   }
 });

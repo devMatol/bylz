@@ -2,6 +2,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.0";
 import { getOrRefreshFactPulseToken, redactFactPulseSecrets } from "../_shared/factpulse-client.ts";
 import { requireOperator, unauthorized } from "../_shared/require-operator.ts";
+import { logEdgeFunctionError } from "../_shared/log-error.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -32,6 +33,7 @@ serve(async (req) => {
     } catch (err: any) {
       isValid = false;
       lastError = redactFactPulseSecrets(err?.message || "Erreur de connexion FactPulse");
+      await logEdgeFunctionError({ functionName: "check-factpulse-token", err, req, severity: "critical" });
     }
 
     await supabase.from("factpulse_status").upsert({
@@ -46,6 +48,7 @@ serve(async (req) => {
       { headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   } catch (err: any) {
+    await logEdgeFunctionError({ functionName: "check-factpulse-token", err, req, severity: "critical" });
     return new Response(
       JSON.stringify({ error: redactFactPulseSecrets(err?.message || "Erreur interne") }),
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }

@@ -1,6 +1,7 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2.57.4";
 import { requireOperator, unauthorized } from "../_shared/require-operator.ts";
+import { logEdgeFunctionError } from "../_shared/log-error.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -267,9 +268,32 @@ Deno.serve(async (req: Request) => {
               reply_to: company?.email || "support@bylz.fr",
             }),
           });
-          if (resendRes.ok) emailSuccess = true;
+          if (resendRes.ok) {
+            emailSuccess = true;
+          } else {
+            const errTxt = await resendRes.text().catch(() => "");
+            errors.push(`Email send failed for invoice ${inv.number}: HTTP ${resendRes.status}`);
+            await logEdgeFunctionError({
+              functionName: "process-scheduled-reminders",
+              source: "reminder",
+              err: new Error(`Resend HTTP ${resendRes.status}: ${errTxt}`),
+              req,
+              companyId: company?.id || null,
+              userId: company?.user_id || null,
+              details: { invoice_id: inv.id, invoice_number: inv.number },
+            });
+          }
         } catch (e: any) {
           errors.push(`Email send failed for invoice ${inv.number}: ${e.message}`);
+          await logEdgeFunctionError({
+            functionName: "process-scheduled-reminders",
+            source: "reminder",
+            err: e,
+            req,
+            companyId: company?.id || null,
+            userId: company?.user_id || null,
+            details: { invoice_id: inv.id, invoice_number: inv.number },
+          });
         }
       } else {
         emailSuccess = true; // Simulated in test/dev
@@ -312,6 +336,7 @@ Deno.serve(async (req: Request) => {
     );
   } catch (err: any) {
     console.error("Error in process-scheduled-reminders edge function:", err);
+    await logEdgeFunctionError({ functionName: "process-scheduled-reminders", source: "reminder", err, req, severity: "critical" });
     return new Response(
       JSON.stringify({ error: err.message }),
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }

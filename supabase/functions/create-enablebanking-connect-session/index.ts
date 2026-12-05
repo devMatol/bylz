@@ -1,6 +1,7 @@
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
 import { createClient } from 'npm:@supabase/supabase-js@2.49.1';
 import * as jose from 'npm:jose@5.9.6';
+import { logEdgeFunctionError } from '../_shared/log-error.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -192,6 +193,7 @@ Deno.serve(async (req: Request) => {
     );
   } catch (err: any) {
     console.error('Create Enable Banking connect session error:', err);
+    await logEdgeFunctionError({ functionName: 'create-enablebanking-connect-session', err, req });
     return new Response(
       JSON.stringify({ error: err.message || 'Erreur serveur interne' }),
       { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }

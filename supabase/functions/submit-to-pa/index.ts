@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.0";
 import { encode as base64Encode, decode as base64Decode } from "https://deno.land/std@0.168.0/encoding/base64.ts";
+import { logEdgeFunctionError } from "../_shared/log-error.ts";
 import { callFactPulseApi, redactFactPulseSecrets } from "../_shared/factpulse-client.ts";
 import {
   validateFactPulseAddress,
@@ -511,6 +512,14 @@ serve(async (req) => {
     );
   } catch (err: any) {
     console.error("Error in submit-to-pa Edge Function:", err);
+    await logEdgeFunctionError({
+      functionName: "submit-to-pa",
+      source: "factpulse_submission",
+      severity: "critical",
+      err,
+      req,
+      details: invoiceId ? { invoice_id: invoiceId } : undefined,
+    });
     return new Response(
       JSON.stringify({
         success: false,

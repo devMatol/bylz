@@ -1,5 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.0";
 import * as djwt from "https://deno.land/x/djwt@v2.8/mod.ts";
+import { logEdgeFunctionError } from "../_shared/log-error.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -262,6 +263,7 @@ Deno.serve(async (req: Request) => {
     );
   } catch (err: any) {
     console.error("GSC Sync & Indexing Error:", err);
+    await logEdgeFunctionError({ functionName: "fetch-gsc-data", err, req });
     return new Response(JSON.stringify({ error: err.message }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
       status: 500,
