@@ -311,7 +311,7 @@ export function AutoRemindersSection() {
                 >
                   <div className="flex items-center space-x-3">
                     <div className={`w-9 h-9 rounded-xl font-black text-xs flex items-center justify-center flex-shrink-0 ${
-                      isRuleActive ? "bg-primary/10 text-primary dark:text-blue-300 dark:bg-blue-950/50" : "bg-muted/20 text-muted"
+                      isRuleActive ? "bg-primary/10 text-primary-text dark:text-blue-300 dark:bg-blue-950/50" : "bg-surface-muted text-muted"
                     }`}>
                       J+{rule.delay_days}
                     </div>
@@ -504,7 +504,7 @@ export function AutoRemindersSection() {
           </div>
 
           {/* Interactive Variables Section */}
-          <div className="bg-slate-900 border border-slate-800 rounded-xl p-3 space-y-2">
+          <div className="bg-surface-muted border border-border rounded-xl p-3 space-y-2">
             <span className="block text-xs font-bold text-muted uppercase tracking-wider">
               Variables de personnalisation
             </span>
@@ -607,7 +607,7 @@ export function AutoRemindersSection() {
                       <td className="p-3 text-text font-medium whitespace-nowrap">
                         {formatDateShort(h.sent_at)}
                       </td>
-                      <td className="p-3 font-mono font-bold text-text whitespace-nowrap">
+                      <td className="p-3 tabular-nums font-bold text-text whitespace-nowrap">
                         {h.invoice_number}
                       </td>
                       <td className="p-3 text-text font-semibold truncate max-w-[140px]">

@@ -252,7 +252,7 @@ export function AdminSupportPage() {
           {/* Tickets Queue List */}
           <div className="lg:col-span-5 space-y-3">
             {filteredTickets.length === 0 ? (
-              <Card className="bg-slate-900 border-slate-800 p-8 text-center text-slate-500 text-xs">
+              <Card className="bg-slate-900 border-slate-800 p-8 text-center text-slate-400 text-xs">
                 Aucun ticket correspondant
               </Card>
             ) : (
@@ -372,7 +372,7 @@ export function AdminSupportPage() {
                           <span className={isAdminAuthor ? "text-rose-300" : "text-slate-300"}>
                             {isAdminAuthor ? " Support Bylz (Vous)" : selectedTicket.user_email}
                           </span>
-                          <span className="text-slate-500 font-mono">{formatDateShort(m.created_at)}</span>
+                          <span className="text-slate-400 font-mono">{formatDateShort(m.created_at)}</span>
                         </div>
                         <p className="text-slate-200 leading-relaxed font-normal whitespace-pre-wrap">
                           {m.body}
@@ -406,7 +406,7 @@ export function AdminSupportPage() {
                 </form>
               </Card>
             ) : (
-              <Card className="bg-slate-900 border-slate-800 p-12 text-center text-slate-500 text-xs">
+              <Card className="bg-slate-900 border-slate-800 p-12 text-center text-slate-400 text-xs">
                 Sélectionnez un ticket dans la liste pour afficher la conversation
               </Card>
             )}

@@ -31,21 +31,21 @@ export function ThresholdGaugeCard({
 
   const statusConfig = {
     safe: {
-      badgeText: "Périmètre Sécurisé",
+      badgeText: "Périmètre sécurisé",
       badgeClass: "bg-emerald-500/10 text-emerald-800 dark:text-emerald-400 border-emerald-500/30",
-      barClass: "from-emerald-500 to-teal-400 shadow-emerald-500/20",
+      barClass: "from-primary to-primary-hover shadow-primary/20",
       icon: CheckCircle2,
-      glow: "shadow-emerald-500/5 border-emerald-500/20",
+      glow: "border-border",
     },
     warning: {
-      badgeText: "Vigilance Seuil",
+      badgeText: "Vigilance seuil",
       badgeClass: "bg-amber-500/10 text-amber-800 dark:text-amber-400 border-amber-500/30 animate-pulse",
       barClass: "from-amber-500 to-yellow-400 shadow-amber-500/20",
       icon: AlertTriangle,
       glow: "shadow-amber-500/10 border-amber-500/30",
     },
     danger: {
-      badgeText: "Attention : Seuil Frôlé / Dépassé",
+      badgeText: "Attention : seuil frôlé ou dépassé",
       badgeClass: "bg-rose-500/15 text-rose-800 dark:text-rose-400 border-rose-500/30 animate-bounce",
       barClass: "from-rose-500 to-red-600 shadow-rose-500/30",
       icon: ShieldAlert,
@@ -65,8 +65,8 @@ export function ThresholdGaugeCard({
       {/* Background Accent Gradient */}
       <div
         className={cn(
-          "absolute -right-16 -top-16 h-36 w-36 rounded-full blur-3xl opacity-20 pointer-events-none",
-          status === "safe" && "bg-emerald-500",
+          "absolute -right-16 -top-16 h-36 w-36 rounded-full blur-3xl opacity-15 pointer-events-none",
+          status === "safe" && "bg-primary",
           status === "warning" && "bg-amber-500",
           status === "danger" && "bg-rose-500"
         )}
@@ -110,11 +110,11 @@ export function ThresholdGaugeCard({
       </div>
 
       {/* Visual Multi-layer Progress Bar */}
-      <div className="relative h-3.5 w-full rounded-full bg-slate-800/80 p-0.5 overflow-hidden border border-border">
+      <div className="relative h-3.5 w-full rounded-full bg-slate-200 dark:bg-slate-700 p-0.5 overflow-hidden border border-border">
         {/* Projected Value Ghost Bar */}
         {percentProjected > percentUsed && (
           <div
-            className="absolute left-0 top-0 bottom-0 rounded-full bg-white/15 transition-all duration-500"
+            className="absolute left-0 top-0 bottom-0 rounded-full bg-slate-400/30 dark:bg-white/20 transition-all duration-500"
             style={{ width: `${Math.min(100, percentProjected)}%` }}
             title={`Estimation fin d'année : ${percentProjected.toFixed(1).replace(".", ",")} %`}
           />

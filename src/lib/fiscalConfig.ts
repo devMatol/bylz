@@ -2,8 +2,9 @@
  * Configuration fiscale et sociale officielle pour les micro-entreprises (2026)
  * Sources : impots.gouv.fr (Art. 293 B CGI) & urssaf.fr / autoentrepreneur.urssaf.fr
  */
-import type { ActivityType } from "../types/database";
-import { VAT_THRESHOLDS_2026, URSSAF_RATES_2026 } from "./constants";
+import type { ActivityType } from "../types/database.ts";
+import { VAT_THRESHOLDS_2026, URSSAF_RATES_2026 } from "./constants.ts";
+import { MICRO_CA_CEILINGS_2026 } from "./fiscalRates.ts";
 
 export const FISCAL_YEAR = 2026;
 
@@ -20,11 +21,11 @@ export const VAT_THRESHOLDS = {
 } as const;
 
 /**
- * Plafonds de chiffre d'affaires du régime micro-entreprise
+ * Plafonds de chiffre d'affaires du régime micro-entreprise (2026)
  */
 export const MICRO_THRESHOLDS = {
-  service: 77700,
-  goods: 188700,
+  service: MICRO_CA_CEILINGS_2026.services,
+  goods: MICRO_CA_CEILINGS_2026.sales,
 } as const;
 
 /**

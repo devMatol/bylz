@@ -179,7 +179,7 @@ export function AdminEmailsPage() {
             <CheckCircle2 className="w-4 h-4 text-emerald-500" />
           </div>
           <p className="text-2xl font-black text-white">{totalSent}</p>
-          <p className="text-[11px] text-slate-500">Transmis avec succès via Resend API</p>
+          <p className="text-[11px] text-slate-400">Transmis avec succès via Resend API</p>
         </Card>
 
         {/* KPI Card 2 */}
@@ -189,7 +189,7 @@ export function AdminEmailsPage() {
             <AlertTriangle className="w-4 h-4 text-rose-500" />
           </div>
           <p className="text-2xl font-black text-rose-400">{totalFailed}</p>
-          <p className="text-[11px] text-slate-500">Nécessitent un réenvoi ou vérification de l'adresse</p>
+          <p className="text-[11px] text-slate-400">Nécessitent un réenvoi ou vérification de l'adresse</p>
         </Card>
 
         {/* Admin Logo Config Card */}
@@ -244,7 +244,7 @@ export function AdminEmailsPage() {
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
           {/* Search */}
           <div className="relative w-full sm:w-80">
-            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
+            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
             <input
               type="text"
               placeholder="Rechercher par e-mail ou objet..."
@@ -300,13 +300,13 @@ export function AdminEmailsPage() {
             <tbody className="divide-y divide-slate-800/60 bg-slate-900/40">
               {loading ? (
                 <tr>
-                  <td colSpan={6} className="py-12 text-center text-slate-500">
+                  <td colSpan={6} className="py-12 text-center text-slate-400">
                     Chargement des logs d'envoi...
                   </td>
                 </tr>
               ) : filteredLogs.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="py-12 text-center text-slate-500">
+                  <td colSpan={6} className="py-12 text-center text-slate-400">
                     Aucun e-mail correspondant aux critères.
                   </td>
                 </tr>
@@ -351,7 +351,7 @@ export function AdminEmailsPage() {
                         {log.resend_id ? (
                           <span className="text-rose-300 font-bold">{log.resend_id}</span>
                         ) : (
-                          <span className="text-slate-600">-</span>
+                          <span className="text-slate-400">-</span>
                         )}
                       </td>
 

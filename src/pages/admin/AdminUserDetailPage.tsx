@@ -321,7 +321,7 @@ export function AdminUserDetailPage() {
               </div>
             </div>
           ) : (
-            <p className="text-xs text-slate-500 py-4 text-center">
+            <p className="text-xs text-slate-400 py-4 text-center">
               L'utilisateur n'a pas encore complété la fiche entreprise.
             </p>
           )}

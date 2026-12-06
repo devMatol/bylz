@@ -180,7 +180,7 @@ export function UrssafPage() {
 
   return (
     <PageContainer
-      title="Pilotage Fiscal & Déclarations"
+      title="Pilotage fiscal et déclarations"
       subtitle="Suivi des plafonds, prévisionnel de TVA et déclarations"
     >
       <div className="relative">
@@ -204,7 +204,7 @@ export function UrssafPage() {
             )}
           >
             <BarChart3 className="w-4 h-4" />
-            <span>📊 Plafonds & Projections</span>
+            <span>Plafonds et projections</span>
           </button>
 
           <button
@@ -218,7 +218,7 @@ export function UrssafPage() {
             )}
           >
             <Calculator className="w-4 h-4" />
-            <span>💶 TVA & Déclarations</span>
+            <span>TVA et déclarations</span>
           </button>
 
 
@@ -235,7 +235,7 @@ export function UrssafPage() {
               )}
             >
               <Landmark className="w-4 h-4" />
-              <span>🏦 Cotisations URSSAF</span>
+              <span>Cotisations URSSAF</span>
             </button>
           )}
         </div>
@@ -282,7 +282,7 @@ export function UrssafPage() {
               <div className={cn("grid grid-cols-1 gap-6", !isUrssafExempt && "lg:grid-cols-2")}>
                 {!isUrssafExempt && (
                   <ThresholdGaugeCard
-                    title="Plafond Chiffre d'Affaires Micro-Entreprise"
+                    title="Plafond de chiffre d'affaires micro-entreprise"
                     subtitle={fiscalMetrics.caConfig.taxBoxLabel}
                     currentValue={fiscalMetrics.ytdCollected}
                     thresholdLimit={fiscalMetrics.caConfig.caCeiling}
@@ -300,7 +300,7 @@ export function UrssafPage() {
                   />
                 ) : (
                   <ThresholdGaugeCard
-                    title="Seuil de Franchise en Base de TVA"
+                    title="Seuil de franchise en base de TVA"
                     subtitle={`TVA non applicable jusqu'à ${fiscalMetrics.caConfig.tvaBase.toLocaleString("fr-FR")} € / Seuil majoré ${fiscalMetrics.caConfig.tvaMax.toLocaleString("fr-FR")} €`}
                     currentValue={fiscalMetrics.ytdCollected}
                     thresholdLimit={fiscalMetrics.caConfig.tvaBase}
@@ -332,7 +332,7 @@ export function UrssafPage() {
 
               {/* Suivi des seuils de franchise TVA */}
               <ThresholdGaugeCard
-                title="Seuil de Franchise en Base de TVA"
+                title="Seuil de franchise en base de TVA"
                 subtitle={`TVA non applicable jusqu'à ${fiscalMetrics.caConfig.tvaBase.toLocaleString("fr-FR")} € / Seuil majoré ${fiscalMetrics.caConfig.tvaMax.toLocaleString("fr-FR")} €`}
                 currentValue={fiscalMetrics.ytdCollected}
                 thresholdLimit={fiscalMetrics.caConfig.tvaBase}
@@ -351,7 +351,7 @@ export function UrssafPage() {
                 <div className="w-12 h-12 rounded-2xl bg-primary/10 text-primary border border-primary/20 flex items-center justify-center">
                   <Landmark className="w-6 h-6" />
                 </div>
-                <h3 className="text-base font-bold text-text">Déclarations de Cotisations Sociales</h3>
+                <h3 className="text-base font-bold text-text">Déclarations de cotisations sociales</h3>
                 <p className="text-xs text-muted max-w-md leading-relaxed">
                   Pour les sociétés au régime réel (<strong>{company.structure.toUpperCase()}</strong>), les charges sociales ne sont pas calculées de manière forfaitaire sur le chiffre d'affaires brut.
                 </p>

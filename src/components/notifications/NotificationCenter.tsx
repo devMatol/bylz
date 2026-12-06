@@ -298,7 +298,7 @@ export function NotificationCenter() {
       >
         <Bell className="w-5 h-5" />
         {unreadCount > 0 && (
-          <span className="absolute top-1 right-1 w-4 h-4 bg-red-600 text-white text-[10px] font-black rounded-full flex items-center justify-center border-2 border-bg animate-pulse">
+          <span className="absolute top-0.5 right-0.5 min-w-[18px] h-[18px] px-1 leading-none bg-red-600 text-white text-[10px] font-bold rounded-full flex items-center justify-center border-2 border-bg">
             {unreadCount}
           </span>
         )}

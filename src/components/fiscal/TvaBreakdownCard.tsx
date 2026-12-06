@@ -32,16 +32,16 @@ export function TvaBreakdownCard({
         <span
           className={`text-xs font-extrabold px-3 py-1 rounded-pill border w-fit ${
             isAssujetti
-              ? "bg-primary/10 text-primary border-primary/20"
+              ? "bg-primary/10 text-primary-text border-primary/20"
               : "bg-emerald-500/10 text-emerald-800 dark:text-emerald-400 border-emerald-500/30"
           }`}
         >
-          {isAssujetti ? "Assujetti TVA (Régime Réel / Simplifié)" : "Franchise de TVA Active"}
+          {isAssujetti ? "Assujetti à la TVA (régime réel / simplifié)" : "Franchise de TVA active"}
         </span>
       </div>
 
       {!isAssujetti ? (
-        <div className="p-6 rounded-xl bg-slate-900/80 border border-slate-800 text-center space-y-2">
+        <div className="p-6 rounded-xl bg-surface-muted border border-border text-center space-y-2">
           <p className="text-sm font-bold text-text">
             Vous n'êtes pas redevable de la TVA (franchise en base)
           </p>
@@ -52,42 +52,42 @@ export function TvaBreakdownCard({
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           {/* TVA Collectée */}
-          <div className="p-4 rounded-xl bg-slate-900/80 border border-slate-800 space-y-2">
+          <div className="p-4 rounded-xl bg-surface-muted border border-border space-y-2">
             <div className="flex items-center justify-between text-xs text-muted">
               <span className="flex items-center gap-1 font-medium">
-                <ArrowUpRight className="w-4 h-4 text-emerald-700 dark:text-emerald-400" />
-                TVA Collectée (Factures Clients)
+                <ArrowUpRight className="w-4 h-4 text-success" />
+                TVA collectée (factures clients)
               </span>
             </div>
-            <p className="text-2xl font-black text-emerald-700 dark:text-emerald-400">
+            <p className="text-2xl font-bold text-success tabular-nums">
               {formatAmount(tvaCollected)}
             </p>
             <p className="text-xs text-muted">TVA facturée à vos clients</p>
           </div>
 
           {/* TVA Déductible */}
-          <div className="p-4 rounded-xl bg-slate-900/80 border border-slate-800 space-y-2">
+          <div className="p-4 rounded-xl bg-surface-muted border border-border space-y-2">
             <div className="flex items-center justify-between text-xs text-muted">
               <span className="flex items-center gap-1 font-medium">
-                <ArrowDownLeft className="w-4 h-4 text-violet-700 dark:text-violet-300" />
-                TVA Déductible (Achats Pros)
+                <ArrowDownLeft className="w-4 h-4 text-info" />
+                TVA déductible (achats pros)
               </span>
             </div>
-            <p className="text-2xl font-black text-violet-700 dark:text-violet-300">
+            <p className="text-2xl font-bold text-info tabular-nums">
               {formatAmount(tvaDeductible)}
             </p>
             <p className="text-xs text-muted">TVA récupérable sur vos dépenses</p>
           </div>
 
           {/* Solde à Reverser */}
-          <div className="p-4 rounded-xl bg-slate-900/90 border border-primary/30 space-y-2 relative overflow-hidden">
+          <div className="p-4 rounded-xl bg-surface-muted border border-primary/30 space-y-2 relative overflow-hidden">
             <div className="flex items-center justify-between text-xs text-muted">
               <span className="flex items-center gap-1 font-bold text-text">
-                <Receipt className="w-4 h-4 text-primary" />
-                Solde Net de TVA à Reverser
+                <Receipt className="w-4 h-4 text-primary-text" />
+                Solde net de TVA à reverser
               </span>
             </div>
-            <p className="text-2xl font-black text-primary">
+            <p className="text-2xl font-bold text-primary-text tabular-nums">
               {formatAmount(tvaNetToPay)}
             </p>
             <p className="text-xs text-muted">Estimation pour la prochaine déclaration CA3 / CA12</p>

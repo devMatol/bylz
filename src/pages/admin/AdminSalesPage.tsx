@@ -258,13 +258,13 @@ export function AdminSalesPage() {
             <div className="p-4 rounded-card bg-slate-900 border border-slate-800 space-y-1">
               <p className="text-xs text-slate-400 font-bold uppercase tracking-wider">ARR (Annuel Réel)</p>
               <p className="text-2xl font-black text-rose-400 font-mono">{formatAmount(metrics.arr)}</p>
-              <span className="text-[10px] text-slate-500 font-medium">Projection 12m clients payants</span>
+              <span className="text-[10px] text-slate-400 font-medium">Projection 12m clients payants</span>
             </div>
 
             <div className="p-4 rounded-card bg-slate-900 border border-slate-800 space-y-1">
               <p className="text-xs text-slate-400 font-bold uppercase tracking-wider">Nouveaux (Mois)</p>
               <p className="text-2xl font-black text-amber-400 font-mono">+{metrics.newThisMonth}</p>
-              <span className="text-[10px] text-slate-500 font-medium">Inscriptions récentes</span>
+              <span className="text-[10px] text-slate-400 font-medium">Inscriptions récentes</span>
             </div>
 
             <div className="p-4 rounded-card bg-slate-900 border border-slate-800 space-y-1">
@@ -276,7 +276,7 @@ export function AdminSalesPage() {
             <div className="p-4 rounded-card bg-slate-900 border border-slate-800 space-y-1">
               <p className="text-xs text-slate-400 font-bold uppercase tracking-wider">LTV Client Payant</p>
               <p className="text-2xl font-black text-emerald-400 font-mono">{formatAmount(metrics.ltv)}</p>
-              <span className="text-[10px] text-slate-500 font-medium">Valeur client 24m</span>
+              <span className="text-[10px] text-slate-400 font-medium">Valeur client 24m</span>
             </div>
           </div>
 
@@ -286,7 +286,7 @@ export function AdminSalesPage() {
             <Card className="lg:col-span-7 bg-slate-900 border-slate-800 p-6 space-y-4 shadow-2xl">
               <h3 className="font-extrabold text-white text-sm flex items-center justify-between">
                 <span>Évolution des Encaissements Réels (Factures Payées)</span>
-                <Calendar className="w-4 h-4 text-slate-500" />
+                <Calendar className="w-4 h-4 text-slate-400" />
               </h3>
 
               <div className="h-44 flex items-end justify-between gap-2 pt-6 pb-2 border-b border-slate-800">
@@ -300,7 +300,7 @@ export function AdminSalesPage() {
                         style={{ height: `${heightPercent}%` }}
                         title={`${r.month}: ${formatAmount(r.amount)}`}
                       />
-                      <span className="text-[10px] font-mono text-slate-500 -rotate-45 sm:rotate-0">
+                      <span className="text-[10px] font-mono text-slate-400 -rotate-45 sm:rotate-0">
                         {r.month.slice(5, 7)}
                       </span>
                     </div>
@@ -429,7 +429,7 @@ export function AdminSalesPage() {
             </div>
 
             {leads.length === 0 ? (
-              <div className="py-8 text-center text-slate-500 text-xs">
+              <div className="py-8 text-center text-slate-400 text-xs">
                 Aucun lead enregistré pour le moment.
               </div>
             ) : (
@@ -488,7 +488,7 @@ export function AdminSalesPage() {
                           <td className="p-3 text-[11px] font-mono text-slate-400 max-w-[200px] truncate" title={lead.source_url || ""}>
                             {lead.source_url ? (
                               <span className="flex items-center gap-1 text-slate-400">
-                                <Globe className="w-3 h-3 flex-shrink-0 text-slate-500" />
+                                <Globe className="w-3 h-3 flex-shrink-0 text-slate-400" />
                                 {lead.source_url.replace(/^https?:\/\/[^/]+/, "") || "/"}
                               </span>
                             ) : (

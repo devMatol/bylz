@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { NavLink, useNavigate, Link } from "react-router-dom";
-import { Zap, LogOut, Lock, LifeBuoy, ShieldAlert } from "lucide-react";
+import { Zap, LogOut, Lock, LifeBuoy, ShieldAlert, Globe } from "lucide-react";
 import { NAV_ITEMS } from "../../lib/constants";
 import { ThemeToggle } from "../shared/ThemeToggle";
 import { useAuth } from "../../contexts/AuthContext";
@@ -145,7 +145,7 @@ export function Sidebar() {
             to="/?public=true"
             className="w-full flex items-center gap-2.5 px-3 py-2 rounded text-xs font-bold text-muted hover:text-text hover:bg-surface-hover transition-colors"
           >
-            <span className="text-sm">🌐</span>
+            <Globe className="w-4 h-4 text-muted" />
             <span>Accueil</span>
           </Link>
 
@@ -174,7 +174,7 @@ export function Sidebar() {
             onClick={() => setMenuOpen((o) => !o)}
             className="flex items-center gap-3 flex-1 min-w-0 text-left hover:bg-surface-hover rounded p-1 -m-1 transition-colors"
           >
-            <div className="w-9 h-9 rounded-pill bg-primary/20 flex items-center justify-center text-primary font-semibold text-sm flex-shrink-0">
+            <div className="w-9 h-9 rounded-pill bg-primary/20 flex items-center justify-center text-primary-text font-semibold text-sm flex-shrink-0">
               {initial}
             </div>
             <div className="flex-1 min-w-0">

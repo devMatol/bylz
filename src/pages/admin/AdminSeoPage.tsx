@@ -255,7 +255,7 @@ export function AdminSeoPage() {
                 <tbody className="divide-y divide-slate-800">
                   {data.topQueries.length === 0 ? (
                     <tr>
-                      <td colSpan={5} className="p-6 text-center text-slate-500 font-medium">
+                      <td colSpan={5} className="p-6 text-center text-slate-400 font-medium">
                         Aucune requête de recherche enregistrée dans l'index Google sur les 30 derniers jours
                       </td>
                     </tr>
@@ -291,7 +291,7 @@ export function AdminSeoPage() {
                 <tbody className="divide-y divide-slate-800">
                   {data.topPages.length === 0 ? (
                     <tr>
-                      <td colSpan={3} className="p-6 text-center text-slate-500 font-medium">
+                      <td colSpan={3} className="p-6 text-center text-slate-400 font-medium">
                         Aucune page d'atterrissage enregistrée dans la Search Console sur les 30 derniers jours
                       </td>
                     </tr>

@@ -268,7 +268,7 @@ function FeatureModuleBlock({
                 >
                   <Button
                     variant="primary"
-                    className="w-full sm:w-auto min-h-[44px] px-5 text-sm font-bold justify-center bg-emerald-600 hover:bg-emerald-500 text-white"
+                    className="w-full sm:w-auto min-h-[44px] px-5 text-sm font-bold justify-center bg-primary hover:bg-primary-hover text-white"
                   >
                     <span>{proCtaLabel}</span>
                     <ArrowRight className="w-4 h-4 ml-1.5" />
@@ -296,7 +296,7 @@ function FeatureModuleBlock({
                     variant="primary"
                     className={`w-full sm:w-auto min-h-[44px] px-5 text-sm font-bold justify-center ${
                       isHighlight
-                        ? "bg-emerald-600 hover:bg-emerald-500 text-white"
+                        ? "bg-primary hover:bg-primary-hover text-white"
                         : "bg-blue-700 hover:bg-blue-800 text-white"
                     }`}
                   >

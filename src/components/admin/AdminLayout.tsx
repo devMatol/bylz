@@ -43,7 +43,7 @@ export function AdminLayout() {
   }, [location.pathname]);
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 selection:bg-rose-500/30">
+    <div data-theme="dark" className="dark min-h-screen bg-slate-950 text-slate-100 selection:bg-rose-500/30">
       <ImpersonationBanner />
       <FactPulseTokenBanner />
 

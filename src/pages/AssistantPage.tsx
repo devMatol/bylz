@@ -131,7 +131,7 @@ export function AssistantPage() {
         setUpgradeModalOpen(true);
       }
 
-      const reply = data?.reply || (error ? `⚠️ Erreur: ${error.message}` : "🤖 Désolé, l'assistant n'a pas pu traiter votre demande.");
+      const reply = data?.reply || (error ? `Erreur : ${error.message}` : "Désolé, l'assistant n'a pas pu traiter votre demande.");
 
       setMessages((prev) => [
         ...prev,
@@ -146,7 +146,7 @@ export function AssistantPage() {
         ...prev,
         {
           sender: "ai",
-          text: `⚠️ Une erreur s'est produite: ${err.message}`,
+          text: `Une erreur s'est produite : ${err.message}`,
           time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
         }
       ]);
@@ -197,18 +197,18 @@ export function AssistantPage() {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Main AI Web Chat Panel */}
-        <div className="lg:col-span-2 flex flex-col h-[620px] bg-card rounded-2xl border border-border overflow-hidden shadow-sm">
+        <div className="lg:col-span-2 flex flex-col h-[620px] bg-surface rounded-2xl border border-border overflow-hidden shadow-sm">
           {/* Chat Header */}
-          <div className="p-4 bg-muted/30 border-b border-border flex items-center justify-between">
+          <div className="p-4 bg-surface-muted border-b border-border flex items-center justify-between gap-2">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-accent/10 border border-accent/20 flex items-center justify-center text-accent">
+              <div className="w-10 h-10 rounded-xl bg-primary/10 border border-primary/25 flex items-center justify-center text-primary-text">
                 <Bot className="w-6 h-6" />
               </div>
               <div>
                 <h3 className="text-sm font-bold text-text flex items-center gap-2">
                   Bylz Copilot IA
-                  <span className="px-2 py-0.5 text-[10px] font-extrabold bg-accent text-accent-foreground rounded-full">
-                    {aiUsage.limit === null ? "ILLIMITÉ · PRO" : `${aiUsage.used}/${aiUsage.limit} CE MOIS`}
+                  <span className="px-2 py-0.5 text-[10px] font-bold bg-primary text-white rounded-full">
+                    {aiUsage.limit === null ? "Illimité · Pro" : `${aiUsage.used}/${aiUsage.limit} ce mois`}
                   </span>
                 </h3>
                 <p className="text-xs text-muted flex items-center gap-1.5">
@@ -219,9 +219,9 @@ export function AssistantPage() {
             </div>
 
             <div className="flex items-center gap-2">
-              <span className="text-xs font-medium text-muted bg-surface-hover px-2.5 py-1 rounded border border-border flex items-center gap-1">
+              <span className="text-xs font-medium text-muted bg-surface-muted px-2.5 py-1 rounded border border-border flex items-center gap-1">
                 <ShieldCheck className="w-3.5 h-3.5 text-success" />
-                Données Isolées & Chiffrées
+                Données isolées et chiffrées
               </span>
             </div>
           </div>
@@ -251,8 +251,8 @@ export function AssistantPage() {
                 className={`flex gap-3 ${m.sender === "user" ? "justify-end" : "justify-start"}`}
               >
                 {m.sender === "ai" && (
-                  <div className="w-8 h-8 rounded-lg bg-accent text-accent-foreground flex items-center justify-center flex-shrink-0 text-xs font-bold shadow-sm">
-                    🤖
+                  <div className="w-8 h-8 rounded-lg bg-primary text-white flex items-center justify-center flex-shrink-0 shadow-sm">
+                    <Bot className="w-4 h-4" />
                   </div>
                 )}
                 <div
@@ -264,8 +264,8 @@ export function AssistantPage() {
                 >
                   {m.text}
                   <div
-                    className={`text-xs mt-1.5 font-mono ${
-                      m.sender === "user" ? "text-white/80 text-right" : "text-muted"
+                    className={`text-xs mt-1.5 tabular-nums ${
+                      m.sender === "user" ? "text-white/95 text-right" : "text-muted"
                     }`}
                   >
                     {m.time}
@@ -378,7 +378,7 @@ export function AssistantPage() {
               )}
               <Link
                 to="/settings"
-                className="w-full py-2 px-4 bg-muted hover:bg-muted/80 text-text font-medium text-xs rounded-xl flex items-center justify-center gap-1.5 transition-colors border border-border"
+                className="w-full py-2 px-4 bg-surface-muted hover:bg-surface-hover text-text font-medium text-xs rounded-xl flex items-center justify-center gap-1.5 transition-colors border border-border"
               >
                 Gérer dans Paramètres
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -387,16 +387,18 @@ export function AssistantPage() {
           </div>
 
           {/* Quick Examples Card */}
-          <div className="bg-card rounded-2xl border border-border p-5 space-y-3 shadow-sm">
-            <h4 className="text-xs font-extrabold uppercase tracking-wider text-muted flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-accent" /> Exemples de commandes vocales
+          <div className="bg-surface rounded-2xl border border-border p-5 space-y-3 shadow-sm">
+            <h4 className="text-xs font-bold uppercase tracking-wider text-muted flex items-center gap-2">
+              <Sparkles className="w-4 h-4 text-primary-text" /> Exemples de commandes vocales
             </h4>
             <div className="space-y-2 text-xs">
-              <div className="p-2.5 rounded-xl bg-bg border border-border text-muted font-medium">
-                🎙️ <em>"Crée une facture de 400€ pour Client X pour de la création de site web"</em>
+              <div className="p-2.5 rounded-xl bg-surface-muted border border-border text-muted font-medium flex items-start gap-2">
+                <Mic className="w-3.5 h-3.5 text-primary-text flex-shrink-0 mt-0.5" />
+                <em>« Crée une facture de 400 € pour Client X pour de la création de site web »</em>
               </div>
-              <div className="p-2.5 rounded-xl bg-bg border border-border text-muted font-medium">
-                🎙️ <em>"Quel est mon chiffre d'affaires et mon URSSAF ce mois-ci ?"</em>
+              <div className="p-2.5 rounded-xl bg-surface-muted border border-border text-muted font-medium flex items-start gap-2">
+                <Mic className="w-3.5 h-3.5 text-primary-text flex-shrink-0 mt-0.5" />
+                <em>« Quel est mon chiffre d'affaires et mon URSSAF ce mois-ci ? »</em>
               </div>
               <div className="p-2.5 rounded-xl bg-bg border border-border text-muted font-medium">
                 🎙️ <em>"Liste moi mes factures en retard de paiement"</em>

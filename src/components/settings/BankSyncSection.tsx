@@ -407,9 +407,9 @@ export function BankSyncSection() {
                   <div className="flex items-center space-x-3">
                     <div className={cn(
                       "w-10 h-10 rounded-xl flex items-center justify-center font-bold text-sm",
-                      isStale ? "bg-amber-500/15 text-amber-500" : "bg-primary/10 text-primary"
+                      isStale ? "bg-amber-500/15 text-warning" : "bg-primary/10 text-primary-text"
                     )}>
-                      🏛️
+                      <Building2 className="w-5 h-5" />
                     </div>
                     <div>
                       <div className="flex items-center gap-2">

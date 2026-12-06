@@ -41,6 +41,7 @@
   --bg-sidebar: #ffffff;
   --surface: #ffffff;
   --surface-hover: #f1f5f9;
+  --surface-muted-rgb: 241 245 249;
   --border: rgba(15, 23, 42, 0.10);
   --border-control: #64748b;
   --text: #0f172a;
@@ -68,6 +69,7 @@
   --bg-sidebar: #ffffff;
   --surface: #ffffff;
   --surface-hover: #f1f5f9;
+  --surface-muted-rgb: 241 245 249;
   --border: rgba(15, 23, 42, 0.10);
   --border-control: #64748b;
   --text: #0f172a;
@@ -95,6 +97,7 @@
   --bg-sidebar: #0f172a;
   --surface: #111827;
   --surface-hover: #1e293b;
+  --surface-muted-rgb: 30 41 59;
   --border: rgba(148, 163, 184, 0.18);
   --border-control: #64748b;
   --text: #f8fafc;

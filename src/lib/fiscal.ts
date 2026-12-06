@@ -1,5 +1,6 @@
 import type { ActivityType } from "../types/database.ts";
 import { VAT_THRESHOLDS_2026 } from "./constants.ts";
+import { MICRO_CA_CEILINGS_2026 } from "./fiscalRates.ts";
 
 export interface ThresholdConfig {
   caCeiling: number;
@@ -12,7 +13,7 @@ export interface ThresholdConfig {
 
 export const FISCAL_THRESHOLDS: Record<string, ThresholdConfig> = {
   services: {
-    caCeiling: 77700,
+    caCeiling: MICRO_CA_CEILINGS_2026.services,
     tvaBase: VAT_THRESHOLDS_2026.services.base,
     tvaMax: VAT_THRESHOLDS_2026.services.majore,
     abattementPercent: 34,
@@ -20,7 +21,7 @@ export const FISCAL_THRESHOLDS: Record<string, ThresholdConfig> = {
     taxBoxLabel: "Micro-BNC (Prestations & professions libérales)",
   },
   services_bic: {
-    caCeiling: 77700,
+    caCeiling: MICRO_CA_CEILINGS_2026.services,
     tvaBase: VAT_THRESHOLDS_2026.services.base,
     tvaMax: VAT_THRESHOLDS_2026.services.majore,
     abattementPercent: 50,
@@ -28,7 +29,7 @@ export const FISCAL_THRESHOLDS: Record<string, ThresholdConfig> = {
     taxBoxLabel: "Micro-BIC Prestations de services artisanales / commerciales",
   },
   sales: {
-    caCeiling: 188700,
+    caCeiling: MICRO_CA_CEILINGS_2026.sales,
     tvaBase: VAT_THRESHOLDS_2026.sales.base,
     tvaMax: VAT_THRESHOLDS_2026.sales.majore,
     abattementPercent: 71,
@@ -36,7 +37,7 @@ export const FISCAL_THRESHOLDS: Record<string, ThresholdConfig> = {
     taxBoxLabel: "Micro-BIC Ventes de marchandises / logement",
   },
   mixed: {
-    caCeiling: 188700,
+    caCeiling: MICRO_CA_CEILINGS_2026.sales,
     tvaBase: VAT_THRESHOLDS_2026.services.base,
     tvaMax: VAT_THRESHOLDS_2026.services.majore,
     abattementPercent: 34,

@@ -331,7 +331,7 @@ export function AdminBlogEditorPage() {
             onClick={() => setActiveTab("ai")}
             className={`px-4 py-2.5 text-xs font-bold border-b-2 transition-colors flex items-center gap-1.5 ${
               activeTab === "ai"
-                ? "border-primary text-primary"
+                ? "border-primary text-primary-text"
                 : "border-transparent text-muted hover:text-text"
             }`}
           >
@@ -344,7 +344,7 @@ export function AdminBlogEditorPage() {
             onClick={() => setActiveTab("edit")}
             className={`px-4 py-2.5 text-xs font-bold border-b-2 transition-colors flex items-center gap-1.5 ${
               activeTab === "edit"
-                ? "border-primary text-primary"
+                ? "border-primary text-primary-text"
                 : "border-transparent text-muted hover:text-text"
             }`}
           >
@@ -357,7 +357,7 @@ export function AdminBlogEditorPage() {
             onClick={() => setActiveTab("preview")}
             className={`px-4 py-2.5 text-xs font-bold border-b-2 transition-colors flex items-center gap-1.5 ${
               activeTab === "preview"
-                ? "border-primary text-primary"
+                ? "border-primary text-primary-text"
                 : "border-transparent text-muted hover:text-text"
             }`}
           >
@@ -370,7 +370,7 @@ export function AdminBlogEditorPage() {
           <span>Score SEO :</span>
           <span
             className={`px-2.5 py-0.5 rounded-full font-black text-white ${
-              seoAnalysis.score >= 80 ? "bg-emerald-600" : seoAnalysis.score >= 50 ? "bg-amber-600" : "bg-rose-600"
+              seoAnalysis.score >= 80 ? "bg-emerald-700" : seoAnalysis.score >= 50 ? "bg-amber-700" : "bg-rose-700"
             }`}
           >
             {seoAnalysis.score}/100
@@ -424,9 +424,9 @@ export function AdminBlogEditorPage() {
                   variant="outline"
                   onClick={handleSuggestKeywords}
                   loading={suggesting}
-                  className="h-10 text-xs font-bold border-primary text-primary hover:bg-primary/10 w-full sm:w-auto"
+                  className="h-10 text-xs font-bold border-primary-text/50 text-primary-text hover:bg-primary/10 w-full sm:w-auto"
                 >
-                  Suggérer par IA 🚀
+                  Suggérer par IA
                 </Button>
               </div>
 

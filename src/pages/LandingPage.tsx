@@ -562,7 +562,7 @@ export function LandingPage() {
                   <Link
                     to={user ? "/settings?tab=plans" : "/signup?plan=pro&billing=annual"}
                     onClick={() => trackCtaClick("tarifs")}
-                    className="inline-flex items-center justify-center min-h-[44px] px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm transition-colors"
+                    className="inline-flex items-center justify-center min-h-[44px] px-6 py-3 rounded-xl bg-primary hover:bg-primary-hover text-white font-bold text-sm transition-colors"
                   >
                     {isTrialEligible ? "Essayer le Plan Pro 14 jours" : "Choisir Pro"}
                   </Link>

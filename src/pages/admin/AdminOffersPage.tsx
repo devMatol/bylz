@@ -143,7 +143,7 @@ export function AdminOffersPage() {
                         onChange={(e) => handlePlanChange(p.key, { name: e.target.value })}
                         className="bg-slate-950 border border-slate-800 rounded px-2.5 py-1 text-base font-black text-white focus:outline-none focus:border-rose-500"
                       />
-                      <p className="text-[11px] text-slate-500 font-mono mt-0.5">Clé interne : {p.key}</p>
+                      <p className="text-[11px] text-slate-400 font-mono mt-0.5">Clé interne : {p.key}</p>
                     </div>
                   </div>
 
@@ -254,7 +254,7 @@ export function AdminOffersPage() {
                           className={`p-2.5 rounded-card border text-xs font-bold transition-all text-left flex items-center justify-between ${
                             enabled
                               ? "bg-rose-950/40 border-rose-500/80 text-white"
-                              : "bg-slate-950/60 border-slate-800 text-slate-500 hover:border-slate-700"
+                              : "bg-slate-950/60 border-slate-800 text-slate-400 hover:border-slate-700"
                           }`}
                         >
                           <span>{f.label}</span>

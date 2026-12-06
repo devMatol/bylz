@@ -117,7 +117,7 @@ export function PricingPage() {
                   <h2 className="text-2xl font-bold text-slate-900">{PLANS_DATA.starter.name}</h2>
                   <p className="text-xs text-slate-600 mt-1 font-medium">{PLANS_DATA.starter.description}</p>
                   <div className="mt-4 flex items-baseline space-x-1">
-                    <span className="text-4xl font-black text-slate-900 font-mono">0 €</span>
+                    <span className="text-4xl font-black text-slate-900 tabular-nums">0 €</span>
                     <span className="text-xs text-slate-600">/ mois</span>
                   </div>
                   
@@ -156,7 +156,7 @@ export function PricingPage() {
                   <h2 className="text-2xl font-bold text-slate-900">{PLANS_DATA.solo.name}</h2>
                   <p className="text-xs text-slate-600 mt-1 font-medium">{PLANS_DATA.solo.description}</p>
                   <div className="mt-4 flex items-baseline space-x-1">
-                    <span className="text-4xl font-black text-blue-700 font-mono">
+                    <span className="text-4xl font-black text-blue-700 tabular-nums">
                       {billingCycle === "annual"
                         ? `${PLANS_DATA.solo.pricing.annualTotal} €`
                         : `${PLANS_DATA.solo.pricing.monthlyPrice.toFixed(2).replace(".", ",")} €`}
@@ -204,7 +204,7 @@ export function PricingPage() {
                   <h2 className="text-2xl font-bold text-slate-900">{PLANS_DATA.pro.name}</h2>
                   <p className="text-xs text-slate-600 mt-1 font-medium">{PLANS_DATA.pro.description}</p>
                   <div className="mt-4 flex items-baseline space-x-1">
-                    <span className="text-4xl font-black text-slate-900 font-mono">
+                    <span className="text-4xl font-black text-slate-900 tabular-nums">
                       {billingCycle === "annual"
                         ? `${PLANS_DATA.pro.pricing.annualTotal} €`
                         : `${PLANS_DATA.pro.pricing.monthlyPrice.toFixed(2).replace(".", ",")} €`}

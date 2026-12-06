@@ -310,7 +310,7 @@ export function AdminErrorsPage() {
           <div className="pt-3 border-t border-slate-800 flex flex-wrap items-center gap-2">
             <span className="text-[11px] text-slate-400 mr-1">Activité 24h par source :</span>
             {sourceBreakdown.length === 0 ? (
-              <span className="text-xs text-slate-500">Aucun incident enregistré sur les dernières 24h.</span>
+              <span className="text-xs text-slate-400">Aucun incident enregistré sur les dernières 24h.</span>
             ) : (
               sourceBreakdown.map(([src, count]) => (
                 <button
@@ -368,7 +368,7 @@ export function AdminErrorsPage() {
               </div>
             </div>
           ) : (
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-slate-400">
               Aucune exécution enregistrée dans le journal des batchs entrants.
             </p>
           )}
@@ -378,7 +378,7 @@ export function AdminErrorsPage() {
       {/* Filtres */}
       <div className="bg-slate-900 border border-slate-800 rounded-card p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
         <div className="lg:col-span-2 relative">
-          <Search className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="text"
             value={searchTerm}
@@ -541,7 +541,7 @@ export function AdminErrorsPage() {
                       {row.company_name ? (
                         <div className="text-slate-200 font-medium">{row.company_name}</div>
                       ) : (
-                        <span className="text-slate-500">Plateforme</span>
+                        <span className="text-slate-400">Plateforme</span>
                       )}
                       {row.invoice_number && (
                         <div className="text-[11px] text-slate-400 mt-0.5">
@@ -552,7 +552,7 @@ export function AdminErrorsPage() {
                     <td className="py-3 px-4 align-top whitespace-nowrap text-slate-400">
                       <div>{formatDateTimeFr(row.last_seen_at)}</div>
                       {row.created_at !== row.last_seen_at && (
-                        <div className="text-[10px] text-slate-500 mt-0.5">
+                        <div className="text-[10px] text-slate-400 mt-0.5">
                           1ère : {formatDateTimeFr(row.created_at)}
                         </div>
                       )}
@@ -655,7 +655,7 @@ export function AdminErrorsPage() {
                   type="button"
                   disabled={updatingFp === selectedEntry.fingerprint}
                   onClick={() => void handleStatusChange(selectedEntry, "resolved")}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-600 text-white hover:bg-emerald-500 font-semibold disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-700 text-white hover:bg-emerald-600 font-semibold disabled:opacity-50"
                 >
                   <CheckCircle2 className="w-4 h-4" />
                   Résolu

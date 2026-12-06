@@ -767,7 +767,7 @@ export function AdminReachPage() {
                       className={"inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-extrabold transition-all border " + (
                         isSelected
                           ? cfg.bgColor + " " + cfg.textColor + " " + cfg.borderColor + " shadow-md scale-105"
-                          : "bg-slate-950/60 text-slate-500 border-slate-800 hover:text-slate-300 hover:border-slate-700"
+                          : "bg-slate-950/60 text-slate-400 border-slate-800 hover:text-slate-300 hover:border-slate-700"
                       )}
                     >
                       <span className={"w-2 h-2 rounded-full " + (isSelected ? cfg.color : "bg-slate-700")} />
@@ -917,7 +917,7 @@ export function AdminReachPage() {
                         })}
                       </div>
 
-                      <span className="text-[10px] text-slate-500 font-mono mt-2 truncate max-w-[42px]">
+                      <span className="text-[10px] text-slate-400 font-mono mt-2 truncate max-w-[42px]">
                         {item.label}
                       </span>
                     </div>
@@ -942,7 +942,7 @@ export function AdminReachPage() {
                 })}
               </div>
 
-              <span className="font-mono text-[11px] text-slate-500">
+              <span className="font-mono text-[11px] text-slate-400">
                 Période active : {periodLabels[period]}
               </span>
             </div>
@@ -986,7 +986,7 @@ export function AdminReachPage() {
                       ))
                     ) : (
                       <tr>
-                        <td colSpan={4} className="p-4 text-center text-slate-500 font-sans text-xs">
+                        <td colSpan={4} className="p-4 text-center text-slate-400 font-sans text-xs">
                           Aucune requête Google Search enregistrée pour l'instant.
                         </td>
                       </tr>
@@ -1023,7 +1023,7 @@ export function AdminReachPage() {
                       <tr key={idx} className="hover:bg-slate-800/40 transition-colors">
                         <td className="p-2.5">
                           <div className="font-sans font-bold text-white text-xs">{p.name}</div>
-                          <div className="text-[10px] text-slate-500 font-mono mt-0.5 truncate max-w-[240px]">{p.path}</div>
+                          <div className="text-[10px] text-slate-400 font-mono mt-0.5 truncate max-w-[240px]">{p.path}</div>
                         </td>
                         <td className="p-2.5 text-right text-rose-400 font-bold">{p.visits}</td>
                         <td className="p-2.5 text-right text-amber-400 font-semibold">{p.impressions}</td>

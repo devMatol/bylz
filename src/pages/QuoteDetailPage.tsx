@@ -9,6 +9,7 @@ import {
   FilePlus2,
   Send,
   Trash2,
+  Globe,
 } from "lucide-react";
 import { PageContainer } from "../components/layout/PageContainer";
 import { Button } from "../components/ui/Button";
@@ -331,7 +332,8 @@ export function QuoteDetailPage() {
                   rel="noopener noreferrer"
                   className="inline-flex items-center justify-center space-x-1.5 bg-surface-hover hover:bg-surface border border-border text-text px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors"
                 >
-                  <span>🌐 Tester la vue client & signature</span>
+                  <Globe className="w-3.5 h-3.5 text-muted" />
+                  <span>Tester la vue client & signature</span>
                 </a>
               </div>
             </div>

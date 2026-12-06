@@ -802,7 +802,7 @@ function NatureBar({
           {formatAmount(value)} / {formatAmount(threshold)}
         </span>
       </div>
-      <div className="h-3 rounded-full bg-surface-hover overflow-hidden">
+      <div className="h-3 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
         <div
           className="h-full rounded-full transition-all duration-500"
           style={{ width: `${Math.max(0, Math.min(pct, 100))}%`, backgroundColor: color }}

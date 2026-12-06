@@ -24,7 +24,7 @@ const variantStyles: Record<StatusVariant, { dot: string; text: string }> = {
   pending: { dot: "bg-warning", text: "text-warning" },
   late: { dot: "bg-danger", text: "text-danger" },
   rejected: { dot: "bg-danger", text: "text-danger" },
-  draft: { dot: "bg-muted", text: "text-muted" },
+  draft: { dot: "bg-slate-400 dark:bg-slate-500", text: "text-muted" },
   sent: { dot: "bg-accent", text: "text-accent" },
   accepted: { dot: "bg-success", text: "text-success" },
   refused: { dot: "bg-danger", text: "text-danger" },
