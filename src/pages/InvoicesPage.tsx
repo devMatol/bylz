@@ -560,7 +560,7 @@ export function InvoicesPage() {
                       <div className="flex items-start justify-between">
                         <div>
                           <div className="flex items-center space-x-2">
-                            <span className="font-mono font-bold text-sm text-text">
+                            <span className="tabular-nums font-bold text-sm text-text">
                               {r.number}
                             </span>
                             {isPurchaseInvoice(r) && (

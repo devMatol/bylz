@@ -133,7 +133,7 @@ export function AdminUsersPage() {
         <div>
           <h1 className="text-2xl font-black text-white tracking-tight flex items-center gap-2">
             <span>Gestion des Utilisateurs</span>
-            <span className="text-xs font-mono font-extrabold px-2.5 py-0.5 rounded-pill bg-rose-500/20 text-rose-400 border border-rose-500/30">
+            <span className="text-xs tabular-nums font-extrabold px-2.5 py-0.5 rounded-pill bg-rose-500/20 text-rose-400 border border-rose-500/30">
               {filteredUsers.length} affiché(s)
             </span>
           </h1>
@@ -255,7 +255,7 @@ export function AdminUsersPage() {
                           </div>
                         </div>
                       </td>
-                      <td className="p-4 font-mono font-bold">
+                      <td className="p-4 font-bold">
                         <span
                           className={`px-2.5 py-1 rounded-pill text-[11px] uppercase ${
                             u.plan === "pro"
@@ -308,7 +308,7 @@ export function AdminUsersPage() {
                           <span className="text-emerald-400 font-bold">Actif</span>
                         )}
                       </td>
-                      <td className="p-4 text-slate-400 font-mono">
+                      <td className="p-4 text-slate-400 tabular-nums">
                         {formatDateShort(u.created_at)}
                       </td>
                       <td className="p-4 text-right">

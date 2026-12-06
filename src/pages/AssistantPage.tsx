@@ -347,7 +347,7 @@ export function AssistantPage() {
                   value={phoneInput}
                   disabled={!isPro}
                   onChange={(e) => setPhoneInput(e.target.value)}
-                  className="w-full bg-surface text-text font-mono text-sm px-3 py-2 rounded border border-border-control/70 dark:border-border-control focus:border-primary outline-none disabled:opacity-60"
+                  className="w-full bg-surface text-text tabular-nums text-sm px-3 py-2 rounded border border-border-control/70 dark:border-border-control focus:border-primary outline-none disabled:opacity-60"
                 />
               </div>
             </div>

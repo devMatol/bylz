@@ -10,9 +10,10 @@ interface LineEditorProps {
   onChange: (lines: LineInput[]) => void;
   catalog: CatalogItem[];
   allowNegativePrice?: boolean;
+  compact?: boolean;
 }
 
-export function LineEditor({ lines, onChange, catalog, allowNegativePrice = false }: LineEditorProps) {
+export function LineEditor({ lines, onChange, catalog, allowNegativePrice = false, compact = false }: LineEditorProps) {
   function update(idx: number, patch: Partial<LineInput>) {
     onChange(lines.map((l, i) => (i === idx ? { ...l, ...patch } : l)));
   }
@@ -41,8 +42,14 @@ export function LineEditor({ lines, onChange, catalog, allowNegativePrice = fals
 
   return (
     <div className="flex flex-col">
-      {/* Header row (desktop xl only, ≥1280px) */}
-      <div className="hidden xl:grid w-full grid-cols-[18px_minmax(120px,1fr)_56px_84px_72px_80px_24px] gap-2 px-1 pb-2 text-xs font-semibold text-muted uppercase tracking-wide" style={{ letterSpacing: "0.04em" }}>
+      {/* Header row (desktop full-width xl only, ≥1280px, hidden in compact side-by-side layout) */}
+      <div
+        className={cn(
+          "hidden w-full grid-cols-[18px_minmax(180px,1fr)_64px_92px_76px_88px_24px] gap-2 px-1 pb-2 text-xs font-semibold text-muted uppercase tracking-wide",
+          !compact && "xl:grid"
+        )}
+        style={{ letterSpacing: "0.04em" }}
+      >
         <span />
         <span>Description</span>
         <span className="text-center">Qté</span>
@@ -58,6 +65,7 @@ export function LineEditor({ lines, onChange, catalog, allowNegativePrice = fals
           line={line}
           catalog={catalog}
           allowNegativePrice={allowNegativePrice}
+          compact={compact}
           onChange={(patch) => update(idx, patch)}
           onRemove={() => remove(idx)}
           onUp={() => move(idx, -1)}
@@ -83,6 +91,7 @@ interface LineRowProps {
   line: LineInput;
   catalog: CatalogItem[];
   allowNegativePrice: boolean;
+  compact: boolean;
   onChange: (patch: Partial<LineInput>) => void;
   onRemove: () => void;
   onUp: () => void;
@@ -95,6 +104,7 @@ function LineRow({
   line,
   catalog,
   allowNegativePrice,
+  compact,
   onChange,
   onRemove,
   onUp,
@@ -148,8 +158,13 @@ function LineRow({
 
   return (
     <>
-      {/* Desktop: single-row grid (≥1280px) */}
-      <div className="hidden xl:grid w-full grid-cols-[18px_minmax(120px,1fr)_56px_84px_72px_80px_24px] gap-2 items-center py-4 border-t border-border">
+      {/* Desktop full-width: single-row grid (≥1280px, skipped when compact) */}
+      <div
+        className={cn(
+          "hidden w-full grid-cols-[18px_minmax(180px,1fr)_64px_92px_76px_88px_24px] gap-2 items-center py-4 border-t border-border",
+          !compact && "xl:grid"
+        )}
+      >
         {/* Drag handle */}
         <div className="flex flex-col items-center gap-0.5">
           <button
@@ -267,8 +282,8 @@ function LineRow({
         </button>
       </div>
 
-      {/* Mobile & Tablet: card layout (<1280px) */}
-      <div className="xl:hidden border-t border-border py-4 flex flex-col gap-3">
+      {/* Mobile, Tablet & Compact side-by-side card layout */}
+      <div className={cn("border-t border-border py-4 flex flex-col gap-3", !compact && "xl:hidden")}>
         <div ref={comboMobileRef} className="relative">
           <div className="relative">
             <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted pointer-events-none" />
@@ -313,7 +328,7 @@ function LineRow({
           )}
         </div>
 
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-[72px_108px_auto_1fr] gap-2.5 sm:items-end">
           <MobileField label="Qté">
             <input
               type="number"

@@ -247,25 +247,25 @@ Consultez le cockpit complet en direct sur : https://bylz.fr/admin/reach
             <div className="grid grid-cols-2 gap-2 text-xs">
               <div className="p-2 rounded-lg bg-slate-950/80 border border-slate-800">
                 <div className="text-[10px] text-slate-400">Portée / Visiteurs</div>
-                <div className="font-bold text-white font-mono text-sm">
+                <div className="font-bold text-white tabular-nums text-sm">
                   {reportData.totalReach.toLocaleString("fr-FR")}
                 </div>
               </div>
               <div className="p-2 rounded-lg bg-slate-950/80 border border-slate-800">
                 <div className="text-[10px] text-slate-400">Impressions Google</div>
-                <div className="font-bold text-amber-400 font-mono text-sm">
+                <div className="font-bold text-amber-400 tabular-nums text-sm">
                   {reportData.totalImpressions.toLocaleString("fr-FR")}
                 </div>
               </div>
               <div className="p-2 rounded-lg bg-slate-950/80 border border-slate-800">
                 <div className="text-[10px] text-slate-400">Clics du site</div>
-                <div className="font-bold text-rose-400 font-mono text-sm">
+                <div className="font-bold text-rose-400 tabular-nums text-sm">
                   {reportData.totalClicks.toLocaleString("fr-FR")}
                 </div>
               </div>
               <div className="p-2 rounded-lg bg-slate-950/80 border border-slate-800">
                 <div className="text-[10px] text-slate-400">Leads Capturés</div>
-                <div className="font-bold text-emerald-400 font-mono text-sm">
+                <div className="font-bold text-emerald-400 tabular-nums text-sm">
                   {reportData.totalLeads.toLocaleString("fr-FR")} ({reportData.conversionRate}%)
                 </div>
               </div>

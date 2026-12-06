@@ -128,7 +128,7 @@ export function ComplianceSection() {
                   <th className="p-3 text-right">Nb Factures</th>
                   <th className="p-3 text-right">Montant Total TTC</th>
                   <th className="p-3 text-center">Statut</th>
-                  <th className="p-3 font-mono">Réf. Transmission</th>
+                  <th className="p-3">Réf. Transmission</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
@@ -136,8 +136,8 @@ export function ComplianceSection() {
                   <tr key={b.id} className="hover:bg-surface-hover/50">
                     <td className="p-3 font-bold text-text">{b.period_start ? b.period_start.slice(0, 7) : b.created_at.slice(0, 7)}</td>
                     <td className="p-3 font-semibold text-muted uppercase text-xs">{b.nature || "Services"}</td>
-                    <td className="p-3 text-right font-mono font-bold">{b.transaction_count || (b as any).count || 0}</td>
-                    <td className="p-3 text-right font-mono font-bold text-primary">
+                    <td className="p-3 text-right tabular-nums font-bold">{b.transaction_count || (b as any).count || 0}</td>
+                    <td className="p-3 text-right tabular-nums font-bold text-primary">
                       {formatAmount(Number((b as any).amount_ttc || (b as any).total_ttc || 0))}
                     </td>
                     <td className="p-3 text-center">

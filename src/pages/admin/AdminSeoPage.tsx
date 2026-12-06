@@ -212,28 +212,28 @@ export function AdminSeoPage() {
               <p className="text-xs text-slate-400 font-bold uppercase tracking-wider flex items-center gap-1.5">
                 <MousePointer className="w-3.5 h-3.5 text-rose-400" /> Clics Totaux (30j)
               </p>
-              <p className="text-2xl font-black text-white font-mono">{data.clicks.toLocaleString("fr-FR")}</p>
+              <p className="text-2xl font-black text-white tabular-nums">{data.clicks.toLocaleString("fr-FR")}</p>
             </div>
 
             <div className="p-4 rounded-card bg-slate-900 border border-slate-800 space-y-1">
               <p className="text-xs text-slate-400 font-bold uppercase tracking-wider flex items-center gap-1.5">
                 <Eye className="w-3.5 h-3.5 text-amber-400" /> Impressions (30j)
               </p>
-              <p className="text-2xl font-black text-white font-mono">{data.impressions.toLocaleString("fr-FR")}</p>
+              <p className="text-2xl font-black text-white tabular-nums">{data.impressions.toLocaleString("fr-FR")}</p>
             </div>
 
             <div className="p-4 rounded-card bg-slate-900 border border-slate-800 space-y-1">
               <p className="text-xs text-slate-400 font-bold uppercase tracking-wider flex items-center gap-1.5">
                 <TrendingUp className="w-3.5 h-3.5 text-emerald-400" /> CTR Moyen
               </p>
-              <p className="text-2xl font-black text-emerald-400 font-mono">{data.ctr}%</p>
+              <p className="text-2xl font-black text-emerald-400 tabular-nums">{data.ctr}%</p>
             </div>
 
             <div className="p-4 rounded-card bg-slate-900 border border-slate-800 space-y-1">
               <p className="text-xs text-slate-400 font-bold uppercase tracking-wider flex items-center gap-1.5">
                 <Search className="w-3.5 h-3.5 text-sky-400" /> Position Moyenne
               </p>
-              <p className="text-2xl font-black text-sky-400 font-mono">#{data.position}</p>
+              <p className="text-2xl font-black text-sky-400 tabular-nums">#{data.position}</p>
             </div>
           </div>
 
@@ -263,10 +263,10 @@ export function AdminSeoPage() {
                     data.topQueries.map((q, idx) => (
                       <tr key={idx} className="hover:bg-slate-800/40">
                         <td className="p-3 font-bold text-white">{q.query}</td>
-                        <td className="p-3 text-right font-mono font-bold text-rose-400">{q.clicks}</td>
-                        <td className="p-3 text-right font-mono text-slate-300">{q.impressions}</td>
-                        <td className="p-3 text-right font-mono text-emerald-400">{q.ctr}%</td>
-                        <td className="p-3 text-right font-mono font-bold text-sky-400">#{q.position}</td>
+                        <td className="p-3 text-right tabular-nums font-bold text-rose-400">{q.clicks}</td>
+                        <td className="p-3 text-right tabular-nums text-slate-300">{q.impressions}</td>
+                        <td className="p-3 text-right tabular-nums text-emerald-400">{q.ctr}%</td>
+                        <td className="p-3 text-right tabular-nums font-bold text-sky-400">#{q.position}</td>
                       </tr>
                     ))
                   )}
@@ -303,8 +303,8 @@ export function AdminSeoPage() {
                             {p.page}
                           </a>
                         </td>
-                        <td className="p-3 text-right font-mono font-bold text-white">{p.clicks}</td>
-                        <td className="p-3 text-right font-mono text-slate-400">{p.impressions}</td>
+                        <td className="p-3 text-right tabular-nums font-bold text-white">{p.clicks}</td>
+                        <td className="p-3 text-right tabular-nums text-slate-400">{p.impressions}</td>
                       </tr>
                     ))
                   )}

@@ -133,7 +133,7 @@ export function AdminOffersPage() {
                 {/* Plan Header */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-4">
                   <div className="flex items-center space-x-3">
-                    <span className="w-8 h-8 rounded-card bg-rose-500/20 text-rose-400 font-bold flex items-center justify-center font-mono">
+                    <span className="w-8 h-8 rounded-card bg-rose-500/20 text-rose-400 font-bold flex items-center justify-center">
                       {p.key.slice(0, 1).toUpperCase()}
                     </span>
                     <div>
@@ -180,9 +180,9 @@ export function AdminOffersPage() {
                         type="number"
                         value={p.price_cents}
                         onChange={(e) => handlePlanChange(p.key, { price_cents: Number(e.target.value) })}
-                        className="w-full bg-slate-950 border border-slate-800 rounded px-3 py-2 text-white font-mono font-bold focus:outline-none focus:border-rose-500"
+                        className="w-full bg-slate-950 border border-slate-800 rounded px-3 py-2 text-white tabular-nums font-bold focus:outline-none focus:border-rose-500"
                       />
-                      <span className="font-mono text-slate-400">({(p.price_cents / 100).toFixed(2)} €)</span>
+                      <span className="tabular-nums text-slate-400">({(p.price_cents / 100).toFixed(2)} €)</span>
                     </div>
                   </div>
 

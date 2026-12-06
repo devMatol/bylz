@@ -448,7 +448,7 @@ export function PublicDocumentPage() {
               ) : (
                 <div className="text-xs text-slate-300 space-y-2 pt-1">
                   <p>Veuillez effectuer votre virement bancaire sur le compte de l'entreprise :</p>
-                  <div className="bg-slate-900 p-3 rounded-lg border border-slate-800 font-mono text-[11px] text-slate-200">
+                  <div className="bg-slate-900 p-3 rounded-lg border border-slate-800 text-[11px] text-slate-200">
                     <p>Titulaire : {doc.company.legal_name}</p>
                     <p>Référence à rappeler : {doc.number}</p>
                   </div>

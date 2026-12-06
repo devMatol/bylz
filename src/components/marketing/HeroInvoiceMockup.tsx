@@ -14,7 +14,7 @@ export function HeroInvoiceMockup() {
         <div className="pr-2">
           <div className="flex items-center text-xs font-bold text-text space-x-1">
             <span>Paiement reçu</span>
-            <span className="text-success font-mono font-black">+1 500 €</span>
+            <span className="text-success tabular-nums font-black">+1 500 €</span>
           </div>
           <p className="text-[10px] text-muted">Il y a 2 min via Stripe Connect</p>
         </div>
@@ -71,7 +71,7 @@ export function HeroInvoiceMockup() {
           </div>
           <div className="flex items-center justify-between text-xs p-3 rounded-card bg-surface border border-border">
             <span className="font-semibold text-text truncate mr-2">Développement Web Front-End (3j)</span>
-            <span className="font-mono font-black text-text flex-shrink-0">1 500,00 €</span>
+            <span className="tabular-nums font-black text-text flex-shrink-0">1 500,00 €</span>
           </div>
         </div>
 
@@ -83,7 +83,7 @@ export function HeroInvoiceMockup() {
           </div>
           <div className="text-right">
             <p className="text-xs text-muted font-medium">Total Net à Payer</p>
-            <p className="text-xl sm:text-2xl font-black text-primary font-mono tracking-tight">1 500,00 €</p>
+            <p className="text-xl sm:text-2xl font-black text-primary tabular-nums tracking-tight">1 500,00 €</p>
           </div>
         </div>
 
@@ -92,7 +92,7 @@ export function HeroInvoiceMockup() {
           <span className="flex items-center gap-1.5">
             <ShieldCheck className="w-4 h-4 text-primary flex-shrink-0" /> Mentions légales obligatoires incluses
           </span>
-          <span className="flex items-center gap-1.5 font-mono text-accent font-bold">
+          <span className="flex items-center gap-1.5 tabular-nums text-accent font-bold">
             <Zap className="w-4 h-4 flex-shrink-0 fill-accent/20" /> Paie en 24h via Stripe
           </span>
         </div>

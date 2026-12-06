@@ -246,7 +246,7 @@ export function SignupPage() {
             <p className="text-sm text-text">
               Nous venons d'envoyer un lien de validation à :
             </p>
-            <p className="text-sm font-bold text-white bg-slate-900 border border-slate-700/80 px-4 py-2.5 rounded-xl font-mono break-all">
+            <p className="text-sm font-bold text-white bg-slate-900 border border-slate-700/80 px-4 py-2.5 rounded-xl break-all">
               {email}
             </p>
             <p className="text-xs text-muted leading-relaxed pt-1">
@@ -351,7 +351,7 @@ export function SignupPage() {
         <div className="mb-5 p-3.5 rounded-xl bg-blue-500/10 border border-blue-500/30 flex items-start gap-2.5 text-xs text-blue-300">
           <FileText className="w-4 h-4 text-blue-400 shrink-0 mt-0.5" />
           <span className="leading-relaxed">
-            Votre facture de <strong className="text-white font-mono font-bold">{formatAmount(draftTotal)}</strong> vous attend. Elle sera importée dans votre espace.
+            Votre facture de <strong className="text-white tabular-nums font-bold">{formatAmount(draftTotal)}</strong> vous attend. Elle sera importée dans votre espace.
           </span>
         </div>
       )}

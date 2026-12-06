@@ -375,7 +375,7 @@ export function LandingPage() {
                               {mod.title}
                             </h3>
                           </div>
-                          <span className="text-xs font-mono font-bold text-slate-600">
+                          <span className="text-xs tabular-nums font-bold text-slate-600">
                             0{mod.num}
                           </span>
                         </div>
@@ -404,7 +404,7 @@ export function LandingPage() {
                     </div>
                     <div className="space-y-1">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-xs font-mono font-bold text-blue-800">07</span>
+                        <span className="text-xs tabular-nums font-bold text-blue-800">07</span>
                         <h3 className="font-bold text-sm sm:text-base text-slate-900 group-hover:text-blue-800">
                           {assistantModule.title}
                         </h3>
@@ -620,7 +620,7 @@ export function LandingPage() {
                   <div className="space-y-3">
                     <h3 className="text-lg sm:text-xl font-bold text-slate-900">Starter</h3>
                     <div className="flex items-baseline gap-1">
-                      <span className="text-3xl sm:text-4xl font-extrabold text-slate-900 font-mono">0 €</span>
+                      <span className="text-3xl sm:text-4xl font-extrabold text-slate-900 tabular-nums">0 €</span>
                       <span className="text-xs text-slate-600 font-medium">/mois</span>
                     </div>
                     <hr className="border-slate-100" />
@@ -668,7 +668,7 @@ export function LandingPage() {
 
                     <div>
                       <div className="flex items-baseline gap-1">
-                        <span className="text-3xl sm:text-4xl font-extrabold text-blue-700 font-mono">
+                        <span className="text-3xl sm:text-4xl font-extrabold text-blue-700 tabular-nums">
                           {billingCycle === "annual" ? `${PLANS_DATA.solo.pricing.annualTotal} €` : "8,90 €"}
                         </span>
                         <span className="text-xs text-slate-700 font-medium">/ {billingCycle === "annual" ? "an" : "mois"}</span>
@@ -733,7 +733,7 @@ export function LandingPage() {
 
                     <div>
                       <div className="flex items-baseline gap-1">
-                        <span className="text-3xl sm:text-4xl font-extrabold text-slate-900 font-mono">
+                        <span className="text-3xl sm:text-4xl font-extrabold text-slate-900 tabular-nums">
                           {billingCycle === "annual" ? `${PLANS_DATA.pro.pricing.annualTotal} €` : "12,90 €"}
                         </span>
                         <span className="text-xs text-slate-600 font-medium">/ {billingCycle === "annual" ? "an" : "mois"}</span>

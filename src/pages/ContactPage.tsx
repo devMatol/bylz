@@ -91,7 +91,7 @@ export function ContactPage() {
                     </div>
                     <div>
                       <p className="font-bold text-slate-900">Email Direct</p>
-                      <p className="text-slate-600 font-mono">support@bylz.fr</p>
+                      <p className="text-slate-600">support@bylz.fr</p>
                     </div>
                   </div>
                 </div>

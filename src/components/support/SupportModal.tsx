@@ -127,7 +127,7 @@ export function SupportModal({ open, onClose }: SupportModalProps) {
               <label className="block text-xs font-bold text-text mb-1">Priorité liée à votre plan</label>
               <div className="px-3 py-2 bg-surface-hover border border-border rounded-card text-xs font-bold text-primary flex items-center justify-between">
                 <span>{profile?.plan?.toUpperCase() || "STARTER"}</span>
-                <span className="text-[10px] text-muted font-mono">
+                <span className="text-[10px] text-muted tabular-nums">
                   {profile?.plan === "pro" ? "Haute < 4h" : profile?.plan === "solo" ? "Normale < 12h" : "Standard < 24h"}
                 </span>
               </div>

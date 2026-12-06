@@ -58,7 +58,7 @@ export function InteractiveInvoiceBuilder() {
             type="text"
             value={clientSiret}
             onChange={(e) => setClientSiret(e.target.value)}
-            className="flex-1 bg-surface border border-border rounded-card px-3 py-2 font-mono text-xs text-text font-semibold focus:outline-none focus:border-primary"
+            className="flex-1 bg-surface border border-border rounded-card px-3 py-2 tabular-nums text-xs text-text font-semibold focus:outline-none focus:border-primary"
             placeholder="Entrez un SIRET..."
           />
           <span className="bg-primary/15 text-primary font-bold px-3 py-2 rounded-card text-[11px]">
@@ -81,12 +81,12 @@ export function InteractiveInvoiceBuilder() {
           >
             <div className="min-w-0 flex-1">
               <p className="font-bold text-text truncate">{item.label}</p>
-              <p className="text-[11px] text-muted font-mono">
+              <p className="text-[11px] text-muted tabular-nums">
                 {item.qty} × {item.price} €
               </p>
             </div>
             <div className="flex items-center gap-3">
-              <span className="font-mono font-black text-text text-sm">
+              <span className="tabular-nums font-black text-text text-sm">
                 {(item.qty * item.price).toLocaleString("fr-FR")} €
               </span>
               {items.length > 1 && (
@@ -118,7 +118,7 @@ export function InteractiveInvoiceBuilder() {
           <p className="text-xs font-bold text-text">Total Net à Payer</p>
           <p className="text-[11px] text-success font-semibold">Mention 293 B du CGI appliquée</p>
         </div>
-        <p className="text-2xl font-black text-primary font-mono tracking-tight">
+        <p className="text-2xl font-black text-primary tabular-nums tracking-tight">
           {total.toLocaleString("fr-FR")} €
         </p>
       </div>

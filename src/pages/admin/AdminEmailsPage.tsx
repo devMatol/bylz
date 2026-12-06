@@ -355,7 +355,7 @@ export function AdminEmailsPage() {
                         )}
                       </td>
 
-                      <td className="py-3 px-4 font-mono text-slate-400 text-[11px]">
+                      <td className="py-3 px-4 tabular-nums text-slate-400 text-[11px]">
                         {formatDateShort(log.created_at)}
                       </td>
 

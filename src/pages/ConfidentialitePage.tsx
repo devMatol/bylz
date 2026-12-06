@@ -64,7 +64,7 @@ export function ConfidentialitePage() {
         <section className="space-y-2">
           <h2 className="text-lg font-bold text-slate-900">5. Vos droits (RGPD)</h2>
           <p>
-            Conformément au RGPD, vous disposez d'un droit d'accès, de rectification, de portabilité et de suppression de vos données personnelles. Vous pouvez exercer ces droits à tout moment en écrivant à <span className="font-mono text-slate-900 font-bold">contact@bylz.fr</span>.
+            Conformément au RGPD, vous disposez d'un droit d'accès, de rectification, de portabilité et de suppression de vos données personnelles. Vous pouvez exercer ces droits à tout moment en écrivant à <span className="text-slate-900 font-bold">contact@bylz.fr</span>.
           </p>
         </section>
 

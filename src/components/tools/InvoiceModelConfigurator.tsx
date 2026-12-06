@@ -353,14 +353,14 @@ export function InvoiceModelConfigurator({
                   value={siret}
                   onChange={(e) => setSiret(e.target.value)}
                   placeholder="123 456 789 00012"
-                  className="text-xs font-mono"
+                  className="text-xs tabular-nums"
                 />
                 <Input
                   label="Numéro de facture"
                   value={invoiceNumber}
                   onChange={(e) => setInvoiceNumber(e.target.value)}
                   placeholder="FAC-2026-001"
-                  className="text-xs font-mono"
+                  className="text-xs tabular-nums"
                 />
               </div>
               <Input
@@ -442,7 +442,7 @@ export function InvoiceModelConfigurator({
                       min={1}
                       value={l.quantity}
                       onChange={(e) => handleLineChange(l.id, "quantity", Number(e.target.value))}
-                      className="text-xs font-mono"
+                      className="text-xs tabular-nums"
                     />
                     <Input
                       label="Prix Unitaire HT (€)"
@@ -450,7 +450,7 @@ export function InvoiceModelConfigurator({
                       min={0}
                       value={l.unitPrice}
                       onChange={(e) => handleLineChange(l.id, "unitPrice", Number(e.target.value))}
-                      className="text-xs font-mono"
+                      className="text-xs tabular-nums"
                     />
                   </div>
                 </div>
@@ -527,7 +527,7 @@ export function InvoiceModelConfigurator({
               <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-emerald-800 uppercase tracking-wider">
                 <ShieldCheck className="w-4 h-4 text-emerald-700" /> Modèle avec mentions légales
               </span>
-              <span className="text-xs font-mono font-black text-text">Gratuit & Sans CB</span>
+              <span className="text-xs font-bold text-text">Gratuit & Sans CB</span>
             </div>
             <p className="text-xs text-muted">
               Générez votre facture PDF avec calculs automatiques et les mentions légales essentielles.
@@ -549,7 +549,7 @@ export function InvoiceModelConfigurator({
           <div className="space-y-2">
             <div className="flex items-center justify-between text-xs text-muted font-semibold px-1">
               <span>Aperçu en direct (Format A4)</span>
-              <span className="text-[11px] font-mono">{lines.length} prestation{lines.length > 1 ? "s" : ""}</span>
+              <span className="text-[11px] tabular-nums">{lines.length} prestation{lines.length > 1 ? "s" : ""}</span>
             </div>
 
             <div className="bg-white text-slate-900 rounded-2xl p-6 sm:p-8 border border-border shadow-2xl space-y-6 text-xs select-none">
@@ -557,14 +557,14 @@ export function InvoiceModelConfigurator({
               <div className="flex justify-between items-start border-b border-slate-100 pb-5">
                 <div className="space-y-1 max-w-[200px] sm:max-w-xs">
                   <div
-                    className="w-8 h-8 rounded-lg flex items-center justify-center text-white text-xs font-bold font-mono mb-2"
+                    className="w-8 h-8 rounded-lg flex items-center justify-center text-white text-xs font-bold mb-2"
                     style={{ backgroundColor: accentColor }}
                   >
                     {(companyName || "B").slice(0, 2).toUpperCase()}
                   </div>
                   <p className="font-bold text-sm text-slate-900 leading-tight">{companyName || "Votre Entreprise"}</p>
                   <p className="text-[11px] text-slate-500">{address || "Votre adresse"}</p>
-                  {siret && <p className="text-[10px] text-slate-600 font-mono">SIRET : {siret}</p>}
+                  {siret && <p className="text-[10px] text-slate-600 tabular-nums">SIRET : {siret}</p>}
                 </div>
 
                 <div className="text-right space-y-1">
@@ -574,7 +574,7 @@ export function InvoiceModelConfigurator({
                   >
                     FACTURE
                   </span>
-                  <p className="font-mono font-bold text-slate-800 text-xs mt-1">{invoiceNumber}</p>
+                  <p className="tabular-nums font-bold text-slate-800 text-xs mt-1">{invoiceNumber}</p>
                   <p className="text-[10px] text-slate-600">Date : {new Date().toLocaleDateString("fr-FR")}</p>
                 </div>
               </div>
@@ -599,9 +599,9 @@ export function InvoiceModelConfigurator({
                   {lines.map((l) => (
                     <div key={l.id} className="flex justify-between py-2 text-slate-800">
                       <span className="flex-1 font-medium pr-2 truncate">{l.description}</span>
-                      <span className="w-12 text-center text-slate-500 font-mono">{l.quantity}</span>
-                      <span className="w-20 text-right text-slate-500 font-mono">{formatPriceFr(Number(l.unitPrice))}</span>
-                      <span className="w-24 text-right font-bold text-slate-900 font-mono">
+                      <span className="w-12 text-center text-slate-500 tabular-nums">{l.quantity}</span>
+                      <span className="w-20 text-right text-slate-500 tabular-nums">{formatPriceFr(Number(l.unitPrice))}</span>
+                      <span className="w-24 text-right font-bold text-slate-900 tabular-nums">
                         {formatPriceFr(Number(l.quantity) * Number(l.unitPrice))}
                       </span>
                     </div>
@@ -613,22 +613,22 @@ export function InvoiceModelConfigurator({
               <div className="border-t border-slate-200 pt-3 space-y-1.5 max-w-xs ml-auto">
                 <div className="flex justify-between text-slate-600">
                   <span>Total HT</span>
-                  <span className="font-mono font-semibold">{formatPriceFr(totalHt)}</span>
+                  <span className="tabular-nums font-semibold">{formatPriceFr(totalHt)}</span>
                 </div>
                 {vatRegime === "franchise" ? (
                   <div className="flex justify-between text-slate-600">
                     <span>TVA (0 %)</span>
-                    <span className="font-mono">{formatPriceFr(0)}</span>
+                    <span className="tabular-nums">{formatPriceFr(0)}</span>
                   </div>
                 ) : (
                   <div className="flex justify-between text-slate-600">
                     <span>TVA ({(vatRate * 100).toFixed(0)} %)</span>
-                    <span className="font-mono">{formatPriceFr(totalVat)}</span>
+                    <span className="tabular-nums">{formatPriceFr(totalVat)}</span>
                   </div>
                 )}
                 <div className="flex justify-between items-center pt-2 border-t border-slate-200 text-sm font-black">
                   <span className="text-slate-900">Net à payer (TTC)</span>
-                  <span className="font-mono text-base" style={{ color: accentColor }}>
+                  <span className="tabular-nums text-base" style={{ color: accentColor }}>
                     {formatPriceFr(totalTtc)}
                   </span>
                 </div>

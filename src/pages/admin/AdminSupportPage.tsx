@@ -289,7 +289,7 @@ export function AdminSupportPage() {
                     <p className="font-extrabold text-slate-200 text-sm line-clamp-1">{t.subject}</p>
 
                     <div className="flex items-center justify-between text-[11px] text-slate-400 pt-1">
-                      <span className="font-mono">{formatDateShort(t.created_at)}</span>
+                      <span className="tabular-nums">{formatDateShort(t.created_at)}</span>
                       <span className="font-bold uppercase text-rose-300">{t.status}</span>
                     </div>
                   </button>
@@ -372,7 +372,7 @@ export function AdminSupportPage() {
                           <span className={isAdminAuthor ? "text-rose-300" : "text-slate-300"}>
                             {isAdminAuthor ? " Support Bylz (Vous)" : selectedTicket.user_email}
                           </span>
-                          <span className="text-slate-400 font-mono">{formatDateShort(m.created_at)}</span>
+                          <span className="text-slate-400 tabular-nums">{formatDateShort(m.created_at)}</span>
                         </div>
                         <p className="text-slate-200 leading-relaxed font-normal whitespace-pre-wrap">
                           {m.body}

@@ -602,7 +602,7 @@ export function AdminReachPage() {
                 </p>
                 <span className={"w-2 h-2 rounded-full " + (selectedMetrics.includes("impressions") ? "bg-amber-400" : "bg-slate-700")} />
               </div>
-              <p className="text-2xl font-black text-white font-mono">{metrics.impressions.toLocaleString("fr-FR")}</p>
+              <p className="text-2xl font-black text-white tabular-nums">{metrics.impressions.toLocaleString("fr-FR")}</p>
               <p className="text-[11px] text-amber-400 font-semibold mt-1">
                 Google Search Console réelle
               </p>
@@ -623,7 +623,7 @@ export function AdminReachPage() {
                 </p>
                 <span className={"w-2 h-2 rounded-full " + (selectedMetrics.includes("visitors") ? "bg-rose-400" : "bg-slate-700")} />
               </div>
-              <p className="text-2xl font-black text-white font-mono">{metrics.visitors.toLocaleString("fr-FR")}</p>
+              <p className="text-2xl font-black text-white tabular-nums">{metrics.visitors.toLocaleString("fr-FR")}</p>
               <p className="text-[11px] text-rose-400 font-semibold mt-1 flex items-center gap-1">
                 <TrendingUp className="w-3 h-3" /> CTR : {metrics.clickThroughRate}%
               </p>
@@ -644,7 +644,7 @@ export function AdminReachPage() {
                 </p>
                 <span className={"w-2 h-2 rounded-full " + (selectedMetrics.includes("toolUsage") ? "bg-sky-400" : "bg-slate-700")} />
               </div>
-              <p className="text-2xl font-black text-sky-400 font-mono">{metrics.toolUsage.toLocaleString("fr-FR")}</p>
+              <p className="text-2xl font-black text-sky-400 tabular-nums">{metrics.toolUsage.toLocaleString("fr-FR")}</p>
               <p className="text-[11px] text-slate-400 font-semibold mt-1">
                 Simulateurs & configurateurs
               </p>
@@ -665,7 +665,7 @@ export function AdminReachPage() {
                 </p>
                 <span className={"w-2 h-2 rounded-full " + (selectedMetrics.includes("leads") ? "bg-emerald-400" : "bg-slate-700")} />
               </div>
-              <p className="text-2xl font-black text-emerald-400 font-mono">{metrics.leadsCount.toLocaleString("fr-FR")}</p>
+              <p className="text-2xl font-black text-emerald-400 tabular-nums">{metrics.leadsCount.toLocaleString("fr-FR")}</p>
               <p className="text-[11px] text-emerald-400/90 font-semibold mt-1 flex items-center gap-1">
                 <span>{metrics.leadConversionRate}% de conv.</span>
               </p>
@@ -686,7 +686,7 @@ export function AdminReachPage() {
                 </p>
                 <span className={"w-2 h-2 rounded-full " + (selectedMetrics.includes("accounts") ? "bg-purple-400" : "bg-slate-700")} />
               </div>
-              <p className="text-2xl font-black text-purple-300 font-mono">{metrics.accounts.toLocaleString("fr-FR")}</p>
+              <p className="text-2xl font-black text-purple-300 tabular-nums">{metrics.accounts.toLocaleString("fr-FR")}</p>
               <p className="text-[11px] text-purple-400 font-semibold mt-1">
                 Comptes réels créés
               </p>
@@ -828,19 +828,19 @@ export function AdminReachPage() {
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2 border-t border-slate-800/80">
                   <div className="p-2.5 rounded-card bg-slate-900/80 border border-slate-800 text-center">
                     <span className="text-[11px] text-slate-400 font-semibold block">Valeur A vs B</span>
-                    <strong className="text-base font-black text-amber-400 font-mono">
+                    <strong className="text-base font-black text-amber-400 tabular-nums">
                       {confrontationStats.valA} vs {confrontationStats.valB}
                     </strong>
                   </div>
                   <div className="p-2.5 rounded-card bg-slate-900/80 border border-slate-800 text-center">
                     <span className="text-[11px] text-slate-400 font-semibold block">Ratio Direct (A pour 1 B)</span>
-                    <strong className="text-base font-black text-rose-400 font-mono">
+                    <strong className="text-base font-black text-rose-400 tabular-nums">
                       {confrontationStats.ratio}
                     </strong>
                   </div>
                   <div className="p-2.5 rounded-card bg-slate-900/80 border border-slate-800 text-center">
                     <span className="text-[11px] text-slate-400 font-semibold block">Taux de Rétention</span>
-                    <strong className="text-base font-black text-emerald-400 font-mono">
+                    <strong className="text-base font-black text-emerald-400 tabular-nums">
                       {confrontationStats.percentageBofA}%
                     </strong>
                   </div>
@@ -883,7 +883,7 @@ export function AdminReachPage() {
                   return (
                     <div key={idx} className="flex-1 flex flex-col items-center h-full justify-end group relative">
                       {/* Tooltip */}
-                      <div className="opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity absolute -top-24 bg-slate-950 border border-slate-700 text-white rounded p-2 text-[10px] font-mono z-30 shadow-2xl min-w-[150px]">
+                      <div className="opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity absolute -top-24 bg-slate-950 border border-slate-700 text-white rounded p-2 text-[10px] tabular-nums z-30 shadow-2xl min-w-[150px]">
                         <div className="font-bold border-b border-slate-800 pb-1 text-slate-300 mb-1">
                           {item.label}
                         </div>
@@ -917,7 +917,7 @@ export function AdminReachPage() {
                         })}
                       </div>
 
-                      <span className="text-[10px] text-slate-400 font-mono mt-2 truncate max-w-[42px]">
+                      <span className="text-[10px] text-slate-400 tabular-nums mt-2 truncate max-w-[42px]">
                         {item.label}
                       </span>
                     </div>
@@ -942,7 +942,7 @@ export function AdminReachPage() {
                 })}
               </div>
 
-              <span className="font-mono text-[11px] text-slate-400">
+              <span className="tabular-nums text-[11px] text-slate-400">
                 Période active : {periodLabels[period]}
               </span>
             </div>
@@ -965,7 +965,7 @@ export function AdminReachPage() {
               </div>
 
               <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs border-collapse font-mono">
+                <table className="w-full text-left text-xs border-collapse tabular-nums">
                   <thead>
                     <tr className="bg-slate-950 border-b border-slate-800 text-slate-400 font-bold uppercase font-sans text-[11px]">
                       <th className="p-2.5">Mot-Clé / Requête</th>
@@ -1018,7 +1018,7 @@ export function AdminReachPage() {
                       <th className="p-2.5 text-right">CTR</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-800/60 font-mono">
+                  <tbody className="divide-y divide-slate-800/60 tabular-nums">
                     {metrics.pages.slice(0, 7).map((p, idx) => (
                       <tr key={idx} className="hover:bg-slate-800/40 transition-colors">
                         <td className="p-2.5">

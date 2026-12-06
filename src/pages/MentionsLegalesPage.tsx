@@ -30,7 +30,7 @@ export function MentionsLegalesPage() {
             <li><strong>Siège social :</strong> 21 B rue Général de Castelnau, 33700 Mérignac, France</li>
             <li><strong>Directeur de la publication :</strong> Irfan Arabaci, représentant légal</li>
             <li><strong>Numéro de TVA intracommunautaire :</strong> FR93908662950</li>
-            <li><strong>Contact électronique :</strong> <span className="font-mono text-slate-900 font-bold">contact@bylz.fr</span></li>
+            <li><strong>Contact électronique :</strong> <span className="text-slate-900 font-bold">contact@bylz.fr</span></li>
           </ul>
         </section>
 
