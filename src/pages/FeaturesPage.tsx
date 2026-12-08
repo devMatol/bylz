@@ -268,7 +268,7 @@ function FeatureModuleBlock({
                 >
                   <Button
                     variant="primary"
-                    className="w-full sm:w-auto min-h-[44px] px-5 text-sm font-bold justify-center bg-emerald-600 hover:bg-emerald-500 text-white"
+                    className="w-full sm:w-auto min-h-[44px] px-5 text-sm font-bold justify-center bg-primary hover:bg-primary-hover text-white"
                   >
                     <span>{proCtaLabel}</span>
                     <ArrowRight className="w-4 h-4 ml-1.5" />
@@ -296,7 +296,7 @@ function FeatureModuleBlock({
                     variant="primary"
                     className={`w-full sm:w-auto min-h-[44px] px-5 text-sm font-bold justify-center ${
                       isHighlight
-                        ? "bg-emerald-600 hover:bg-emerald-500 text-white"
+                        ? "bg-primary hover:bg-primary-hover text-white"
                         : "bg-blue-700 hover:bg-blue-800 text-white"
                     }`}
                   >
@@ -378,8 +378,9 @@ export function FeaturesPage() {
 
       <MarketingNavbar theme="light" />
 
-      <main id="main-content" className="pt-24 sm:pt-32 pb-20 sm:pb-24">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10 sm:space-y-12">
+      <main id="main-content">
+        <section className="pt-24 sm:pt-32 pb-10 sm:pb-12 bg-white border-b border-slate-200 px-4 sm:px-6 lg:px-8">
+          <div className="max-w-6xl mx-auto">
           {/* Header */}
           <div className="text-center max-w-3xl mx-auto space-y-4">
             <h1 className="text-3xl sm:text-5xl font-black tracking-tight text-slate-900 leading-tight">
@@ -410,7 +411,11 @@ export function FeaturesPage() {
           </div>
 
           {/* 7 Blocs Modules */}
-          <div className="space-y-6 sm:space-y-8">
+          </div>
+        </section>
+
+        <section className="py-10 sm:py-14 bg-slate-50 border-b border-slate-200 px-4 sm:px-6 lg:px-8">
+          <div className="max-w-6xl mx-auto space-y-6 sm:space-y-8">
             {CORE_MODULES.map((module) => (
               <FeatureModuleBlock
                 key={module.id}
@@ -420,9 +425,11 @@ export function FeaturesPage() {
               />
             ))}
           </div>
+        </section>
 
-          {/* Section Et aussi */}
-          <section id="et-aussi" className="scroll-mt-24 space-y-5 pt-2">
+        {/* Section Et aussi */}
+        <section id="et-aussi" className="scroll-mt-24 py-10 sm:py-14 bg-white border-b border-slate-200 px-4 sm:px-6 lg:px-8">
+          <div className="max-w-6xl mx-auto space-y-5">
             <div className="space-y-1 text-left">
               <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
                 Et aussi
@@ -467,33 +474,37 @@ export function FeaturesPage() {
                 Modèle de facture PDF gratuit
               </Link>
             </div>
-          </section>
+          </div>
+        </section>
 
-          <TrustBadgesRow />
+        <section className="py-10 sm:py-16 bg-slate-50 px-4 sm:px-6 lg:px-8">
+          <div className="max-w-6xl mx-auto space-y-10">
+            <TrustBadgesRow />
 
-          {/* CTA Banner */}
-          <div className="bg-white border border-slate-200 rounded-3xl p-7 sm:p-10 text-center space-y-5 shadow-xs">
-            <h2 className="text-2xl sm:text-3xl font-black text-slate-900">
-              Prêt à essayer l'outil par vous-même ?
-            </h2>
-            <p className="text-xs sm:text-sm text-slate-700 max-w-xl mx-auto leading-relaxed">
-              Ouvrez la démo interactive sans inscription ou créez votre compte gratuit Starter (devis, factures et clients illimités, sans carte bancaire).
-            </p>
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
-              <Link to="/essai" className="w-full sm:w-auto">
-                <Button variant="outline" size="lg" className="w-full sm:w-auto min-h-[44px] px-7 py-3 text-sm font-bold border-slate-300 text-slate-800 hover:bg-slate-50">
-                  Essayer dans la démo
-                </Button>
-              </Link>
-              <Link to="/signup" className="w-full sm:w-auto">
-                <Button variant="primary" size="lg" className="w-full sm:w-auto min-h-[44px] px-7 py-3 text-sm font-bold bg-blue-700 hover:bg-blue-800 text-white shadow-sm">
-                  <span>Créer mon compte</span>
-                  <ArrowRight className="w-4 h-4 ml-2" />
-                </Button>
-              </Link>
+            {/* CTA Banner */}
+            <div className="bg-white border border-slate-200 rounded-3xl p-7 sm:p-10 text-center space-y-5 shadow-sm">
+              <h2 className="text-2xl sm:text-3xl font-black text-slate-900">
+                Prêt à essayer l'outil par vous-même ?
+              </h2>
+              <p className="text-xs sm:text-sm text-slate-700 max-w-xl mx-auto leading-relaxed">
+                Ouvrez la démo interactive sans inscription ou créez votre compte gratuit Starter (devis, factures et clients illimités, sans carte bancaire).
+              </p>
+              <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
+                <Link to="/essai" className="w-full sm:w-auto">
+                  <Button variant="outline" size="lg" className="w-full sm:w-auto min-h-[44px] px-7 py-3 text-sm font-bold border-slate-300 text-slate-800 hover:bg-slate-50">
+                    Essayer dans la démo
+                  </Button>
+                </Link>
+                <Link to="/signup" className="w-full sm:w-auto">
+                  <Button variant="primary" size="lg" className="w-full sm:w-auto min-h-[44px] px-7 py-3 text-sm font-bold bg-blue-700 hover:bg-blue-800 text-white shadow-sm">
+                    <span>Créer mon compte</span>
+                    <ArrowRight className="w-4 h-4 ml-2" />
+                  </Button>
+                </Link>
+              </div>
             </div>
           </div>
-        </div>
+        </section>
       </main>
 
       <MarketingFooter theme="light" />

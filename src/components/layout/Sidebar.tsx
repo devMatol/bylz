@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { NavLink, useNavigate, Link } from "react-router-dom";
-import { Zap, LogOut, Lock, LifeBuoy, ShieldAlert } from "lucide-react";
+import { Zap, LogOut, Lock, LifeBuoy, ShieldAlert, Globe } from "lucide-react";
 import { NAV_ITEMS } from "../../lib/constants";
 import { ThemeToggle } from "../shared/ThemeToggle";
 import { useAuth } from "../../contexts/AuthContext";
@@ -14,9 +14,9 @@ import { cn } from "../../lib/utils";
 import { Logo } from "../shared/Logo";
 
 const PLAN_BADGE: Record<string, { label: string; icon: typeof Zap; className: string }> = {
-  starter: { label: "STARTER", icon: Lock, className: "bg-surface-hover text-muted" },
-  solo: { label: "SOLO", icon: Zap, className: "bg-primary/15 text-primary" },
-  pro: { label: "PRO", icon: Zap, className: "bg-amber-500/15 text-amber-800 dark:text-amber-400 border border-amber-500/30" },
+  starter: { label: "STARTER", icon: Lock, className: "bg-surface-hover text-muted border border-border" },
+  solo: { label: "SOLO", icon: Zap, className: "bg-primary/10 text-primary-text border border-primary/25" },
+  pro: { label: "PRO", icon: Zap, className: "bg-primary/10 text-primary-text border border-primary/25" },
 };
 
 export function Sidebar() {
@@ -95,7 +95,7 @@ export function Sidebar() {
                   cn(
                     "flex items-center gap-3 px-3 py-2.5 rounded text-sm font-medium transition-all duration-200 border-l-[3px]",
                     isActive
-                      ? "bg-primary/10 text-primary border-primary dark:text-blue-300 dark:bg-blue-950/40 dark:border-blue-400 bylz-glow-primary"
+                      ? "bg-primary/10 text-primary-text border-primary dark:bg-blue-950/50 dark:border-primary-text"
                       : "text-muted border-transparent hover:text-text hover:bg-surface-hover"
                   )
                 }
@@ -111,12 +111,7 @@ export function Sidebar() {
                 )}
                 {/* Plan lock indicator — only for Starter users */}
                 {isLocked && (
-                  <span className={cn(
-                    "ml-auto inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-bold flex-shrink-0",
-                    item.requiredPlan === "pro"
-                      ? "bg-amber-500/15 text-amber-500"
-                      : "bg-primary/15 text-primary"
-                  )}>
+                  <span className="ml-auto inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-bold flex-shrink-0 bg-primary/10 text-primary-text border border-primary/20">
                     {item.requiredPlan === "pro" ? "PRO" : "SOLO"}
                     <Zap className="w-2.5 h-2.5" />
                   </span>
@@ -150,7 +145,7 @@ export function Sidebar() {
             to="/?public=true"
             className="w-full flex items-center gap-2.5 px-3 py-2 rounded text-xs font-bold text-muted hover:text-text hover:bg-surface-hover transition-colors"
           >
-            <span className="text-sm">🌐</span>
+            <Globe className="w-4 h-4 text-muted" />
             <span>Accueil</span>
           </Link>
 
@@ -179,7 +174,7 @@ export function Sidebar() {
             onClick={() => setMenuOpen((o) => !o)}
             className="flex items-center gap-3 flex-1 min-w-0 text-left hover:bg-surface-hover rounded p-1 -m-1 transition-colors"
           >
-            <div className="w-9 h-9 rounded-pill bg-primary/20 flex items-center justify-center text-primary font-semibold text-sm flex-shrink-0">
+            <div className="w-9 h-9 rounded-pill bg-primary/20 flex items-center justify-center text-primary-text font-semibold text-sm flex-shrink-0">
               {initial}
             </div>
             <div className="flex-1 min-w-0">

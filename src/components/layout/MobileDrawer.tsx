@@ -58,7 +58,7 @@ export function MobileDrawer({ isOpen, onClose }: MobileDrawerProps) {
 
   const planBadge =
     profile?.plan === "pro" ? (
-      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-400 border border-amber-500/30 text-[10px] font-extrabold uppercase">
+      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-pill bg-primary/10 text-primary-text border border-primary/25 text-[10px] font-extrabold uppercase">
         <Crown className="w-3 h-3" />
         Bylz Pro
       </span>
@@ -118,7 +118,7 @@ export function MobileDrawer({ isOpen, onClose }: MobileDrawerProps) {
     ...(isMatthias
       ? [
           {
-            label: "🏛️ Banque & Synchro",
+            label: "Banque et synchronisation",
             path: "/bank",
             icon: Landmark,
             desc: "Rapprochement bancaire automatique 1-clic",
@@ -126,25 +126,25 @@ export function MobileDrawer({ isOpen, onClose }: MobileDrawerProps) {
         ]
       : []),
     {
-      label: "🤖 Assistant IA Copilot",
+      label: "Assistant IA Copilot",
       path: "/assistant",
       icon: Bot,
       desc: "Dictée vocale, conseils & WhatsApp",
     },
     {
-      label: "⚙️ Paramètres du compte",
+      label: "Paramètres du compte",
       path: "/settings",
       icon: Settings,
       desc: "Profil SIRET, facturation & sécurité",
     },
     {
-      label: "💬 Support & Assistance",
+      label: "Support et assistance",
       path: "/contact",
       icon: LifeBuoy,
       desc: "Contacter l'équipe Bylz",
     },
     {
-      label: "🌐 Accueil",
+      label: "Accueil",
       path: "/?public=true",
       icon: ChevronRight,
       desc: "Page d'accueil de Bylz",

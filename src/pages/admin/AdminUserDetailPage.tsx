@@ -235,7 +235,7 @@ export function AdminUserDetailPage() {
             <h3 className="font-extrabold text-white text-sm flex items-center gap-2">
               <User className="w-4 h-4 text-rose-400" /> Profil & Abonnement
             </h3>
-            <span className="text-xs font-mono font-bold text-slate-400">
+            <span className="text-xs tabular-nums font-bold text-slate-400">
               Inscrit le {formatDateShort(profileData.created_at)}
             </span>
           </div>
@@ -243,7 +243,7 @@ export function AdminUserDetailPage() {
           <div className="space-y-3 text-xs">
             <div className="flex justify-between items-center py-1 border-b border-slate-800/40">
               <span className="text-slate-400">Plan actuel :</span>
-              <span className="font-mono font-black text-amber-400 uppercase">{profileData.plan}</span>
+              <span className="font-bold text-amber-400 uppercase">{profileData.plan}</span>
             </div>
 
             <div className="flex justify-between items-center py-1 border-b border-slate-800/40">
@@ -259,7 +259,7 @@ export function AdminUserDetailPage() {
 
             <div className="flex justify-between items-center py-1 border-b border-slate-800/40">
               <span className="text-slate-400">Fin d'essai gratuit :</span>
-              <span className="font-mono font-bold">
+              <span className="tabular-nums font-bold">
                 {profileData.trial_ends_at ? formatDateShort(profileData.trial_ends_at) : "Aucun"}
               </span>
             </div>
@@ -296,7 +296,7 @@ export function AdminUserDetailPage() {
             <h3 className="font-extrabold text-white text-sm flex items-center gap-2">
               <Building className="w-4 h-4 text-rose-400" /> Entreprise liée
             </h3>
-            <span className="text-xs font-mono font-bold text-slate-400">
+            <span className="text-xs font-bold text-slate-400">
               {companyData ? companyData.legal_name : "Aucune entreprise"}
             </span>
           </div>
@@ -317,11 +317,11 @@ export function AdminUserDetailPage() {
               </div>
               <div className="flex justify-between items-center py-1 border-b border-slate-800/40">
                 <span className="text-slate-400">Chiffre d'affaires antérieur :</span>
-                <span className="font-mono font-bold text-emerald-400">{companyData.previous_ca} €</span>
+                <span className="tabular-nums font-bold text-emerald-400">{companyData.previous_ca} €</span>
               </div>
             </div>
           ) : (
-            <p className="text-xs text-slate-500 py-4 text-center">
+            <p className="text-xs text-slate-400 py-4 text-center">
               L'utilisateur n'a pas encore complété la fiche entreprise.
             </p>
           )}

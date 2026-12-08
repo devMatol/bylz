@@ -151,7 +151,7 @@ export function AdminSidebar({ onItemClick, isMobile = false }: AdminSidebarProp
             <ArrowLeft className="w-3.5 h-3.5 text-rose-400" />
             Retour App
           </span>
-          <span className="text-[10px] text-slate-500 font-mono">bylz.fr</span>
+          <span className="text-[10px] text-slate-400 font-mono">bylz.fr</span>
         </Link>
 
         <button

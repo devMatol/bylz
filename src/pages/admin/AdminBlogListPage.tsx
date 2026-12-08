@@ -163,8 +163,8 @@ export function AdminBlogListPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-text flex items-center gap-2">
-            <FileText className="w-7 h-7 text-brand-primary" />
-            <span>Gestion du Blog & Contenu SEO</span>
+            <FileText className="w-7 h-7 text-primary-text" />
+            <span>Gestion du blog et contenu SEO</span>
           </h1>
           <p className="text-sm text-muted">
             Rédigez, générez avec l'IA et publiez des articles optimisés pour le référencement naturel (SEO).
@@ -180,7 +180,7 @@ export function AdminBlogListPage() {
             className="bg-amber-500/10 text-amber-400 border-amber-500/30 hover:bg-amber-500/20 font-bold"
             leftIcon={<RefreshCw className={cn("w-4 h-4 text-amber-400", syncingGsc && "animate-spin")} />}
           >
-            {syncingGsc ? "Synchro & Indexation..." : "⚡ Synchro Google & Indexer"}
+            {syncingGsc ? "Synchro & Indexation..." : "Synchro Google & Indexer"}
           </Button>
 
           <Button
@@ -188,7 +188,6 @@ export function AdminBlogListPage() {
             variant="primary"
             onClick={() => navigate("/admin/blog/editor")}
             leftIcon={<Sparkles className="w-4 h-4" />}
-            className="bylz-glow-cta"
           >
             Générer un article IA / SEO
           </Button>
@@ -200,14 +199,14 @@ export function AdminBlogListPage() {
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="space-y-2">
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-xs font-black uppercase tracking-wider">
-                <Bot className="w-3.5 h-3.5" /> Auto-Pilote SEO Actif
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-xs font-bold uppercase tracking-wider">
+                <Bot className="w-3.5 h-3.5" /> Auto-Pilote SEO actif
               </span>
-              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-primary/20 text-primary text-xs font-bold">
-                <ShieldCheck className="w-3.5 h-3.5" /> Bouclier Anti-Cannibalisation 100% Blindé
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-primary/20 text-primary-text text-xs font-bold">
+                <ShieldCheck className="w-3.5 h-3.5" /> Bouclier anti-cannibalisation blindé
               </span>
               <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-400 text-xs font-bold">
-                <Zap className="w-3.5 h-3.5" /> Google Indexing Immédiat
+                <Zap className="w-3.5 h-3.5" /> Google Indexing immédiat
               </span>
             </div>
             <p className="text-sm font-semibold text-text">
@@ -224,10 +223,10 @@ export function AdminBlogListPage() {
               variant="primary"
               onClick={() => handleTriggerAutoPilot()}
               disabled={triggeringAutoPilot}
-              className="bylz-glow-cta text-xs font-black px-5 py-3 whitespace-nowrap bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500"
+              className="text-xs font-bold px-5 py-3 whitespace-nowrap bg-primary hover:bg-primary-hover text-white"
               leftIcon={<Sparkles className={cn("w-4 h-4", triggeringAutoPilot && "animate-spin")} />}
             >
-              {triggeringAutoPilot ? "Génération & Indexation..." : "🚀 Déclencher l'Auto-Pilote"}
+              {triggeringAutoPilot ? "Génération & Indexation..." : "Déclencher l'auto-pilote"}
             </Button>
           </div>
         </div>
@@ -283,7 +282,7 @@ export function AdminBlogListPage() {
       </Card>
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <Card className="p-4 flex items-center space-x-4">
-          <div className="p-3 rounded-xl bg-brand-primary/10 text-brand-primary">
+          <div className="p-3 rounded-xl bg-primary/10 text-primary-text">
             <FileText className="w-6 h-6" />
           </div>
           <div>
@@ -398,7 +397,7 @@ export function AdminBlogListPage() {
                     </td>
 
                     <td className="px-6 py-4">
-                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-brand-primary/10 text-brand-primary font-semibold">
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-primary/10 text-primary-text font-semibold">
                         <Tag className="w-3 h-3" /> {post.category}
                       </span>
                     </td>
@@ -454,7 +453,7 @@ export function AdminBlogListPage() {
                           variant="ghost"
                           size="sm"
                           onClick={() => navigate(`/admin/blog/editor?id=${post.id}`)}
-                          className="p-1.5 text-brand-primary"
+                          className="p-1.5 text-primary-text"
                           title="Éditer"
                         >
                           <Edit className="w-4 h-4" />

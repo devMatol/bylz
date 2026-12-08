@@ -233,19 +233,19 @@ export function UpgradeModal({
         <div className="grid grid-cols-3 gap-2 text-center text-xs py-2 border-y border-border">
           <div className="p-2 rounded-lg bg-slate-50 border border-slate-200">
             <p className="font-bold text-slate-800">Starter</p>
-            <p className="text-[11px] text-slate-500 font-mono mt-0.5">0 €</p>
+            <p className="text-[11px] text-slate-500 tabular-nums mt-0.5">0 €</p>
             <p className="text-[10px] text-slate-500 mt-1">Illimité · 10 IA / m</p>
           </div>
           <div className={`p-2 rounded-lg border cursor-pointer transition-all ${targetPlan === "solo" ? "bg-blue-50 border-blue-600 shadow-sm" : "bg-surface border-border"}`}
                onClick={() => setSelectedPlanOverride("solo")}>
             <p className="font-bold text-blue-700">Solo ★</p>
-            <p className="text-[11px] text-blue-700 font-mono font-bold mt-0.5">4,17 € / m</p>
+            <p className="text-[11px] text-blue-700 tabular-nums font-bold mt-0.5">4,17 € / m</p>
             <p className="text-[10px] text-slate-600 mt-1">Relances · PDF · 50 IA</p>
           </div>
           <div className={`p-2 rounded-lg border cursor-pointer transition-all ${targetPlan === "pro" ? "bg-amber-50 border-amber-600 shadow-sm" : "bg-surface border-border"}`}
                onClick={() => setSelectedPlanOverride("pro")}>
             <p className="font-bold text-amber-700">Pro ⚡</p>
-            <p className="text-[11px] text-amber-700 font-mono font-bold mt-0.5">6,67 € / m</p>
+            <p className="text-[11px] text-amber-700 tabular-nums font-bold mt-0.5">6,67 € / m</p>
             <p className="text-[10px] text-slate-600 mt-1">IA/WhatsApp · Stripe</p>
           </div>
         </div>

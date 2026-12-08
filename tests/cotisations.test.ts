@@ -1,7 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { calculateCotisations } from "../src/lib/fiscal/cotisations.ts";
-import { extractInvoiceVat, computeFiscalMetrics } from "../src/lib/fiscal.ts";
+import { extractInvoiceVat, computeFiscalMetrics, FISCAL_THRESHOLDS } from "../src/lib/fiscal.ts";
+import { MICRO_THRESHOLDS, VAT_THRESHOLDS } from "../src/lib/fiscalConfig.ts";
+import { MICRO_CA_CEILINGS_2026, VAT_THRESHOLDS_2026 } from "../src/lib/fiscalRates.ts";
 
 test("A2 - Calcul des cotisations en BNC SSI (taux 25,6 %)", () => {
   // Cas contractuel demandé : 600 € doit donner exactement 153,60 €
@@ -94,4 +96,28 @@ test("A1 - computeFiscalMetrics hors franchise utilise les taux/montants réels 
   );
   assert.strictEqual(metricsFranchise.tvaCollected, 0);
   assert.strictEqual(metricsFranchise.tvaNetToPay, 0);
+});
+
+test("Lot 21a (25) - Plafonds CA 2026 unifiés depuis fiscalRates.ts sans modifier les seuils de franchise TVA", () => {
+  // Source unique de vérité : MICRO_CA_CEILINGS_2026 (services 83 600 €, vente 203 100 €)
+  assert.strictEqual(MICRO_CA_CEILINGS_2026.services, 83600);
+  assert.strictEqual(MICRO_CA_CEILINGS_2026.sales, 203100);
+
+  // fiscal.ts (FISCAL_THRESHOLDS)
+  assert.strictEqual(FISCAL_THRESHOLDS.services.caCeiling, MICRO_CA_CEILINGS_2026.services);
+  assert.strictEqual(FISCAL_THRESHOLDS.services_bic.caCeiling, MICRO_CA_CEILINGS_2026.services);
+  assert.strictEqual(FISCAL_THRESHOLDS.sales.caCeiling, MICRO_CA_CEILINGS_2026.sales);
+  assert.strictEqual(FISCAL_THRESHOLDS.mixed.caCeiling, MICRO_CA_CEILINGS_2026.sales);
+
+  // fiscalConfig.ts (MICRO_THRESHOLDS)
+  assert.strictEqual(MICRO_THRESHOLDS.service, MICRO_CA_CEILINGS_2026.services);
+  assert.strictEqual(MICRO_THRESHOLDS.goods, MICRO_CA_CEILINGS_2026.sales);
+
+  // Franchise en base de TVA 2026 inchangée
+  assert.strictEqual(VAT_THRESHOLDS_2026.services.base, 37500);
+  assert.strictEqual(VAT_THRESHOLDS_2026.services.majore, 41250);
+  assert.strictEqual(VAT_THRESHOLDS_2026.sales.base, 85000);
+  assert.strictEqual(VAT_THRESHOLDS_2026.sales.majore, 93500);
+  assert.strictEqual(VAT_THRESHOLDS.service, 37500);
+  assert.strictEqual(VAT_THRESHOLDS.goods, 85000);
 });

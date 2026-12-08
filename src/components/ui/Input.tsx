@@ -38,7 +38,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
             ref={ref}
             id={inputId}
             className={cn(
-              "w-full h-10 rounded bg-bg border border-border px-3 text-text placeholder:text-muted transition-all duration-200 input-focus",
+              "w-full h-10 rounded bg-surface border border-border-control/70 dark:border-border-control px-3 text-sm text-text placeholder:text-muted transition-all duration-200 input-focus",
               leftIcon && "pl-10",
               error && "border-danger",
               className

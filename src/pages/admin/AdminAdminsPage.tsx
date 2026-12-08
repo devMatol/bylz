@@ -233,7 +233,7 @@ export function AdminAdminsPage() {
                 >
                   <div>
                     <p className="font-bold text-white">{res.email}</p>
-                    <p className="text-[10px] text-slate-500 font-mono">Plan: {res.plan}</p>
+                    <p className="text-[10px] text-slate-400 font-mono">Plan: {res.plan}</p>
                   </div>
                   <Button
                     type="button"

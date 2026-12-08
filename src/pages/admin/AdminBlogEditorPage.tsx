@@ -331,7 +331,7 @@ export function AdminBlogEditorPage() {
             onClick={() => setActiveTab("ai")}
             className={`px-4 py-2.5 text-xs font-bold border-b-2 transition-colors flex items-center gap-1.5 ${
               activeTab === "ai"
-                ? "border-primary text-primary"
+                ? "border-primary text-primary-text"
                 : "border-transparent text-muted hover:text-text"
             }`}
           >
@@ -344,7 +344,7 @@ export function AdminBlogEditorPage() {
             onClick={() => setActiveTab("edit")}
             className={`px-4 py-2.5 text-xs font-bold border-b-2 transition-colors flex items-center gap-1.5 ${
               activeTab === "edit"
-                ? "border-primary text-primary"
+                ? "border-primary text-primary-text"
                 : "border-transparent text-muted hover:text-text"
             }`}
           >
@@ -357,7 +357,7 @@ export function AdminBlogEditorPage() {
             onClick={() => setActiveTab("preview")}
             className={`px-4 py-2.5 text-xs font-bold border-b-2 transition-colors flex items-center gap-1.5 ${
               activeTab === "preview"
-                ? "border-primary text-primary"
+                ? "border-primary text-primary-text"
                 : "border-transparent text-muted hover:text-text"
             }`}
           >
@@ -370,7 +370,7 @@ export function AdminBlogEditorPage() {
           <span>Score SEO :</span>
           <span
             className={`px-2.5 py-0.5 rounded-full font-black text-white ${
-              seoAnalysis.score >= 80 ? "bg-emerald-600" : seoAnalysis.score >= 50 ? "bg-amber-600" : "bg-rose-600"
+              seoAnalysis.score >= 80 ? "bg-emerald-700" : seoAnalysis.score >= 50 ? "bg-amber-700" : "bg-rose-700"
             }`}
           >
             {seoAnalysis.score}/100
@@ -424,9 +424,9 @@ export function AdminBlogEditorPage() {
                   variant="outline"
                   onClick={handleSuggestKeywords}
                   loading={suggesting}
-                  className="h-10 text-xs font-bold border-primary text-primary hover:bg-primary/10 w-full sm:w-auto"
+                  className="h-10 text-xs font-bold border-primary-text/50 text-primary-text hover:bg-primary/10 w-full sm:w-auto"
                 >
-                  Suggérer par IA 🚀
+                  Suggérer par IA
                 </Button>
               </div>
 
@@ -453,7 +453,7 @@ export function AdminBlogEditorPage() {
                         </Badge>
                       </div>
                       <p className="text-[11px] text-muted line-clamp-2">{kwItem.suggestedTitle}</p>
-                      <div className="mt-3 pt-2 border-t border-border/50 flex items-center justify-between text-[10px] text-muted font-mono">
+                      <div className="mt-3 pt-2 border-t border-border/50 flex items-center justify-between text-[10px] text-muted tabular-nums">
                         <span>Recherches: {kwItem.volume}</span>
                         <span>{kwItem.intent}</span>
                       </div>
@@ -484,7 +484,7 @@ export function AdminBlogEditorPage() {
                             category: "Législation & Conformité",
                           });
                         }}
-                        className="px-2.5 py-1 rounded-lg bg-surface border border-emerald-500/30 text-[11px] font-mono text-text hover:border-emerald-500 flex items-center gap-1.5"
+                        className="px-2.5 py-1 rounded-lg bg-surface border border-emerald-500/30 text-[11px] text-text hover:border-emerald-500 flex items-center gap-1.5"
                       >
                         <span className="font-bold">{gsc.query}</span>
                         <span className="text-[10px] text-muted font-normal">({gsc.clicks} clics, {gsc.impressions} imp.)</span>
@@ -632,7 +632,7 @@ export function AdminBlogEditorPage() {
             <Card className="p-6 space-y-4">
               <div className="flex items-center justify-between">
                 <h3 className="text-sm font-extrabold text-text">Corps de l'Article (HTML / Structured Content)</h3>
-                <span className="text-xs text-muted font-mono">{seoAnalysis.wordCount} mots</span>
+                <span className="text-xs text-muted tabular-nums">{seoAnalysis.wordCount} mots</span>
               </div>
 
               <textarea

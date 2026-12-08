@@ -91,7 +91,7 @@ export function AdminLogsPage() {
         </div>
 
         <div className="flex items-center space-x-2">
-          <Filter className="w-4 h-4 text-slate-500" />
+          <Filter className="w-4 h-4 text-slate-400" />
           <select
             value={actionFilter}
             onChange={(e) => setActionFilter(e.target.value)}
@@ -129,7 +129,7 @@ export function AdminLogsPage() {
               <tbody className="divide-y divide-slate-800">
                 {filteredLogs.length === 0 ? (
                   <tr>
-                    <td colSpan={5} className="p-8 text-center text-slate-500">
+                    <td colSpan={5} className="p-8 text-center text-slate-400">
                       Aucun événement d'audit enregistré
                     </td>
                   </tr>

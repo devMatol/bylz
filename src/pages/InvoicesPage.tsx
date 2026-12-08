@@ -493,12 +493,12 @@ export function InvoicesPage() {
                             {r.number.startsWith("DRAFT-") ? "Brouillon" : r.number}
                           </td>
                           <td className="p-3 text-muted whitespace-nowrap">{formatDateShort(r.issue_date)}</td>
-                          <td className={cn("p-3 whitespace-nowrap", isLate ? "text-danger font-bold" : "text-muted")}>
+                          <td className={cn("p-3 whitespace-nowrap", isLate && r.status !== "late" ? "text-danger font-medium" : "text-muted")}>
                             {formatDateShort(r.due_date)}
                           </td>
                           <td className="p-3 text-right whitespace-nowrap">
                             {activeTab === "purchases" ? (
-                              <span className="font-bold text-violet-700 dark:text-violet-300">
+                              <span className="font-semibold text-text">
                                 - {formatAmount(r.total_ttc)}
                               </span>
                             ) : (
@@ -508,7 +508,7 @@ export function InvoicesPage() {
                           <td className="p-3">
                             <div className="inline-flex items-center gap-1.5 whitespace-nowrap flex-shrink-0">
                               {isPurchaseInvoice(r) && (
-                                <span className="inline-flex items-center px-2 py-0.5 rounded-pill text-xs font-extrabold bg-violet-500/15 text-violet-800 dark:text-violet-300 border border-violet-500/30">
+                                <span className="inline-flex items-center px-2 py-0.5 rounded-pill text-xs font-semibold bg-info/10 text-info border border-info/25">
                                   {r.source_format ? `Reçue · ${r.source_format}` : "Achat électronique"}
                                 </span>
                               )}
@@ -560,11 +560,11 @@ export function InvoicesPage() {
                       <div className="flex items-start justify-between">
                         <div>
                           <div className="flex items-center space-x-2">
-                            <span className="font-mono font-bold text-sm text-text">
+                            <span className="tabular-nums font-bold text-sm text-text">
                               {r.number}
                             </span>
                             {isPurchaseInvoice(r) && (
-                              <span className="px-1.5 py-0.5 rounded text-xs font-bold bg-violet-500/10 text-violet-800 dark:text-violet-300 border border-violet-500/20">
+                              <span className="px-1.5 py-0.5 rounded text-xs font-semibold bg-info/10 text-info border border-info/25">
                                 {r.source_format ? `Reçue · ${r.source_format}` : "Achat électronique"}
                               </span>
                             )}
@@ -577,12 +577,12 @@ export function InvoicesPage() {
                       </div>
 
                       <div className="flex items-center justify-between pt-2 border-t border-border/60 text-xs">
-                        <span className={cn("block", isLate ? "text-danger font-bold" : "text-muted")}>
+                        <span className={cn("block", isLate && r.status !== "late" ? "text-danger font-medium" : "text-muted")}>
                           Échéance : {formatDateShort(r.due_date)}
                         </span>
                         <div>
                           {activeTab === "purchases" ? (
-                            <span className="font-bold text-violet-700 dark:text-violet-300">
+                            <span className="font-semibold text-text">
                               - {formatAmount(r.total_ttc)}
                             </span>
                           ) : (

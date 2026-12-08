@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { Bot, X, Sparkles, Send, ExternalLink } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
 import { getAiWebUsage, getPlanLimits, type AiWebUsage } from "../../lib/planLimits";
 import { supabase } from "../../lib/supabase";
@@ -8,6 +8,7 @@ import { UpgradeModal } from "./UpgradeModal";
 
 export function GlobalAiCopilotWidget() {
   const { profile, company } = useAuth();
+  const location = useLocation();
   const [open, setOpen] = useState(false);
   const [dismissed, setDismissed] = useState(false);
   const [messages, setMessages] = useState<Array<{ sender: "user" | "ai"; text: string }>>([
@@ -40,7 +41,7 @@ export function GlobalAiCopilotWidget() {
     };
   }, [open, company?.id, profile?.plan]);
 
-  if (dismissed) return null;
+  if (dismissed || location.pathname === "/assistant") return null;
 
   const isWebQuotaReached = aiUsage.limit !== null && aiUsage.used >= aiUsage.limit;
 
@@ -86,10 +87,10 @@ export function GlobalAiCopilotWidget() {
         setUpgradeModalOpen(true);
       }
 
-      const reply = data?.reply || (error ? `⚠️ Error: ${error.message}` : "🤖 Désolé, l'assistant n'a pas pu traiter votre demande.");
+      const reply = data?.reply || (error ? `Erreur : ${error.message}` : "Désolé, l'assistant n'a pas pu traiter votre demande.");
       setMessages((prev) => [...prev, { sender: "ai", text: reply }]);
     } catch (err: any) {
-      setMessages((prev) => [...prev, { sender: "ai", text: `⚠️ Une erreur s'est produite: ${err.message}` }]);
+      setMessages((prev) => [...prev, { sender: "ai", text: `Une erreur s'est produite : ${err.message}` }]);
     } finally {
       setLoading(false);
     }
@@ -101,13 +102,13 @@ export function GlobalAiCopilotWidget() {
       <div className="hidden md:flex fixed bottom-6 right-6 z-40 items-center gap-1.5">
         <button
           onClick={() => setOpen(!open)}
-          className="px-3.5 py-2.5 bg-emerald-700 bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-500 text-white rounded-2xl shadow-xl shadow-emerald-600/20 hover:scale-105 active:scale-95 transition-all flex items-center gap-2 font-black text-xs border border-emerald-400/30 bylz-glow-accent cursor-pointer"
+          className="px-3.5 py-2.5 bg-primary hover:bg-primary-hover text-white rounded shadow-md hover:scale-[1.02] active:scale-95 transition-all flex items-center gap-2 font-semibold text-sm border border-transparent cursor-pointer"
           title="Ouvrir l'Assistant IA Bylz Copilot"
         >
-          <Bot className="w-5 h-5 text-white" />
-          <span className="hidden sm:inline tracking-wide">Assistant IA</span>
+          <Bot className="w-4 h-4 text-white" />
+          <span className="hidden sm:inline">Assistant IA</span>
           {aiUsage.limit !== null && (
-            <span className="px-1.5 py-0.5 text-[9px] font-black bg-emerald-950 text-white rounded-md border border-white/20">
+            <span className="px-1.5 py-0.5 text-[10px] font-bold bg-white/15 text-white rounded">
               {aiUsage.limit}/mois
             </span>
           )}
@@ -115,59 +116,59 @@ export function GlobalAiCopilotWidget() {
 
         <button
           onClick={() => setDismissed(true)}
-          className="p-2 bg-card/90 text-muted hover:text-text rounded-full shadow-md border border-border text-xs transition-colors hover:bg-surface-hover"
+          className="p-2 bg-surface text-muted hover:text-text rounded-full shadow-md border border-border text-xs transition-colors hover:bg-surface-hover"
           title="Masquer le bouton IA"
         >
           <X className="w-3.5 h-3.5" />
         </button>
       </div>
 
-      {/* Quick Copilot Modal (100% Opaque Solid - Fullscreen on Mobile, Floating on Desktop) */}
+      {/* Quick Copilot Modal */}
       {open && (
-        <div className="fixed inset-0 md:inset-auto md:bottom-20 md:right-6 z-50 w-full h-full md:w-[380px] md:h-[480px] bg-slate-900 border-0 md:border md:border-slate-700 md:rounded-2xl shadow-[0_20px_60px_rgba(0,0,0,0.8)] flex flex-col overflow-hidden animate-in fade-in slide-in-from-bottom-5 duration-200">
+        <div className="fixed inset-0 md:inset-auto md:bottom-20 md:right-6 z-50 w-full h-full md:w-[380px] md:h-[480px] bg-surface border-0 md:border md:border-border md:rounded-2xl shadow-2xl flex flex-col overflow-hidden animate-in fade-in slide-in-from-bottom-5 duration-200">
           {/* Header */}
-          <div className="p-4 bg-slate-950 border-b border-slate-800 flex items-center justify-between">
+          <div className="p-4 bg-surface-muted border-b border-border flex items-center justify-between">
             <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-bold text-sm shadow-md">
-                🤖
+              <div className="w-8 h-8 rounded-xl bg-primary text-white flex items-center justify-center font-bold text-sm shadow-sm">
+                <Bot className="w-4 h-4" />
               </div>
               <div>
-                <h4 className="text-xs font-bold text-white flex items-center gap-1.5">
+                <h4 className="text-xs font-bold text-text flex items-center gap-1.5">
                   Bylz Copilot IA
-                  <span className="px-1.5 py-0.5 text-[9px] bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 rounded-md font-black">
-                    {aiUsage.limit === null ? "ILLIMITÉ" : `${aiUsage.used}/${aiUsage.limit} CE MOIS`}
+                  <span className="px-1.5 py-0.5 text-[10px] bg-primary text-white rounded-md font-bold">
+                    {aiUsage.limit === null ? "Illimité" : `${aiUsage.used}/${aiUsage.limit} ce mois`}
                   </span>
                 </h4>
-                <p className="text-[10px] text-slate-400">En ligne & connecté</p>
+                <p className="text-xs text-muted">En ligne & connecté</p>
               </div>
             </div>
             <div className="flex items-center gap-1">
               <Link
                 to="/assistant"
                 onClick={() => setOpen(false)}
-                className="p-1.5 text-slate-400 hover:text-white rounded-lg transition-colors hover:bg-slate-800"
+                className="p-1.5 text-muted hover:text-text rounded-lg transition-colors hover:bg-surface-hover"
                 title="Plein écran"
               >
                 <ExternalLink className="w-4 h-4" />
               </Link>
               <button
                 onClick={() => setOpen(false)}
-                className="p-1.5 text-slate-400 hover:text-white rounded-lg transition-colors hover:bg-slate-800"
+                className="p-1.5 text-muted hover:text-text rounded-lg transition-colors hover:bg-surface-hover"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
           </div>
 
-          {/* Messages Container (100% Solid Opaque) */}
-          <div className="flex-1 p-3.5 overflow-y-auto space-y-3 bg-slate-900 text-xs">
+          {/* Messages Container */}
+          <div className="flex-1 p-3.5 overflow-y-auto space-y-3 bg-bg text-xs">
             {messages.map((m, i) => (
               <div key={i} className={`flex ${m.sender === "user" ? "justify-end" : "justify-start"}`}>
                 <div
                   className={`max-w-[85%] rounded-xl px-3.5 py-2.5 leading-relaxed ${
                     m.sender === "user"
-                      ? "bg-emerald-600 text-white rounded-tr-none font-semibold shadow-md"
-                      : "bg-slate-800 border border-slate-700 text-slate-100 rounded-tl-none whitespace-pre-line shadow-md"
+                      ? "bg-primary text-white rounded-tr-none font-semibold shadow-sm"
+                      : "bg-surface border border-border text-text rounded-tl-none whitespace-pre-line shadow-sm"
                   }`}
                 >
                   {m.text}
@@ -175,26 +176,26 @@ export function GlobalAiCopilotWidget() {
               </div>
             ))}
             {loading && (
-              <div className="flex items-center gap-1.5 text-[11px] text-emerald-400 font-medium">
+              <div className="flex items-center gap-1.5 text-xs text-primary-text font-medium">
                 <Sparkles className="w-3.5 h-3.5 animate-spin" /> Réfléchit...
               </div>
             )}
           </div>
 
           {/* Input Form Bar */}
-          <form onSubmit={handleSend} className="p-3 pb-6 md:pb-3 bg-slate-950 border-t border-slate-800 flex items-center gap-2">
+          <form onSubmit={handleSend} className="p-3 pb-6 md:pb-3 bg-surface border-t border-border flex items-center gap-2">
             <input
               type="text"
               value={input}
               disabled={isWebQuotaReached || loading}
               onChange={(e) => setInput(e.target.value)}
               placeholder={isWebQuotaReached ? "Limite mensuelle atteinte" : "Posez une question..."}
-              className="flex-1 bg-slate-900 text-white placeholder:text-slate-500 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs focus:outline-none focus:border-emerald-500 transition-colors disabled:opacity-50"
+              className="flex-1 bg-bg text-text placeholder:text-muted border border-border-control/70 dark:border-border-control rounded-xl px-3.5 py-2.5 text-xs focus:outline-none focus:border-primary transition-colors disabled:opacity-50"
             />
             <button
               type="submit"
               disabled={isWebQuotaReached || !input.trim() || loading}
-              className="p-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold transition-all disabled:opacity-40 shadow-md"
+              className="p-2.5 bg-primary hover:bg-primary-hover text-white rounded-xl text-xs font-bold transition-all disabled:opacity-40 shadow-sm"
             >
               <Send className="w-3.5 h-3.5" />
             </button>

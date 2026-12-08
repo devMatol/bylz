@@ -78,10 +78,10 @@ export const AUDIT_SCRIPT = `
   }
 
   function getEffectiveBg(el) {
-    let r = 255, g = 255, b = 255;
+    let r = 248, g = 250, b = 252; // #f8fafc
     const isDark = document.documentElement.getAttribute("data-theme") === "dark";
     if (isDark) {
-      r = 10; g = 14; b = 26; // #0a0e1a
+      r = 11; g = 17; b = 32; // #0b1120
     }
 
     const bgStack = [];

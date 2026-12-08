@@ -244,7 +244,7 @@ export function PaTimeline({ invoice, isB2b, onRefresh }: PaTimelineProps) {
                   </span>
 
                   {isCurrent && (
-                    <span className="text-[10px] font-mono text-primary bg-primary/10 px-1.5 py-0.5 rounded font-bold">
+                    <span className="text-[10px] text-primary bg-primary/10 px-1.5 py-0.5 rounded font-bold">
                       En cours
                     </span>
                   )}

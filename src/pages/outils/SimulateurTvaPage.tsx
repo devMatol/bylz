@@ -79,7 +79,7 @@ export function SimulateurTvaPage() {
                     value={ca}
                     onChange={(e) => setCa(Math.max(0, Number(e.target.value)))}
                     aria-label="Chiffre d'Affaires cumulé annuel en euros"
-                    className="w-36 bg-slate-50 border border-blue-300 rounded-xl px-3 py-2 text-right font-mono font-black text-blue-700 text-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600"
+                    className="w-36 bg-slate-50 border border-blue-300 rounded-xl px-3 py-2 text-right tabular-nums font-black text-blue-700 text-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600"
                   />
                   <span className="font-bold text-slate-900 text-sm">€</span>
                 </div>
@@ -174,7 +174,7 @@ export function SimulateurTvaPage() {
                   )}
                   Estimation d'Approche du Seuil de Base
                 </span>
-                <span className="font-mono text-lg font-black">{percentBase}%</span>
+                <span className="tabular-nums text-lg font-black">{percentBase}%</span>
               </div>
 
               <div className="w-full bg-slate-200 rounded-full h-4 overflow-hidden shadow-inner">

@@ -34,16 +34,16 @@ export function BottomNav() {
                 to={item.path}
                 className={({ isActive }) =>
                   cn(
-                    "flex flex-col items-center justify-center gap-0.5 flex-1 h-full text-xs font-black transition-all relative min-h-[44px]",
-                    isActive ? "text-emerald-400 font-black scale-105" : "text-emerald-400/90 hover:text-emerald-300"
+                    "flex flex-col items-center justify-center gap-0.5 flex-1 h-full text-xs font-semibold transition-colors relative min-h-[44px]",
+                    isActive ? "text-primary-text font-bold" : "text-primary-text hover:text-primary"
                   )
                 }
               >
-                <div className="relative p-1 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-500 text-white shadow-md shadow-emerald-500/30 bylz-glow-accent">
+                <div className="relative p-1.5 rounded bg-primary text-white shadow-sm">
                   <Icon className="w-4 h-4 text-white" />
                 </div>
-                <span className="truncate max-w-full font-black flex items-center gap-0.5">
-                  Assistant IA <span className="px-1 py-0.2 text-xs bg-emerald-500/30 text-emerald-300 rounded font-black">PRO</span>
+                <span className="truncate max-w-full font-semibold flex items-center gap-0.5">
+                  Assistant IA <span className="px-1 py-0.2 text-[10px] bg-primary/10 text-primary-text border border-primary/20 rounded font-bold">PRO</span>
                 </span>
               </NavLink>
             );

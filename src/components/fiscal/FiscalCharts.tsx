@@ -18,9 +18,8 @@ export function FiscalCharts({ monthlyData, caThreshold }: FiscalChartsProps) {
 
   const maxDataVal = Math.max(
     ...monthlyData.map((d) => d.ca),
-    caThreshold ? (caThreshold / 12) * 1.5 : 0,
-    5000
-  );
+    100
+  ) * 1.15;
 
   const chartHeight = 220;
   const chartWidth = 700;
@@ -55,14 +54,14 @@ export function FiscalCharts({ monthlyData, caThreshold }: FiscalChartsProps) {
       {/* Header & Legend */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h3 className="text-base font-bold text-text">Évolution du Chiffre d'Affaires Mensuel</h3>
+          <h3 className="text-base font-bold text-text">Évolution du chiffre d'affaires mensuel</h3>
           <p className="text-xs text-muted">Suivi de vos encaissements mensuels</p>
         </div>
 
         <div className="flex items-center gap-4 text-xs font-semibold">
           <div className="flex items-center gap-1.5">
             <span className="w-3 h-3 rounded-full bg-primary" />
-            <span className="text-text">CA Encaissement</span>
+            <span className="text-text">CA encaissé</span>
           </div>
         </div>
       </div>
@@ -73,12 +72,12 @@ export function FiscalCharts({ monthlyData, caThreshold }: FiscalChartsProps) {
           <defs>
             {/* Gradient Fill for Area */}
             <linearGradient id="caAreaGradient" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#10b981" stopOpacity="0.35" />
-              <stop offset="100%" stopColor="#10b981" stopOpacity="0.0" />
+              <stop offset="0%" stopColor="var(--primary)" stopOpacity="0.28" />
+              <stop offset="100%" stopColor="var(--primary)" stopOpacity="0.0" />
             </linearGradient>
             <linearGradient id="caLineGradient" x1="0" y1="0" x2="1" y2="0">
-              <stop offset="0%" stopColor="#10b981" />
-              <stop offset="100%" stopColor="#06b6d4" />
+              <stop offset="0%" stopColor="var(--primary)" />
+              <stop offset="100%" stopColor="var(--primary)" />
             </linearGradient>
           </defs>
 
@@ -145,7 +144,7 @@ export function FiscalCharts({ monthlyData, caThreshold }: FiscalChartsProps) {
                   cx={cx}
                   cy={cy}
                   r={isHovered ? "6" : "4"}
-                  className={isHovered ? "fill-primary stroke-white stroke-2 shadow-lg" : "fill-primary stroke-slate-950 stroke-2"}
+                  className={isHovered ? "fill-primary stroke-white stroke-2 shadow-lg" : "fill-primary stroke-surface stroke-2"}
                 />
 
                 {/* X Axis Month Labels */}
@@ -153,9 +152,9 @@ export function FiscalCharts({ monthlyData, caThreshold }: FiscalChartsProps) {
                   x={cx}
                   y={chartHeight - 4}
                   fill="currentColor"
-                  className="text-slate-600 dark:text-slate-300 font-medium"
+                  className="text-slate-600 dark:text-slate-300 font-normal"
                   fontSize="12"
-                  fontWeight={isHovered ? "bold" : "normal"}
+                  fontWeight={isHovered ? "600" : "400"}
                   textAnchor="middle"
                 >
                   {d.month}
@@ -168,10 +167,10 @@ export function FiscalCharts({ monthlyData, caThreshold }: FiscalChartsProps) {
 
       {/* Hover Tooltip Overlay */}
       {hoveredPoint && (
-        <div className="flex items-center justify-center p-3 rounded-xl bg-slate-900 border border-slate-700/80 shadow-lg text-xs animate-fadeIn">
+        <div className="flex items-center justify-center p-3 rounded-xl bg-surface-muted border border-border shadow-md text-xs animate-fadeIn">
           <div>
-            <span className="font-bold text-white">{hoveredPoint.month} : </span>
-            <span className="text-emerald-400 font-extrabold">{formatAmount(hoveredPoint.ca)} encaissés</span>
+            <span className="font-bold text-text">{hoveredPoint.month} : </span>
+            <span className="text-primary-text font-bold">{formatAmount(hoveredPoint.ca)} encaissés</span>
           </div>
         </div>
       )}

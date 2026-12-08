@@ -39,7 +39,7 @@ export function InteractiveFiscalSimulator() {
           <label htmlFor="landing-sim-ca-range" className="text-xs font-bold text-text">
             Chiffre d'Affaires Annuel Encaissé
           </label>
-          <span className="font-mono font-black text-primary text-base sm:text-lg">
+          <span className="tabular-nums font-black text-primary text-base sm:text-lg">
             {ca.toLocaleString("fr-FR")} €
           </span>
         </div>
@@ -108,13 +108,13 @@ export function InteractiveFiscalSimulator() {
       <div className="grid grid-cols-2 gap-3 text-xs">
         <div className="p-3.5 rounded-card bg-surface-hover border border-border">
           <p className="text-muted font-semibold text-[11px] mb-1">Cotisations URSSAF estimées</p>
-          <p className="text-lg font-black text-primary font-mono">
+          <p className="text-lg font-black text-primary tabular-nums">
             {urssafAmount.toLocaleString("fr-FR")} €
           </p>
         </div>
         <div className="p-3.5 rounded-card bg-surface-hover border border-border">
           <p className="text-muted font-semibold text-[11px] mb-1">Bénéfice Net estimé</p>
-          <p className="text-lg font-black text-success font-mono">
+          <p className="text-lg font-black text-success tabular-nums">
             {netAmount.toLocaleString("fr-FR")} €
           </p>
         </div>
@@ -141,7 +141,7 @@ export function InteractiveFiscalSimulator() {
             )}
             Seuil de Franchise TVA ({tvaThreshold.toLocaleString("fr-FR")} €)
           </span>
-          <span className="font-mono font-black">{tvaPercent}%</span>
+          <span className="tabular-nums font-black">{tvaPercent}%</span>
         </div>
 
         <div className="w-full bg-border rounded-pill h-2.5 overflow-hidden">

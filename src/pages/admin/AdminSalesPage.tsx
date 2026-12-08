@@ -249,7 +249,7 @@ export function AdminSalesPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
             <div className="p-4 rounded-card bg-slate-900 border border-slate-800 space-y-1">
               <p className="text-xs text-slate-400 font-bold uppercase tracking-wider">MRR (Payant Stripe)</p>
-              <p className="text-2xl font-black text-white font-mono">{formatAmount(metrics.mrr)}</p>
+              <p className="text-2xl font-black text-white tabular-nums">{formatAmount(metrics.mrr)}</p>
               <span className="text-[10px] text-emerald-400 font-semibold flex items-center gap-0.5">
                 <ArrowUpRight className="w-3 h-3" /> {metrics.payingSubscribersCount} client(s) payant(s)
               </span>
@@ -257,26 +257,26 @@ export function AdminSalesPage() {
 
             <div className="p-4 rounded-card bg-slate-900 border border-slate-800 space-y-1">
               <p className="text-xs text-slate-400 font-bold uppercase tracking-wider">ARR (Annuel Réel)</p>
-              <p className="text-2xl font-black text-rose-400 font-mono">{formatAmount(metrics.arr)}</p>
-              <span className="text-[10px] text-slate-500 font-medium">Projection 12m clients payants</span>
+              <p className="text-2xl font-black text-rose-400 tabular-nums">{formatAmount(metrics.arr)}</p>
+              <span className="text-[10px] text-slate-400 font-medium">Projection 12m clients payants</span>
             </div>
 
             <div className="p-4 rounded-card bg-slate-900 border border-slate-800 space-y-1">
               <p className="text-xs text-slate-400 font-bold uppercase tracking-wider">Nouveaux (Mois)</p>
-              <p className="text-2xl font-black text-amber-400 font-mono">+{metrics.newThisMonth}</p>
-              <span className="text-[10px] text-slate-500 font-medium">Inscriptions récentes</span>
+              <p className="text-2xl font-black text-amber-400 tabular-nums">+{metrics.newThisMonth}</p>
+              <span className="text-[10px] text-slate-400 font-medium">Inscriptions récentes</span>
             </div>
 
             <div className="p-4 rounded-card bg-slate-900 border border-slate-800 space-y-1">
               <p className="text-xs text-slate-400 font-bold uppercase tracking-wider">Taux de Churn</p>
-              <p className="text-2xl font-black text-slate-200 font-mono">{metrics.churnRate}%</p>
+              <p className="text-2xl font-black text-slate-200 tabular-nums">{metrics.churnRate}%</p>
               <span className="text-[10px] text-emerald-400 font-semibold">Taux stable</span>
             </div>
 
             <div className="p-4 rounded-card bg-slate-900 border border-slate-800 space-y-1">
               <p className="text-xs text-slate-400 font-bold uppercase tracking-wider">LTV Client Payant</p>
-              <p className="text-2xl font-black text-emerald-400 font-mono">{formatAmount(metrics.ltv)}</p>
-              <span className="text-[10px] text-slate-500 font-medium">Valeur client 24m</span>
+              <p className="text-2xl font-black text-emerald-400 tabular-nums">{formatAmount(metrics.ltv)}</p>
+              <span className="text-[10px] text-slate-400 font-medium">Valeur client 24m</span>
             </div>
           </div>
 
@@ -286,7 +286,7 @@ export function AdminSalesPage() {
             <Card className="lg:col-span-7 bg-slate-900 border-slate-800 p-6 space-y-4 shadow-2xl">
               <h3 className="font-extrabold text-white text-sm flex items-center justify-between">
                 <span>Évolution des Encaissements Réels (Factures Payées)</span>
-                <Calendar className="w-4 h-4 text-slate-500" />
+                <Calendar className="w-4 h-4 text-slate-400" />
               </h3>
 
               <div className="h-44 flex items-end justify-between gap-2 pt-6 pb-2 border-b border-slate-800">
@@ -300,7 +300,7 @@ export function AdminSalesPage() {
                         style={{ height: `${heightPercent}%` }}
                         title={`${r.month}: ${formatAmount(r.amount)}`}
                       />
-                      <span className="text-[10px] font-mono text-slate-500 -rotate-45 sm:rotate-0">
+                      <span className="text-[10px] tabular-nums text-slate-400 -rotate-45 sm:rotate-0">
                         {r.month.slice(5, 7)}
                       </span>
                     </div>
@@ -317,7 +317,7 @@ export function AdminSalesPage() {
                 <div>
                   <div className="flex justify-between font-bold text-slate-300 mb-1">
                     <span>1. Non-Payants / Starter / Offerts</span>
-                    <span className="font-mono">{metrics.planCounts.starter} comptes</span>
+                    <span className="tabular-nums">{metrics.planCounts.starter} comptes</span>
                   </div>
                   <div className="w-full bg-slate-950 rounded-pill h-3 overflow-hidden">
                     <div className="bg-slate-600 h-full rounded-pill w-full" />
@@ -327,7 +327,7 @@ export function AdminSalesPage() {
                 <div>
                   <div className="flex justify-between font-bold text-rose-300 mb-1">
                     <span>2. Solo Payant (9 € / mo)</span>
-                    <span className="font-mono">{metrics.planCounts.solo} clients</span>
+                    <span className="tabular-nums">{metrics.planCounts.solo} clients</span>
                   </div>
                   <div className="w-full bg-slate-950 rounded-pill h-3 overflow-hidden">
                     <div
@@ -342,7 +342,7 @@ export function AdminSalesPage() {
                 <div>
                   <div className="flex justify-between font-bold text-amber-300 mb-1">
                     <span>3. Pro Payant (19 € / mo)</span>
-                    <span className="font-mono">{metrics.planCounts.pro} clients</span>
+                    <span className="tabular-nums">{metrics.planCounts.pro} clients</span>
                   </div>
                   <div className="w-full bg-slate-950 rounded-pill h-3 overflow-hidden">
                     <div
@@ -372,7 +372,7 @@ export function AdminSalesPage() {
                     <th className="p-3 text-center">Mois +3</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-800/60 font-mono">
+                <tbody className="divide-y divide-slate-800/60 tabular-nums">
                   {metrics.cohorts.map((c, idx) => (
                     <tr key={idx} className="hover:bg-slate-800/30">
                       <td className="p-3 font-bold text-white">{c.month}</td>
@@ -406,7 +406,7 @@ export function AdminSalesPage() {
                 <h3 className="font-extrabold text-white text-sm flex items-center gap-2">
                   <FileText className="w-4 h-4 text-rose-400" />
                   <span>Leads Inbound : Modèles de Facture Téléchargés</span>
-                  <span className="px-2 py-0.5 rounded-full bg-rose-500/20 border border-rose-500/30 text-rose-300 text-xs font-mono font-bold">
+                  <span className="px-2 py-0.5 rounded-full bg-rose-500/20 border border-rose-500/30 text-rose-300 text-xs tabular-nums font-bold">
                     {leads.length} prospect{leads.length > 1 ? "s" : ""}
                   </span>
                 </h3>
@@ -429,7 +429,7 @@ export function AdminSalesPage() {
             </div>
 
             {leads.length === 0 ? (
-              <div className="py-8 text-center text-slate-500 text-xs">
+              <div className="py-8 text-center text-slate-400 text-xs">
                 Aucun lead enregistré pour le moment.
               </div>
             ) : (
@@ -455,7 +455,7 @@ export function AdminSalesPage() {
                       };
                       return (
                         <tr key={lead.id} className="hover:bg-slate-800/40 transition-colors">
-                          <td className="p-3 font-mono text-slate-400 whitespace-nowrap text-[11px]">
+                          <td className="p-3 tabular-nums text-slate-400 whitespace-nowrap text-[11px]">
                             {new Date(lead.created_at).toLocaleDateString("fr-FR", {
                               day: "2-digit",
                               month: "short",
@@ -482,13 +482,13 @@ export function AdminSalesPage() {
                               {templateLabels[lead.template_type || ""] || lead.template_type || "Standard"}
                             </span>
                           </td>
-                          <td className="p-3 text-right font-mono font-bold text-white">
+                          <td className="p-3 text-right tabular-nums font-bold text-white">
                             {lead.total_amount ? formatAmount(lead.total_amount) : "0,00 €"}
                           </td>
                           <td className="p-3 text-[11px] font-mono text-slate-400 max-w-[200px] truncate" title={lead.source_url || ""}>
                             {lead.source_url ? (
                               <span className="flex items-center gap-1 text-slate-400">
-                                <Globe className="w-3 h-3 flex-shrink-0 text-slate-500" />
+                                <Globe className="w-3 h-3 flex-shrink-0 text-slate-400" />
                                 {lead.source_url.replace(/^https?:\/\/[^/]+/, "") || "/"}
                               </span>
                             ) : (

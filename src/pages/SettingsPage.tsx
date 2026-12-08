@@ -16,6 +16,8 @@ import {
   Upload,
   Palette,
   Trash2,
+  Landmark,
+  Bot,
 } from "lucide-react";
 import { PageContainer } from "../components/layout/PageContainer";
 import { Card } from "../components/ui/Card";
@@ -473,28 +475,32 @@ export function SettingsPage() {
         {/* Navigation Tabs Bar */}
         <div className="flex items-center gap-2 overflow-x-auto pb-2 border-b border-border no-scrollbar">
           {[
-            { id: "company", label: "🏢 Entreprise & SIRET" },
-            { id: "plans", label: "💳 Mon Plan & Facturation" },
-            { id: "connect", label: "⚡ Encaissement Stripe" },
-            { id: "bank", label: "🏦 Banque & Synchro" },
-            { id: "compliance", label: "🛡️ Réception & Conformité" },
-            { id: "ai", label: "🤖 Assistant IA & WhatsApp" },
+            { id: "company", label: "Entreprise et SIRET", icon: Building },
+            { id: "plans", label: "Mon plan et facturation", icon: CreditCard },
+            { id: "connect", label: "Encaissement Stripe", icon: Zap },
+            { id: "bank", label: "Banque et synchro", icon: Landmark },
+            { id: "compliance", label: "Réception et conformité", icon: ShieldCheck },
+            { id: "ai", label: "Assistant IA et WhatsApp", icon: Bot },
           ]
             .filter((t) => t.id !== "bank" || isMatthias)
-            .map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => setTab(t.id)}
-              className={`px-4 py-2.5 rounded-pill text-xs font-extrabold whitespace-nowrap transition-all ${
-                activeTab === t.id
-                  ? "bg-primary text-white shadow-md bylz-glow-primary scale-[1.02]"
-                  : "bg-surface text-muted hover:text-text hover:bg-surface-hover border border-border/60"
-              }`}
-            >
-              {t.label}
-            </button>
-          ))}
+            .map((t) => {
+              const Icon = t.icon;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => setTab(t.id)}
+                  className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-pill text-xs font-bold whitespace-nowrap transition-all ${
+                    activeTab === t.id
+                      ? "bg-primary text-white shadow-sm"
+                      : "bg-surface text-muted hover:text-text hover:bg-surface-hover border border-border/60"
+                  }`}
+                >
+                  <Icon className="w-3.5 h-3.5" />
+                  <span>{t.label}</span>
+                </button>
+              );
+            })}
         </div>
 
         {/* TAB 1: MON ENTREPRISE */}
@@ -805,7 +811,7 @@ export function SettingsPage() {
                             />
                           ) : (
                             <div
-                              className="w-9 h-9 rounded-lg flex items-center justify-center text-white text-xs font-bold font-mono"
+                              className="w-9 h-9 rounded-lg flex items-center justify-center text-white text-xs font-bold"
                               style={{ backgroundColor: accentColor }}
                             >
                               {(commercialName || legalName || "B").slice(0, 2).toUpperCase()}
@@ -915,15 +921,15 @@ export function SettingsPage() {
                     {currentPlan === "starter" && <Badge variant="primary">Plan actuel</Badge>}
                   </div>
                   <div>
-                    <div className="text-3xl font-extrabold font-mono text-text">
+                    <div className="text-3xl font-extrabold tabular-nums text-text">
                       0 € <span className="text-xs font-normal text-muted">/ mois</span>
                     </div>
                     <p className="text-xs text-muted mt-1">Gratuit sans engagement</p>
                   </div>
                   <ul className="space-y-2 text-xs text-muted">
-                    <li className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-500" /> Devis, factures, avoirs & clients illimités</li>
-                    <li className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-500" /> Estimation URSSAF, jauge TVA & livre des recettes CSV</li>
-                    <li className="flex items-center gap-2"><Check className="w-4 h-4 text-emerald-500" /> Relance manuelle en 1 clic & 10 demandes IA web/mois</li>
+                    <li className="flex items-center gap-2"><Check className="w-4 h-4 text-success" /> Devis, factures, avoirs & clients illimités</li>
+                    <li className="flex items-center gap-2"><Check className="w-4 h-4 text-success" /> Estimation URSSAF, jauge TVA & livre des recettes CSV</li>
+                    <li className="flex items-center gap-2"><Check className="w-4 h-4 text-success" /> Relance manuelle en 1 clic & 10 demandes IA web/mois</li>
                   </ul>
                 </div>
                 {currentPlan === "starter" ? (
@@ -949,14 +955,14 @@ export function SettingsPage() {
                     ) : null}
                   </div>
                   <div>
-                    <div className="text-3xl font-extrabold font-mono text-text">
+                    <div className="text-3xl font-extrabold tabular-nums text-text">
                       {billingCycle === "annual"
                         ? `${PLANS_DATA.solo.pricing.annualTotal} €`
                         : `${PLANS_DATA.solo.pricing.monthlyPrice.toFixed(2).replace(".", ",")} €`}{" "}
                       <span className="text-xs font-normal text-muted">/ {billingCycle === "annual" ? "an" : "mois"}</span>
                     </div>
                     {billingCycle === "annual" ? (
-                      <p className="text-xs font-bold text-emerald-500 mt-1">
+                      <p className="text-xs font-bold text-success mt-1">
                         (soit {PLANS_DATA.solo.pricing.annualMonthlyEquivFormatted} / mois • {PLANS_DATA.solo.pricing.annualSavingsFormatted} d'économie)
                       </p>
                     ) : (
@@ -1001,14 +1007,14 @@ export function SettingsPage() {
                     )}
                   </div>
                   <div>
-                    <div className="text-3xl font-extrabold font-mono text-text">
+                    <div className="text-3xl font-extrabold tabular-nums text-text">
                       {billingCycle === "annual"
                         ? `${PLANS_DATA.pro.pricing.annualTotal} €`
                         : `${PLANS_DATA.pro.pricing.monthlyPrice.toFixed(2).replace(".", ",")} €`}{" "}
                       <span className="text-xs font-normal text-muted">/ {billingCycle === "annual" ? "an" : "mois"}</span>
                     </div>
                     {billingCycle === "annual" ? (
-                      <p className="text-xs font-bold text-emerald-500 mt-1">
+                      <p className="text-xs font-bold text-success mt-1">
                         (soit {PLANS_DATA.pro.pricing.annualMonthlyEquivFormatted} / mois • {PLANS_DATA.pro.pricing.annualSavingsFormatted} d'économie)
                       </p>
                     ) : (
@@ -1121,7 +1127,10 @@ export function SettingsPage() {
               <WhatsAppCopilotSection />
             </FeatureLockWrapper>
             <Card className="p-6">
-              <h3 className="text-base font-bold text-text mb-2">🤖 Assistant IA dans l'application web</h3>
+              <h3 className="text-base font-bold text-text mb-2 flex items-center gap-2">
+                <Bot className="w-4 h-4 text-primary-text" />
+                <span>Assistant IA dans l'application web</span>
+              </h3>
               <p className="text-xs text-muted mb-4">
                 Posez vos questions et préparez vos brouillons depuis l'espace Assistant (10 demandes/mois en Starter, 50/mois en Solo, illimité en Pro).
               </p>

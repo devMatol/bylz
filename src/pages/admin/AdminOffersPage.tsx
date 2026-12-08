@@ -133,7 +133,7 @@ export function AdminOffersPage() {
                 {/* Plan Header */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800 pb-4">
                   <div className="flex items-center space-x-3">
-                    <span className="w-8 h-8 rounded-card bg-rose-500/20 text-rose-400 font-bold flex items-center justify-center font-mono">
+                    <span className="w-8 h-8 rounded-card bg-rose-500/20 text-rose-400 font-bold flex items-center justify-center">
                       {p.key.slice(0, 1).toUpperCase()}
                     </span>
                     <div>
@@ -143,7 +143,7 @@ export function AdminOffersPage() {
                         onChange={(e) => handlePlanChange(p.key, { name: e.target.value })}
                         className="bg-slate-950 border border-slate-800 rounded px-2.5 py-1 text-base font-black text-white focus:outline-none focus:border-rose-500"
                       />
-                      <p className="text-[11px] text-slate-500 font-mono mt-0.5">Clé interne : {p.key}</p>
+                      <p className="text-[11px] text-slate-400 font-mono mt-0.5">Clé interne : {p.key}</p>
                     </div>
                   </div>
 
@@ -180,9 +180,9 @@ export function AdminOffersPage() {
                         type="number"
                         value={p.price_cents}
                         onChange={(e) => handlePlanChange(p.key, { price_cents: Number(e.target.value) })}
-                        className="w-full bg-slate-950 border border-slate-800 rounded px-3 py-2 text-white font-mono font-bold focus:outline-none focus:border-rose-500"
+                        className="w-full bg-slate-950 border border-slate-800 rounded px-3 py-2 text-white tabular-nums font-bold focus:outline-none focus:border-rose-500"
                       />
-                      <span className="font-mono text-slate-400">({(p.price_cents / 100).toFixed(2)} €)</span>
+                      <span className="tabular-nums text-slate-400">({(p.price_cents / 100).toFixed(2)} €)</span>
                     </div>
                   </div>
 
@@ -254,7 +254,7 @@ export function AdminOffersPage() {
                           className={`p-2.5 rounded-card border text-xs font-bold transition-all text-left flex items-center justify-between ${
                             enabled
                               ? "bg-rose-950/40 border-rose-500/80 text-white"
-                              : "bg-slate-950/60 border-slate-800 text-slate-500 hover:border-slate-700"
+                              : "bg-slate-950/60 border-slate-800 text-slate-400 hover:border-slate-700"
                           }`}
                         >
                           <span>{f.label}</span>

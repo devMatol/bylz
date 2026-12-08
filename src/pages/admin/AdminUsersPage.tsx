@@ -133,7 +133,7 @@ export function AdminUsersPage() {
         <div>
           <h1 className="text-2xl font-black text-white tracking-tight flex items-center gap-2">
             <span>Gestion des Utilisateurs</span>
-            <span className="text-xs font-mono font-extrabold px-2.5 py-0.5 rounded-pill bg-rose-500/20 text-rose-400 border border-rose-500/30">
+            <span className="text-xs tabular-nums font-extrabold px-2.5 py-0.5 rounded-pill bg-rose-500/20 text-rose-400 border border-rose-500/30">
               {filteredUsers.length} affiché(s)
             </span>
           </h1>
@@ -143,13 +143,13 @@ export function AdminUsersPage() {
         <div className="flex flex-col sm:flex-row items-center gap-3">
           {/* Search */}
           <div className="relative w-full sm:w-64">
-            <Search className="w-4 h-4 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Rechercher par email..."
-              className="w-full bg-slate-900 border border-slate-800 rounded-card pl-9 pr-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-rose-500 font-medium"
+              className="w-full bg-slate-900 border border-slate-800 rounded-card pl-9 pr-3 py-2 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-rose-500 font-medium"
             />
           </div>
 
@@ -229,7 +229,7 @@ export function AdminUsersPage() {
               <tbody className="divide-y divide-slate-800/60">
                 {filteredUsers.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="p-8 text-center text-slate-500">
+                    <td colSpan={7} className="p-8 text-center text-slate-400">
                       Aucun utilisateur ne correspond à votre recherche
                     </td>
                   </tr>
@@ -255,7 +255,7 @@ export function AdminUsersPage() {
                           </div>
                         </div>
                       </td>
-                      <td className="p-4 font-mono font-bold">
+                      <td className="p-4 font-bold">
                         <span
                           className={`px-2.5 py-1 rounded-pill text-[11px] uppercase ${
                             u.plan === "pro"
@@ -279,13 +279,13 @@ export function AdminUsersPage() {
                               {comp.siren && comp.siren.trim() ? ` (${comp.siren.trim()})` : ""}
                             </span>
                             {comp.factpulse_platform && (
-                              <span className="text-[10px] text-slate-500">
+                              <span className="text-[10px] text-slate-400">
                                 {formatPlatformLabel(comp.factpulse_platform)}
                               </span>
                             )}
                           </div>
                         ) : (
-                          <span className="text-slate-500">Aucune entreprise</span>
+                          <span className="text-slate-400">Aucune entreprise</span>
                         )}
                       </td>
                       <td className="p-4">
@@ -298,7 +298,7 @@ export function AdminUsersPage() {
                             Admin
                           </span>
                         ) : (
-                          <span className="text-slate-500">Membre</span>
+                          <span className="text-slate-400">Membre</span>
                         )}
                       </td>
                       <td className="p-4">
@@ -308,7 +308,7 @@ export function AdminUsersPage() {
                           <span className="text-emerald-400 font-bold">Actif</span>
                         )}
                       </td>
-                      <td className="p-4 text-slate-400 font-mono">
+                      <td className="p-4 text-slate-400 tabular-nums">
                         {formatDateShort(u.created_at)}
                       </td>
                       <td className="p-4 text-right">

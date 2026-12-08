@@ -96,7 +96,7 @@ export function SimulateurUrssafPage() {
                     value={ca}
                     onChange={(e) => setCa(Math.max(0, Number(e.target.value)))}
                     aria-label="Chiffre d'Affaires annuel en euros"
-                    className="w-36 bg-slate-50 border border-blue-300 rounded-xl px-3 py-2 text-right font-mono font-black text-blue-700 text-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600"
+                    className="w-36 bg-slate-50 border border-blue-300 rounded-xl px-3 py-2 text-right tabular-nums font-black text-blue-700 text-lg focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-600"
                   />
                   <span className="font-bold text-slate-900 text-sm">€</span>
                 </div>
@@ -165,7 +165,7 @@ export function SimulateurUrssafPage() {
                     }`}
                   >
                     <p className="font-extrabold">{URSSAF_RATES_2026[key].shortLabel}</p>
-                    <p className="text-[11px] text-slate-700 font-mono mt-1">
+                    <p className="text-[11px] text-slate-700 tabular-nums mt-1">
                       Taux : {URSSAF_RATES_2026[key].labelPercent} | Abattement : {URSSAF_RATES_2026[key].abattementLabel}
                     </p>
                   </button>
@@ -228,21 +228,21 @@ export function SimulateurUrssafPage() {
                   <p className="text-xs text-blue-900 font-semibold mb-1">
                     Estimation URSSAF ({(effectiveRate * 100).toFixed(1).replace(".", ",")} %)
                   </p>
-                  <p className="text-2xl font-black text-blue-700 font-mono">
+                  <p className="text-2xl font-black text-blue-700 tabular-nums">
                     {urssafAmount.toLocaleString("fr-FR")} €
                   </p>
                 </div>
 
                 <div className="p-5 rounded-2xl bg-amber-50 border border-amber-200">
                   <p className="text-xs text-amber-900 font-semibold mb-1">Impôt estimé (TMI {tmi} %)</p>
-                  <p className="text-2xl font-black text-amber-700 font-mono">
+                  <p className="text-2xl font-black text-amber-700 tabular-nums">
                     {estimatedTax.toLocaleString("fr-FR")} €
                   </p>
                 </div>
 
                 <div className="p-5 rounded-2xl bg-emerald-50 border border-emerald-200">
                   <p className="text-xs text-emerald-900 font-semibold mb-1">Revenu Net Final Estimé</p>
-                  <p className="text-2xl font-black text-emerald-800 font-mono">
+                  <p className="text-2xl font-black text-emerald-800 tabular-nums">
                     {finalNet.toLocaleString("fr-FR")} €
                   </p>
                 </div>

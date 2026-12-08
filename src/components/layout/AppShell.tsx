@@ -59,7 +59,7 @@ function ShellContent() {
       <div className="min-h-screen flex flex-col md:ml-[280px]">
         <PendingVerificationBanner />
         <Topbar title={title} subtitle={header.subtitle} actions={header.actions} />
-        <main className="flex-1 p-4 md:p-10 pb-36 md:pb-10">
+        <main className="flex-1 p-4 md:p-10 pb-36 md:pb-24">
           <Outlet />
         </main>
       </div>

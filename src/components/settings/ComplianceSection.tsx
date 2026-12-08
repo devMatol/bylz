@@ -67,29 +67,6 @@ export function ComplianceSection() {
 
   return (
     <Card className="p-6 space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border pb-4">
-        <div>
-          <h3 className="text-lg font-black text-text tracking-tight flex items-center gap-2">
-            <ShieldCheck className="w-5 h-5 text-primary" />
-            <span>Préparation à la facturation électronique</span>
-          </h3>
-          <p className="text-xs text-muted mt-1">
-            Préparation de la facturation électronique. La transmission via un prestataire n'est pas encore ouverte.
-          </p>
-        </div>
-
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          disabled
-          className="text-xs font-semibold opacity-60 cursor-not-allowed"
-        >
-          <Clock className="w-3.5 h-3.5 mr-1.5" />
-          Bientôt disponible
-        </Button>
-      </div>
-
       {/* Standards & Démarche de conformité (Réforme 2026) */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div className="p-4 rounded-card bg-surface-hover/40 border border-emerald-500/30 space-y-2">
@@ -151,7 +128,7 @@ export function ComplianceSection() {
                   <th className="p-3 text-right">Nb Factures</th>
                   <th className="p-3 text-right">Montant Total TTC</th>
                   <th className="p-3 text-center">Statut</th>
-                  <th className="p-3 font-mono">Réf. Transmission</th>
+                  <th className="p-3">Réf. Transmission</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
@@ -159,8 +136,8 @@ export function ComplianceSection() {
                   <tr key={b.id} className="hover:bg-surface-hover/50">
                     <td className="p-3 font-bold text-text">{b.period_start ? b.period_start.slice(0, 7) : b.created_at.slice(0, 7)}</td>
                     <td className="p-3 font-semibold text-muted uppercase text-xs">{b.nature || "Services"}</td>
-                    <td className="p-3 text-right font-mono font-bold">{b.transaction_count || (b as any).count || 0}</td>
-                    <td className="p-3 text-right font-mono font-bold text-primary">
+                    <td className="p-3 text-right tabular-nums font-bold">{b.transaction_count || (b as any).count || 0}</td>
+                    <td className="p-3 text-right tabular-nums font-bold text-primary">
                       {formatAmount(Number((b as any).amount_ttc || (b as any).total_ttc || 0))}
                     </td>
                     <td className="p-3 text-center">

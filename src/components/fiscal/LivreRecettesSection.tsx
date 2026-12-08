@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Download, FileSpreadsheet, ShieldCheck, HelpCircle, CheckCircle, Zap } from "lucide-react";
+import { Download, HelpCircle, FileSpreadsheet, ShieldCheck, CheckCircle, Zap, BookOpen, ShoppingBag, Calculator } from "lucide-react";
 import { Button } from "../ui/Button";
 import { Card } from "../ui/Card";
 import { useToast } from "../ui/Toast";
@@ -93,35 +93,38 @@ export function LivreRecettesSection({
           <button
             type="button"
             onClick={() => setTab("recettes")}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${
+            className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
               tab === "recettes"
-                ? "bg-primary text-white shadow-md"
+                ? "bg-primary text-white shadow-sm"
                 : "bg-surface-hover text-muted hover:text-text"
             }`}
           >
-            📖 Livre des Recettes ({receiptsList.length})
+            <BookOpen className="w-3.5 h-3.5" />
+            <span>Livre des recettes ({receiptsList.length})</span>
           </button>
           <button
             type="button"
             onClick={() => setTab("achats")}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${
+            className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
               tab === "achats"
-                ? "bg-primary text-white shadow-md"
+                ? "bg-primary text-white shadow-sm"
                 : "bg-surface-hover text-muted hover:text-text"
             }`}
           >
-            🛍️ Registre des Achats ({purchases.length})
+            <ShoppingBag className="w-3.5 h-3.5" />
+            <span>Registre des achats ({purchases.length})</span>
           </button>
           <button
             type="button"
             onClick={() => setTab("impots")}
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${
+            className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
               tab === "impots"
-                ? "bg-emerald-500 text-white shadow-md shadow-emerald-500/20"
+                ? "bg-primary text-white shadow-sm"
                 : "bg-surface-hover text-muted hover:text-text"
             }`}
           >
-            📋 Assistant Impôts 2042-C-PRO
+            <Calculator className="w-3.5 h-3.5" />
+            <span>Assistant impôts 2042-C-PRO</span>
           </button>
         </div>
 
@@ -179,12 +182,12 @@ export function LivreRecettesSection({
                   ) : (
                     receiptsList.map((r, idx) => (
                       <tr key={idx} className="hover:bg-surface-hover/60 transition-colors">
-                        <td className="p-3 font-mono text-muted">{formatDateShort(r.date)}</td>
+                        <td className="p-3 tabular-nums text-muted">{formatDateShort(r.date)}</td>
                         <td className="p-3 font-bold text-text">{r.invoiceNumber}</td>
                         <td className="p-3 font-medium text-text">{r.clientName}</td>
                         <td className="p-3 text-muted">{r.paymentMethod}</td>
-                        <td className="p-3 text-right text-muted">{formatAmount(r.amountHt)}</td>
-                        <td className="p-3 text-right font-extrabold text-emerald-700 dark:text-emerald-400">{formatAmount(r.amountTtc)}</td>
+                        <td className="p-3 text-right tabular-nums text-muted">{formatAmount(r.amountHt)}</td>
+                        <td className="p-3 text-right font-bold tabular-nums text-success">{formatAmount(r.amountTtc)}</td>
                       </tr>
                     ))
                   )
@@ -198,12 +201,12 @@ export function LivreRecettesSection({
                   ) : (
                     purchases.map((p, idx) => (
                       <tr key={idx} className="hover:bg-surface-hover/60 transition-colors">
-                        <td className="p-3 font-mono text-muted">{formatDateShort(p.issue_date || p.created_at)}</td>
+                        <td className="p-3 tabular-nums text-muted">{formatDateShort(p.issue_date || p.created_at)}</td>
                         <td className="p-3 font-bold text-text">{p.number}</td>
                         <td className="p-3 font-medium text-text">{p.client_name}</td>
                         <td className="p-3 text-muted">Virement / Carte</td>
-                        <td className="p-3 text-right text-muted">{formatAmount(p.total_ht || p.total_ttc / 1.2)}</td>
-                        <td className="p-3 text-right font-extrabold text-violet-700 dark:text-violet-400">- {formatAmount(p.total_ttc)}</td>
+                        <td className="p-3 text-right tabular-nums text-muted">{formatAmount(p.total_ht || p.total_ttc / 1.2)}</td>
+                        <td className="p-3 text-right font-bold tabular-nums text-info">- {formatAmount(p.total_ttc)}</td>
                       </tr>
                     ))
                   )
@@ -238,36 +241,36 @@ export function LivreRecettesSection({
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <Card className="p-6 border border-emerald-500/30 bg-surface/90 space-y-4">
+            <Card className="p-6 border border-border bg-surface space-y-4">
             <div className="flex items-start justify-between">
               <div>
-                <span className="text-xs font-bold text-emerald-800 dark:text-emerald-400 uppercase tracking-wider bg-emerald-500/10 px-2 py-0.5 rounded-pill border border-emerald-500/20">
-                  Déclaration Annuelle de Revenus
+                <span className="text-xs font-bold text-success uppercase tracking-wider bg-emerald-500/10 px-2 py-0.5 rounded-pill border border-emerald-500/20">
+                  Déclaration annuelle de revenus
                 </span>
-                <h3 className="text-lg font-black text-text mt-1">Formulaire 2042-C-PRO</h3>
+                <h3 className="text-lg font-bold text-text mt-1">Formulaire 2042-C-PRO</h3>
                 <p className="text-xs text-muted">Synthèse automatique des cases à remplir pour votre déclaration</p>
               </div>
-              <CheckCircle className="w-8 h-8 text-emerald-700 dark:text-emerald-400 flex-shrink-0" />
+              <CheckCircle className="w-8 h-8 text-success flex-shrink-0" />
             </div>
 
-            <div className="p-4 rounded-xl bg-slate-900 border border-slate-800 space-y-3">
-              <div className="flex items-center justify-between text-xs border-b border-slate-800 pb-2">
-                <span className="text-slate-400 font-medium">Activité sélectionnée :</span>
-                <span className="font-bold text-white">{config.taxBoxLabel}</span>
+            <div className="p-4 rounded-xl bg-surface-muted border border-border space-y-3">
+              <div className="flex items-center justify-between text-xs border-b border-border pb-2">
+                <span className="text-muted font-medium">Activité sélectionnée :</span>
+                <span className="font-bold text-text">{config.taxBoxLabel}</span>
               </div>
 
               <div className="flex items-center justify-between text-sm pt-1">
-                <span className="font-bold text-amber-800 dark:text-amber-400 flex items-center gap-1.5">
-                  Case à remplir : <code className="bg-amber-500/20 px-2 py-0.5 rounded text-amber-300 font-mono text-base font-black">{config.taxBoxCode}</code>
+                <span className="font-bold text-warning flex items-center gap-1.5">
+                  Case à remplir : <code className="bg-amber-500/15 px-2 py-0.5 rounded text-amber-800 dark:text-amber-300 border border-amber-500/25 font-mono text-base font-bold">{config.taxBoxCode}</code>
                 </span>
-                <span className="font-black text-emerald-700 dark:text-emerald-400 text-base">{formatAmount(taxEstimation.caBrut)}</span>
+                <span className="font-bold text-success tabular-nums text-base">{formatAmount(taxEstimation.caBrut)}</span>
               </div>
             </div>
 
             <div className="space-y-2 text-xs text-muted">
               <div className="flex justify-between py-1 border-b border-border/50">
-                <span>Chiffre d'Affaires Brut Encaissé ({year}) :</span>
-                <strong className="text-text">{formatAmount(taxEstimation.caBrut)}</strong>
+                <span>Chiffre d'affaires brut encaissé ({year}) :</span>
+                <strong className="text-text tabular-nums">{formatAmount(taxEstimation.caBrut)}</strong>
               </div>
               <div className="flex justify-between py-1 border-b border-border/50">
                 <span>Abattement Forfaitaire Automatique ({config.abattementPercent}%) :</span>
