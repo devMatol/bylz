@@ -159,16 +159,24 @@ export function GuestEditorPageContent() {
   }, [draft?.issueDate, draft?.paymentTerms]);
 
   const lines = draft?.lines || [];
+  const globalDiscountType = draft?.discount_type ?? null;
+  const globalDiscountValue = Number(draft?.discount_value) || 0;
 
   const totals = computeTotals(
     lines.map((l) => ({
       description: l.description || "",
       quantity: l.quantity || 1,
       unit_price: l.unitPrice || 0,
+      discount_type: l.discount_type ?? null,
+      discount_value: Number(l.discount_value) || 0,
       nature: l.nature || "service",
       position: 0,
     })),
-    "franchise"
+    "franchise",
+    {
+      discount_type: globalDiscountValue > 0 ? (globalDiscountType || "percent") : null,
+      discount_value: globalDiscountValue,
+    }
   );
 
   const linesValid =
@@ -796,6 +804,8 @@ export function GuestEditorPageContent() {
                         description: l.description || "",
                         quantity: l.quantity || 1,
                         unit_price: l.unitPrice || 0,
+                        discount_type: l.discount_type ?? null,
+                        discount_value: Number(l.discount_value) || 0,
                         nature: l.nature || "service",
                         position: i,
                       }))}
@@ -805,6 +815,8 @@ export function GuestEditorPageContent() {
                             description: l.description || "",
                             quantity: l.quantity || 1,
                             unitPrice: l.unit_price || 0,
+                            discount_type: l.discount_type ?? null,
+                            discount_value: Number(l.discount_value) || 0,
                             nature: l.nature || "service",
                           })),
                         })
@@ -814,15 +826,78 @@ export function GuestEditorPageContent() {
 
                     {lines.length > 0 && (
                       <div className="pt-4 border-t border-border flex flex-col gap-2 text-xs">
+                        {/* Remise globale */}
+                        <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-border/60">
+                          <span className="text-[11px] font-semibold text-muted uppercase tracking-wide">
+                            Remise globale (sur total HT)
+                          </span>
+                          <div className="flex items-center gap-1.5">
+                            <input
+                              type="number"
+                              step="0.01"
+                              min="0"
+                              max={(globalDiscountType || "percent") === "percent" ? "100" : undefined}
+                              value={globalDiscountValue === 0 ? "" : globalDiscountValue}
+                              placeholder="0"
+                              aria-label="Remise globale"
+                              data-testid="global-discount-input"
+                              onChange={(e) => {
+                                const v = Math.max(0, parseFloat(e.target.value) || 0);
+                                updateDraft({
+                                  discount_type: v > 0 ? (globalDiscountType || "percent") : null,
+                                  discount_value: v,
+                                });
+                              }}
+                              className="w-24 h-8 rounded bg-bg border border-border px-2 text-xs text-text text-right tabular-nums input-focus"
+                            />
+                            <button
+                              type="button"
+                              data-testid="global-discount-toggle"
+                              onClick={() => {
+                                const next = (globalDiscountType || "percent") === "percent" ? "amount" : "percent";
+                                updateDraft({
+                                  discount_type: next,
+                                  discount_value: globalDiscountValue,
+                                });
+                              }}
+                              title="Basculer entre pourcentage (%) et montant (€)"
+                              className="h-8 px-2.5 rounded bg-surface-hover border border-border text-xs font-semibold text-text hover:border-primary/40 transition-colors"
+                            >
+                              {(globalDiscountType || "percent") === "percent" ? "%" : "€"}
+                            </button>
+                          </div>
+                        </div>
+
+                        {(totals.line_discounts_ht !== 0 || totals.global_discount_ht !== 0) && (
+                          <div className="flex justify-between text-muted">
+                            <span>Total HT avant remise</span>
+                            <span className="tabular-nums">{formatAmount(totals.gross_ht)}</span>
+                          </div>
+                        )}
+                        {totals.line_discounts_ht !== 0 && (
+                          <div className="flex justify-between text-emerald-600 dark:text-emerald-400">
+                            <span>Remises lignes</span>
+                            <span className="tabular-nums">-{formatAmount(Math.abs(totals.line_discounts_ht))}</span>
+                          </div>
+                        )}
+                        {totals.global_discount_ht !== 0 && (
+                          <div className="flex justify-between text-emerald-600 dark:text-emerald-400">
+                            <span>
+                              Remise globale
+                              {totals.global_discount_type === "percent" ? ` (${totals.global_discount_value}%)` : ""}
+                            </span>
+                            <span className="tabular-nums">-{formatAmount(Math.abs(totals.global_discount_ht))}</span>
+                          </div>
+                        )}
                         <div className="flex justify-between text-muted">
-                          <span>Total HT</span>
-                          <span className="tabular-nums font-bold text-text">
+                          <span>{totals.total_discount_ht !== 0 ? "Total HT après remise" : "Total HT"}</span>
+                          <span className="tabular-nums font-bold text-text" data-testid="editor-total-ht">
                             {formatAmount(totals.total_ht)}
                           </span>
                         </div>
                         <div className="flex justify-between items-center border-t border-border pt-2">
                           <span className="font-bold text-text">Total TTC</span>
-                          <span className="text-lg font-black text-primary tabular-nums">
+                          <span className="text-lg font-black text-primary tabular-nums" data-testid="editor-total-ttc">
                             {formatAmount(totals.total_ttc)}
                           </span>
                         </div>
@@ -904,8 +979,12 @@ export function GuestEditorPageContent() {
                           description: l.description || "",
                           quantity: l.quantity || 1,
                           unit_price: l.unitPrice || 0,
+                          discount_type: l.discount_type ?? null,
+                          discount_value: Number(l.discount_value) || 0,
                           nature: l.nature || "service",
                         }))}
+                        discountType={globalDiscountValue > 0 ? (globalDiscountType || "percent") : null}
+                        discountValue={globalDiscountValue}
                         totalHt={totals.total_ht}
                         totalVat={totals.total_vat}
                         totalTtc={totals.total_ttc}
@@ -921,7 +1000,7 @@ export function GuestEditorPageContent() {
               >
                 <div className="flex items-center gap-3">
                   <span className="text-xs text-muted hidden sm:inline">Montant TTC :</span>
-                  <span className="text-lg sm:text-xl font-black text-text tabular-nums">
+                  <span className="text-lg sm:text-xl font-black text-text tabular-nums" data-testid="sticky-total-ttc">
                     {formatAmount(totals.total_ttc)}
                   </span>
                 </div>
@@ -1337,8 +1416,12 @@ export function GuestEditorPageContent() {
               description: l.description || "",
               quantity: l.quantity || 1,
               unit_price: l.unitPrice || 0,
+              discount_type: l.discount_type ?? null,
+              discount_value: Number(l.discount_value) || 0,
               nature: l.nature || "service",
             }))}
+            discountType={globalDiscountValue > 0 ? (globalDiscountType || "percent") : null}
+            discountValue={globalDiscountValue}
             totalHt={totals.total_ht}
             totalVat={totals.total_vat}
             totalTtc={totals.total_ttc}

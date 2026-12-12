@@ -57,27 +57,28 @@ export function LineEditor({
 
   return (
     <div className="flex flex-col">
-      {/* Header row (desktop full-width xl only, >=1280px, hidden in compact side-by-side layout) */}
-      <div
-        className={cn(
-          "hidden w-full gap-2 px-1 pb-2 text-xs font-semibold text-muted uppercase tracking-wide",
-          showVat
-            ? "grid-cols-[18px_minmax(150px,1fr)_56px_84px_104px_64px_72px_84px_24px]"
-            : "grid-cols-[18px_minmax(160px,1fr)_58px_88px_108px_74px_88px_24px]",
-          !compact && "xl:grid"
-        )}
-        style={{ letterSpacing: "0.04em" }}
-      >
-        <span />
-        <span>Description</span>
-        <span className="text-center">Qté</span>
-        <span className="text-right">P.U. HT</span>
-        <span className="text-center">Remise</span>
-        {showVat && <span className="text-center">TVA</span>}
-        <span className="text-center">Nature</span>
-        <span className="text-right">Total HT</span>
-        <span />
-      </div>
+      {/* Header row (desktop full-width xl only, >=1280px, skipped when compact) */}
+      {!compact && (
+        <div
+          className={cn(
+            "hidden xl:grid w-full gap-2 px-1 pb-2 text-xs font-semibold text-muted uppercase tracking-wide",
+            showVat
+              ? "grid-cols-[18px_minmax(150px,1fr)_56px_84px_104px_64px_72px_84px_24px]"
+              : "grid-cols-[18px_minmax(160px,1fr)_58px_88px_108px_74px_88px_24px]"
+          )}
+          style={{ letterSpacing: "0.04em" }}
+        >
+          <span />
+          <span>Description</span>
+          <span className="text-center">Qté</span>
+          <span className="text-right">P.U. HT</span>
+          <span className="text-center">Remise</span>
+          {showVat && <span className="text-center">TVA</span>}
+          <span className="text-center">Nature</span>
+          <span className="text-right">Total HT</span>
+          <span />
+        </div>
+      )}
 
       {lines.map((line, idx) => (
         <LineRow
@@ -187,13 +188,13 @@ function LineRow({
   return (
     <>
       {/* Desktop full-width: single-row grid (>=1280px, skipped when compact) */}
+      {!compact && (
       <div
         className={cn(
-          "hidden w-full gap-2 items-center py-4 border-t border-border",
+          "hidden xl:grid w-full gap-2 items-center py-4 border-t border-border",
           showVat
             ? "grid-cols-[18px_minmax(150px,1fr)_56px_84px_104px_64px_72px_84px_24px]"
-            : "grid-cols-[18px_minmax(160px,1fr)_58px_88px_108px_74px_88px_24px]",
-          !compact && "xl:grid"
+            : "grid-cols-[18px_minmax(160px,1fr)_58px_88px_108px_74px_88px_24px]"
         )}
       >
         {/* Drag handle */}
@@ -363,6 +364,7 @@ function LineRow({
           <Trash2 className="w-4 h-4" />
         </button>
       </div>
+      )}
 
       {/* Mobile, Tablet & Compact side-by-side card layout */}
       <div className={cn("border-t border-border py-4 flex flex-col gap-3", !compact && "xl:hidden")}>
@@ -446,6 +448,8 @@ function LineRow({
                 max={activeDiscountType === "percent" ? "100" : undefined}
                 value={discountVal === 0 ? "" : discountVal}
                 placeholder="0"
+                aria-label="Remise ligne"
+                data-testid="line-discount-input"
                 onChange={(e) => {
                   const v = Math.max(0, parseFloat(e.target.value) || 0);
                   onChange({
@@ -457,11 +461,13 @@ function LineRow({
               />
               <button
                 type="button"
+                data-testid="line-discount-toggle"
                 onClick={() => {
                   const nextType: DiscountType = activeDiscountType === "percent" ? "amount" : "percent";
                   onChange({ discount_type: nextType, discount_value: discountVal });
                 }}
-                className="h-9 px-2.5 rounded bg-surface-hover border border-border text-xs font-semibold text-text shrink-0"
+                title="Basculer entre pourcentage (%) et montant (€)"
+                className="h-9 px-2.5 rounded bg-surface-hover border border-border text-xs font-semibold text-text hover:border-primary/40 transition-colors shrink-0"
               >
                 {activeDiscountType === "percent" ? "%" : "€"}
               </button>

@@ -153,10 +153,16 @@ export function InvoiceNewPage() {
                   description: l.description.trim(),
                   quantity: Number(l.quantity),
                   unit_price: Number(l.unitPrice),
+                  discount_type: l.discount_type ?? null,
+                  discount_value: Number(l.discount_value) || 0,
                   nature: l.nature === "goods" ? "goods" : "service",
                   position: i,
                 }))
             );
+          }
+          if (draft.discount_type && Number(draft.discount_value) > 0) {
+            setDiscountType(draft.discount_type);
+            setDiscountValue(Number(draft.discount_value));
           }
           if (draft.note) {
             setNote(draft.note);
