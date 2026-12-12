@@ -94,7 +94,7 @@ BEGIN
       (elem->>'unit_price')::numeric,
       (elem->>'nature')::public.item_nature,
       COALESCE((elem->>'position')::integer, (ord - 1)::integer),
-      NULLIF(elem->>'vat_rate', '')::numeric,
+      COALESCE(NULLIF(elem->>'vat_rate', '')::numeric, 0),
       CASE
         WHEN elem->>'discount_type' IN ('percent', 'amount') THEN elem->>'discount_type'
         ELSE NULL
