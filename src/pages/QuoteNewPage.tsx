@@ -1,5 +1,5 @@
-import { useEffect, useState, useCallback, type FormEvent } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useEffect, useState, useCallback, useRef, type FormEvent } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { Plus, Eye, Trash2 } from "lucide-react";
 import { PageContainer } from "../components/layout/PageContainer";
 import { Button } from "../components/ui/Button";
@@ -21,13 +21,15 @@ import {
   fetchCatalog,
   computeTotals,
   type LineInput,
+  type DiscountType,
 } from "../lib/api";
 import { todayISO, addDaysISO } from "../lib/date";
 import { formatAmount } from "../lib/utils";
 import type { Client, CatalogItem, PaymentTerms } from "../types/database";
 
 export function QuoteNewPage() {
-  const { id } = useParams();
+  const [params] = useSearchParams();
+  const id = params.get("id") || undefined;
   const { company } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -42,6 +44,8 @@ export function QuoteNewPage() {
     company?.default_payment_terms || "30d"
   );
   const [note, setNote] = useState("");
+  const [discountType, setDiscountType] = useState<DiscountType>(null);
+  const [discountValue, setDiscountValue] = useState<number>(0);
   const [lines, setLines] = useState<LineInput[]>([]);
   const [pending, setPending] = useState(false);
   const [clientModalOpen, setClientModalOpen] = useState(false);
@@ -49,17 +53,23 @@ export function QuoteNewPage() {
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [loading, setLoading] = useState(isEdit);
 
+  const companyId = company?.id;
+  const loadedKeyRef = useRef<string | null>(null);
+
   const load = useCallback(async () => {
-    if (!company) return;
+    if (!companyId) return;
+    const loadKey = `${companyId}:${id || "new"}`;
+    if (loadedKeyRef.current === loadKey) return;
+    loadedKeyRef.current = loadKey;
     try {
       const [cls, cat] = await Promise.all([
-        fetchClients(company.id),
-        fetchCatalog(company.id),
+        fetchClients(companyId),
+        fetchCatalog(companyId),
       ]);
       setClients(cls as Client[]);
       setCatalog(cat);
       if (isEdit && id) {
-        const data = await fetchQuote(company.id, id);
+        const data = await fetchQuote(companyId, id);
         if (!data) {
           toast("Devis introuvable", "danger");
           navigate("/quotes");
@@ -74,6 +84,8 @@ export function QuoteNewPage() {
         setValidityDate(data.quote.validity_date || addDaysISO(todayISO(), 30));
         setPaymentTerms(data.quote.payment_terms);
         setNote(data.quote.note || "");
+        setDiscountType(data.quote.discount_type ?? null);
+        setDiscountValue(Number(data.quote.discount_value) || 0);
         setLines(
           data.lines.map((l) => ({
             id: l.id,
@@ -83,15 +95,19 @@ export function QuoteNewPage() {
             unit_price: Number(l.unit_price),
             nature: l.nature,
             position: l.position,
+            vat_rate: l.vat_rate !== undefined && l.vat_rate !== null ? Number(l.vat_rate) : undefined,
+            discount_type: l.discount_type ?? null,
+            discount_value: Number(l.discount_value) || 0,
           }))
         );
       }
     } catch (err) {
+      loadedKeyRef.current = null;
       toast(err instanceof Error ? err.message : "Erreur", "danger");
     } finally {
       setLoading(false);
     }
-  }, [company, isEdit, id, navigate, toast]);
+  }, [companyId, isEdit, id, navigate, toast]);
 
   useEffect(() => {
     void load();
@@ -105,7 +121,10 @@ export function QuoteNewPage() {
       </PageContainer>
     );
 
-  const totals = computeTotals(lines, company.vat_regime);
+  const totals = computeTotals(lines, company.vat_regime, {
+    discount_type: discountType,
+    discount_value: discountValue,
+  });
   const selectedClient = clients.find((c) => c.id === clientId) || null;
   const canSubmit =
     clientId &&
@@ -123,11 +142,13 @@ export function QuoteNewPage() {
         validity_date: validityDate,
         payment_terms: paymentTerms,
         note: note.trim() || null,
+        discount_type: discountValue > 0 ? (discountType || "percent") : null,
+        discount_value: discountValue > 0 ? discountValue : 0,
         lines: lines.map((l, i) => ({ ...l, position: i })),
         status,
       });
       toast(
-        status === "sent" ? "Devis marqué comme envoyé" : "Brouillon enregistré",
+        status === "sent" ? "Devis marqué comme envoyé (sans e-mail)" : "Brouillon enregistré",
         "success"
       );
       navigate(`/quotes/${saved.id}`);
@@ -210,7 +231,96 @@ export function QuoteNewPage() {
         {/* Lines */}
         <section className="border border-border rounded-card p-4 card-shadow">
           <h3 className="text-sm font-bold text-text mb-3">Lignes</h3>
-          <LineEditor lines={lines} onChange={setLines} catalog={catalog} />
+          <LineEditor
+            lines={lines}
+            onChange={setLines}
+            catalog={catalog}
+            vatRegime={company.vat_regime}
+          />
+          {lines.length > 0 && (
+            <div className="mt-4 pt-3 border-t border-border flex flex-col gap-2 text-sm">
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-border/60">
+                <span className="text-xs font-semibold text-muted uppercase tracking-wide">
+                  Remise globale (sur total HT)
+                </span>
+                <div className="flex items-center gap-1.5">
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    max={(discountType || "percent") === "percent" ? "100" : undefined}
+                    value={discountValue === 0 ? "" : discountValue}
+                    placeholder="0"
+                    aria-label="Remise globale"
+                    onChange={(e) => {
+                      const v = Math.max(0, parseFloat(e.target.value) || 0);
+                      setDiscountValue(v);
+                      if (v > 0 && !discountType) setDiscountType("percent");
+                      if (v === 0) setDiscountType(null);
+                    }}
+                    className="w-24 h-8 rounded bg-bg border border-border px-2 text-sm text-text text-right tabular-nums input-focus"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next: DiscountType = (discountType || "percent") === "percent" ? "amount" : "percent";
+                      setDiscountType(next);
+                    }}
+                    className="h-8 px-2.5 rounded bg-surface-hover border border-border text-xs font-semibold text-text hover:border-primary/40 transition-colors"
+                  >
+                    {(discountType || "percent") === "percent" ? "%" : "€"}
+                  </button>
+                </div>
+              </div>
+              {(totals.line_discounts_ht !== 0 || totals.global_discount_ht !== 0) && (
+                <div className="flex justify-between text-muted text-xs">
+                  <span className="font-normal">Total HT avant remise</span>
+                  <span className="tabular-nums">{totals.gross_ht.toFixed(2)} €</span>
+                </div>
+              )}
+              {totals.line_discounts_ht !== 0 && (
+                <div className="flex justify-between text-emerald-600 dark:text-emerald-400 text-xs">
+                  <span className="font-normal">Remises lignes</span>
+                  <span className="tabular-nums">-{Math.abs(totals.line_discounts_ht).toFixed(2)} €</span>
+                </div>
+              )}
+              {totals.global_discount_ht !== 0 && (
+                <div className="flex justify-between text-emerald-600 dark:text-emerald-400 text-xs">
+                  <span className="font-normal">
+                    Remise globale
+                    {totals.global_discount_type === "percent" ? ` (${totals.global_discount_value}%)` : ""}
+                  </span>
+                  <span className="tabular-nums">-{Math.abs(totals.global_discount_ht).toFixed(2)} €</span>
+                </div>
+              )}
+              <div className="flex justify-between text-muted">
+                <span className="font-normal">
+                  {totals.total_discount_ht !== 0 ? "Total HT après remise" : "Total HT"}
+                </span>
+                <span className="tabular-nums">{totals.total_ht.toFixed(2)} €</span>
+              </div>
+              {company.vat_regime !== "franchise" && (
+                <div className="flex justify-between text-muted">
+                  <span className="font-normal">TVA</span>
+                  <span className="tabular-nums">{totals.total_vat.toFixed(2)} €</span>
+                </div>
+              )}
+              <div className="flex justify-between items-center border-t-2 border-border pt-2 mt-0.5">
+                <span className="font-bold text-text">Total TTC</span>
+                <span
+                  className="text-lg font-bold tabular-nums"
+                  style={{ color: company.accent_color }}
+                >
+                  {totals.total_ttc.toFixed(2)} €
+                </span>
+              </div>
+              {company.vat_regime === "franchise" && (
+                <p className="text-xs text-muted mt-0.5">
+                  TVA non applicable, art. 293 B du CGI
+                </p>
+              )}
+            </div>
+          )}
           {lines.length > 0 && (
             <div className="mt-3 pt-3 border-t border-border flex flex-col gap-1.5 text-sm">
               <div className="flex justify-between text-muted">
@@ -333,8 +443,8 @@ export function QuoteNewPage() {
             disabled={!canSubmit}
             onClick={() => void submit("sent")}
           >
-            <span className="hidden sm:inline">Enregistrer et envoyer</span>
-            <span className="sm:hidden">Envoyer</span>
+            <span className="hidden sm:inline">Marquer comme envoyé</span>
+            <span className="sm:hidden">Marquer envoyé</span>
           </Button>
         </div>
       </div>
@@ -364,6 +474,8 @@ export function QuoteNewPage() {
           paymentTerms={paymentTerms}
           note={note.trim() || null}
           lines={lines}
+          discountType={discountValue > 0 ? (discountType || "percent") : null}
+          discountValue={discountValue}
           totalHt={totals.total_ht}
           totalVat={totals.total_vat}
           totalTtc={totals.total_ttc}
@@ -375,9 +487,8 @@ export function QuoteNewPage() {
         onClose={() => setClientModalOpen(false)}
         companyId={company.id}
         onSaved={(c) => {
-          setClients((prev) => [...prev, c]);
+          setClients((prev) => (prev.some((x) => x.id === c.id) ? prev : [...prev, c]));
           setClientId(c.id);
-          void load();
         }}
       />
 

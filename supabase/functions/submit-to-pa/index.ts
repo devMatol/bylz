@@ -10,6 +10,7 @@ import {
 import {
   validateFactPulseAddress,
   isFactPulseTransmissionAllowed,
+  computeFactPulseDiscountsAndTotals,
   verifyInvoiceTotalsConcordance,
   recoverStaleSubmittingStatus,
   attemptAtomicReservation,
@@ -295,25 +296,34 @@ serve(async (req) => {
       );
     }
 
-    // 8. vat_rate depuis invoice_lines apparié par ID de ligne avec le snapshot
+    // 8. vat_rate et remises depuis invoice_lines apparié par ID de ligne avec le snapshot
     const { data: dbLines } = await adminClient
       .from("invoice_lines")
-      .select("id, description, quantity, unit_price, vat_rate")
+      .select("id, description, quantity, unit_price, vat_rate, discount_type, discount_value")
       .eq("invoice_id", invoice.id);
 
     const snapshotLines = Array.isArray(snapshot.lines) ? snapshot.lines : [];
-    const vatRegime = sellerSnap.vat_regime || "franchise";
+    const vatRegime = (sellerSnap.vat_regime || "franchise") as "franchise" | "vat";
     const isFranchise = vatRegime === "franchise";
 
-    const compliantLines = snapshotLines.map((sLine: any) => {
+    const globalDiscount = {
+      discountType: (snapshot.discount?.type ?? (invoice as any).discount_type ?? null) as "percent" | "amount" | null,
+      discountValue: Number(snapshot.discount?.value ?? (invoice as any).discount_value ?? 0),
+    };
+
+    const rawCompliantLines = snapshotLines.map((sLine: any) => {
       const dbLine = (dbLines || []).find((l) => l.id === sLine.id);
       const lineVatRate = isFranchise ? 0 : Number(dbLine?.vat_rate ?? sLine.vat_rate ?? 20);
+      const lineDiscountType = (sLine.discount_type ?? (dbLine as any)?.discount_type ?? null) as "percent" | "amount" | null;
+      const lineDiscountValue = Number(sLine.discount_value ?? (dbLine as any)?.discount_value ?? 0);
       return {
         description: sLine.description || dbLine?.description || "Prestation de service",
         quantity: Number(sLine.quantity ?? dbLine?.quantity ?? 1),
         unitPrice: Number(sLine.unit_price ?? dbLine?.unit_price ?? 0),
         vatRate: lineVatRate,
         vatCategory: isFranchise ? "E" : (lineVatRate === 0 ? "Z" : "S"),
+        discountType: lineDiscountType,
+        discountValue: lineDiscountValue,
         ...(isFranchise
           ? {
               vatexCode: "VATEX-FR-FRANCHISE",
@@ -323,13 +333,30 @@ serve(async (req) => {
       };
     });
 
-    // Contrôle d'égalité des totaux
+    const discountCalc = computeFactPulseDiscountsAndTotals(
+      rawCompliantLines,
+      vatRegime,
+      globalDiscount
+    );
+
+    const compliantLines = rawCompliantLines.map((line: any, idx: number) => {
+      const { discountType: _dt, discountValue: _dv, ...rest } = line;
+      const allowances = discountCalc.lineAllowances[idx];
+      return {
+        ...rest,
+        lineNetAmount: discountCalc.lineNetAmounts[idx],
+        ...(allowances && allowances.length > 0 ? { allowances } : {}),
+      };
+    });
+
+    // Contrôle d'égalité des totaux (avec remises ligne et globale)
     const totalsCheck = verifyInvoiceTotalsConcordance(
-      compliantLines,
+      rawCompliantLines,
       Number(invoice.total_ht),
       Number(invoice.total_vat),
       Number(invoice.total_ttc),
-      vatRegime
+      vatRegime,
+      globalDiscount
     );
 
     if (!totalsCheck.valid) {
@@ -434,6 +461,9 @@ serve(async (req) => {
           },
         },
         lines: compliantLines,
+        ...(discountCalc.documentAllowances.length > 0
+          ? { allowances: discountCalc.documentAllowances }
+          : {}),
       },
       options: {
         facturxProfile: "EN16931",

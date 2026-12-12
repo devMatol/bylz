@@ -508,6 +508,9 @@ Deno.serve(async (req: Request): Promise<Response> => {
           const quoteNum = `DEV-${new Date().getFullYear()}-${Math.floor(100 + Math.random() * 900)}`;
           const todayStr = new Date().toISOString().split('T')[0];
           const valDate = new Date(Date.now() + 30 * 24 * 3600 * 1000).toISOString().split('T')[0];
+          const vatRate = company.vat_regime === "franchise" ? 0 : 20;
+          const totalVat = Math.round(amount * vatRate) / 100;
+          const totalTtc = Math.round((amount + totalVat) * 100) / 100;
 
           const { data: newQ, error: qErr } = await adminClient
             .from("quotes")
@@ -519,8 +522,8 @@ Deno.serve(async (req: Request): Promise<Response> => {
               issue_date: todayStr,
               validity_date: valDate,
               total_ht: amount,
-              total_vat: 0,
-              total_ttc: amount,
+              total_vat: totalVat,
+              total_ttc: totalTtc,
             })
             .select()
             .single();
@@ -531,11 +534,12 @@ Deno.serve(async (req: Request): Promise<Response> => {
               description: "Prestation de service",
               quantity: 1,
               unit_price: amount,
+              vat_rate: vatRate,
             });
 
             replyText = `📋 *Devis ${quoteNum} généré avec succès !*\n\n` +
               `👤 *Client* : ${clientName}\n` +
-              `💰 *Montant TTC* : ${amount.toFixed(2)} €\n` +
+              `💰 *Montant TTC* : ${totalTtc.toFixed(2)} €\n` +
               `📝 *Prestation* : Prestation de service\n\n` +
               `_Retrouvez vos devis sur https://bylz.fr_`;
           }
@@ -580,6 +584,9 @@ Deno.serve(async (req: Request): Promise<Response> => {
           const draftNum = `DRAFT-${Math.random().toString(36).substring(7)}`;
           const todayStr = new Date().toISOString().split('T')[0];
           const dueDate = new Date(Date.now() + 30 * 24 * 3600 * 1000).toISOString().split('T')[0];
+          const vatRateInv = company.vat_regime === "franchise" ? 0 : 20;
+          const totalVatInv = Math.round(amount * vatRateInv) / 100;
+          const totalTtcInv = Math.round((amount + totalVatInv) * 100) / 100;
 
           const { data: newInv, error: insErr } = await adminClient
             .from("invoices")
@@ -594,8 +601,8 @@ Deno.serve(async (req: Request): Promise<Response> => {
               issue_date: todayStr,
               due_date: dueDate,
               total_ht: amount,
-              total_vat: 0,
-              total_ttc: amount,
+              total_vat: totalVatInv,
+              total_ttc: totalTtcInv,
               paid_amount: 0,
               created_via: "whatsapp",
             })
@@ -774,12 +781,16 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
             const desc = activeLines?.[0]?.description || "Prestation de service";
 
+            const updVatRate = company.vat_regime === "franchise" ? 0 : 20;
+            const updVat = Math.round(newAmount * updVatRate) / 100;
+            const updTtc = Math.round((newAmount + updVat) * 100) / 100;
+
             await adminClient
               .from("invoices")
               .update({
                 total_ht: newAmount,
-                total_vat: 0,
-                total_ttc: newAmount,
+                total_vat: updVat,
+                total_ttc: updTtc,
               })
               .eq("id", targetDraft.id);
 
@@ -1182,8 +1193,8 @@ Sinon, réponds de manière concise, précise et amicale en français sur WhatsA
                       issue_date: todayStr,
                       validity_date: valDate,
                       total_ht: amount,
-                      total_vat: 0,
-                      total_ttc: amount,
+                      total_vat: company.vat_regime === "franchise" ? 0 : Math.round(amount * 20) / 100,
+                      total_ttc: company.vat_regime === "franchise" ? amount : Math.round(amount * 120) / 100,
                     })
                     .select()
                     .single();
@@ -1194,6 +1205,7 @@ Sinon, réponds de manière concise, précise et amicale en français sur WhatsA
                       description: description,
                       quantity: 1,
                       unit_price: amount,
+                      vat_rate: company.vat_regime === "franchise" ? 0 : 20,
                     });
 
                     replyText = `📋 *Devis ${quoteNum} généré avec succès !*\n\n` +
@@ -1230,13 +1242,15 @@ Sinon, réponds de manière concise, précise et amicale en français sur WhatsA
                   const dueDate = new Date(Date.now() + 30 * 24 * 3600 * 1000).toISOString().split('T')[0];
 
                   if (activeDraft && actionObj.action === "update_draft") {
+                    const aiVat = company.vat_regime === "franchise" ? 0 : Math.round(amount * 20) / 100;
+                    const aiTtc = Math.round((amount + aiVat) * 100) / 100;
                     await adminClient
                       .from("invoices")
                       .update({
                         client_id: clientId || null,
                         total_ht: amount,
-                        total_vat: 0,
-                        total_ttc: amount,
+                        total_vat: aiVat,
+                        total_ttc: aiTtc,
                       })
                       .eq("id", targetDraft.id);
 
@@ -1287,8 +1301,8 @@ Sinon, réponds de manière concise, précise et amicale en français sur WhatsA
                         issue_date: todayStr,
                         due_date: dueDate,
                         total_ht: amount,
-                        total_vat: 0,
-                        total_ttc: amount,
+                        total_vat: company.vat_regime === "franchise" ? 0 : Math.round(amount * 20) / 100,
+                        total_ttc: company.vat_regime === "franchise" ? amount : Math.round(amount * 120) / 100,
                         paid_amount: 0,
                         created_via: "whatsapp",
                       })
@@ -1394,8 +1408,8 @@ Sinon, réponds de manière concise, précise et amicale en français sur WhatsA
                   issue_date: todayStr,
                   due_date: dueDate,
                   total_ht: amount,
-                  total_vat: 0,
-                  total_ttc: amount,
+                  total_vat: company.vat_regime === "franchise" ? 0 : Math.round(amount * 20) / 100,
+                  total_ttc: company.vat_regime === "franchise" ? amount : Math.round(amount * 120) / 100,
                   paid_amount: 0,
                 })
                 .select()

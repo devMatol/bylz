@@ -385,18 +385,39 @@ Deno.serve(async (req: Request) => {
 
     // Lines table
     y = height - 280;
-    const colX = { desc: 50, qty: 360, pu: 420, total: 510 };
+    const round2 = (n: number) => Math.round((n + Math.sign(n || 1) * Number.EPSILON) * 100) / 100;
+    const calcLine = (l: any) => {
+      const gross = round2((Number(l.quantity) || 0) * (Number(l.unit_price) || 0));
+      const sgn = gross < 0 ? -1 : 1;
+      const absG = Math.abs(gross);
+      const dt = l.discount_type === "percent" || l.discount_type === "amount" ? l.discount_type : null;
+      const dv = Math.max(0, Number(l.discount_value) || 0);
+      let discAbs = 0;
+      if (dt === "percent" && dv > 0) discAbs = round2((absG * Math.min(100, dv)) / 100);
+      else if (dt === "amount" && dv > 0) discAbs = Math.min(absG, round2(dv));
+      const discHt = round2(sgn * discAbs);
+      return { gross, dt, dv, discHt, net: round2(gross - discHt) };
+    };
+    const computedRows = ((lines || []) as any[]).map((l) => ({ raw: l, ...calcLine(l) }));
+    const hasLineDiscounts = computedRows.some((r) => r.discHt !== 0);
+
+    const colX = hasLineDiscounts
+      ? { desc: 50, qty: 300, pu: 345, disc: 420, total: 500 }
+      : { desc: 50, qty: 360, pu: 420, disc: 0, total: 510 };
     safeDrawText(page, "Description", { x: colX.desc, y, size: 9, color: gray }, fontBold);
     safeDrawText(page, "Qté", { x: colX.qty, y, size: 9, color: gray }, fontBold);
     safeDrawText(page, "P.U. HT", { x: colX.pu, y, size: 9, color: gray }, fontBold);
+    if (hasLineDiscounts) {
+      safeDrawText(page, "Remise", { x: colX.disc, y, size: 9, color: gray }, fontBold);
+    }
     safeDrawText(page, "Total HT", { x: colX.total, y, size: 9, color: gray }, fontBold);
     y -= 6;
     page.drawLine({ start: { x: 50, y }, end: { x: width - 50, y }, thickness: 0.5, color: lightGray });
     y -= 16;
 
-    for (const l of (lines || []) as LineRow[]) {
-      const lineTotal = Number(l.quantity) * Number(l.unit_price);
-      safeDrawText(page, (l.description || "").slice(0, 45), {
+    for (const r of computedRows) {
+      const l = r.raw;
+      safeDrawText(page, (l.description || "").slice(0, hasLineDiscounts ? 36 : 45), {
         x: colX.desc, y, size: 9, color: black,
       }, font);
       const qtyStr = String(Number(l.quantity));
@@ -405,11 +426,19 @@ Deno.serve(async (req: Request) => {
       }, font);
       const puStr = formatEUR(Number(l.unit_price));
       safeDrawText(page, puStr, {
-        x: colX.pu + 60 - safeWidthOfText(font, puStr, 9), y, size: 9, color: black,
+        x: colX.pu + 55 - safeWidthOfText(font, puStr, 9), y, size: 9, color: black,
       }, font);
-      const totStr = formatEUR(lineTotal);
+      if (hasLineDiscounts) {
+        const discStr = r.discHt !== 0
+          ? (r.dt === "percent" ? `-${r.dv}%` : `-${formatEUR(Math.abs(r.discHt))}`)
+          : "-";
+        safeDrawText(page, discStr, {
+          x: colX.disc + 55 - safeWidthOfText(font, discStr, 9), y, size: 9, color: gray,
+        }, font);
+      }
+      const totStr = formatEUR(r.net);
       safeDrawText(page, totStr, {
-        x: colX.total + 35 - safeWidthOfText(fontBold, totStr, 9), y, size: 9, color: black,
+        x: colX.total + 45 - safeWidthOfText(fontBold, totStr, 9), y, size: 9, color: black,
       }, fontBold);
       y -= 18;
     }
@@ -417,6 +446,19 @@ Deno.serve(async (req: Request) => {
     // Totals
     y -= 20;
     const isFranchise = company?.vat_regime === "franchise";
+    const grossHtTotal = round2(computedRows.reduce((s, r) => s + r.gross, 0));
+    const lineDiscountsTotal = round2(computedRows.reduce((s, r) => s + r.discHt, 0));
+    const subAfterLines = round2(computedRows.reduce((s, r) => s + r.net, 0));
+    const gDiscType = (doc as any).discount_type === "percent" || (doc as any).discount_type === "amount"
+      ? (doc as any).discount_type
+      : null;
+    const gDiscVal = Math.max(0, Number((doc as any).discount_value) || 0);
+    const gDiscAbs = gDiscType === "percent" && gDiscVal > 0
+      ? round2((Math.abs(subAfterLines) * Math.min(100, gDiscVal)) / 100)
+      : gDiscType === "amount" && gDiscVal > 0
+      ? Math.min(Math.abs(subAfterLines), round2(gDiscVal))
+      : 0;
+    const hasGlobalDiscount = gDiscAbs > 0;
     const totalHt = Number(doc.total_ht || 0);
     const totalVat = Number(doc.total_vat || 0);
     const totalTtc = Number(doc.total_ttc || 0);
@@ -429,7 +471,17 @@ Deno.serve(async (req: Request) => {
       y -= 16;
     };
 
-    drawTotalLine("Total HT", formatEUR(totalHt));
+    if (hasLineDiscounts || hasGlobalDiscount) {
+      drawTotalLine("Total HT avant remise", formatEUR(grossHtTotal));
+    }
+    if (hasLineDiscounts) {
+      drawTotalLine("Remises lignes", `-${formatEUR(Math.abs(lineDiscountsTotal))}`);
+    }
+    if (hasGlobalDiscount) {
+      const gLabel = gDiscType === "percent" ? `Remise globale (${gDiscVal}%)` : "Remise globale";
+      drawTotalLine(gLabel, `-${formatEUR(gDiscAbs)}`);
+    }
+    drawTotalLine(hasLineDiscounts || hasGlobalDiscount ? "Total HT après remise" : "Total HT", formatEUR(totalHt));
     if (isFranchise) {
       safeDrawText(page, "TVA non applicable, art. 293 B du CGI", {
         x: 350, y, size: 8, color: gray,

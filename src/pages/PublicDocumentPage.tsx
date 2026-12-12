@@ -20,6 +20,7 @@ import { sendQuoteSignedNotification } from "../lib/emailNotifier";
 import { Button } from "../components/ui/Button";
 import { SignatureModal } from "../components/documents/SignatureModal";
 import { formatAmount } from "../lib/utils";
+import { computeDocumentTotals, computeLineAmounts, type DiscountType } from "../lib/pricing";
 import { formatDateLong } from "../lib/date";
 import { downloadPdf } from "../lib/api";
 import { SEO } from "../components/seo/SEO";
@@ -359,51 +360,117 @@ export function PublicDocumentPage() {
         </div>
 
         {/* Lines Table */}
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead>
-              <tr className="border-b border-slate-800 text-slate-400 uppercase tracking-wider">
-                <th className="py-3 px-2 font-bold">Description</th>
-                <th className="py-3 px-2 font-bold text-center">Qté</th>
-                <th className="py-3 px-2 font-bold text-right">Prix Unitaire</th>
-                <th className="py-3 px-2 font-bold text-right">Total HT</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-800/60">
-              {doc.lines.map((line, idx) => (
-                <tr key={idx} className="text-slate-200">
-                  <td className="py-3 px-2 font-medium">{line.description}</td>
-                  <td className="py-3 px-2 text-center">{line.quantity}</td>
-                  <td className="py-3 px-2 text-right">{formatAmount(line.unit_price)}</td>
-                  <td className="py-3 px-2 text-right font-bold">{formatAmount(line.quantity * line.unit_price)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        {(() => {
+          const vatRegime = ((doc.company as any).vat_regime || (doc.total_vat > 0 ? "vat" : "franchise")) as "franchise" | "vat";
+          const globalDiscountType = ((doc as any).discount_type ?? null) as DiscountType;
+          const globalDiscountValue = Number((doc as any).discount_value) || 0;
+          const computed = computeDocumentTotals(
+            doc.lines.map((l: any) => ({
+              quantity: Number(l.quantity) || 0,
+              unit_price: Number(l.unit_price) || 0,
+              vat_rate: l.vat_rate,
+              discount_type: l.discount_type ?? null,
+              discount_value: Number(l.discount_value) || 0,
+            })),
+            vatRegime,
+            { discount_type: globalDiscountType, discount_value: globalDiscountValue }
+          );
+          const hasLineDiscounts = computed.lines.some((l) => l.discount_ht !== 0);
+          const hasGlobalDiscount = computed.global_discount_ht !== 0;
 
-        {/* Totals */}
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-6 pt-4 border-t border-slate-800">
-          <div className="text-xs text-slate-400 max-w-sm space-y-1">
-            <p className="font-bold text-slate-300">Mentions Légales & Conditions :</p>
-            <p className="whitespace-pre-line text-[11px] text-slate-400">{doc.company.invoice_footer || "Paiement à réception. Pénalités de retard applicables."}</p>
-          </div>
+          return (
+            <>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead>
+                    <tr className="border-b border-slate-800 text-slate-400 uppercase tracking-wider">
+                      <th className="py-3 px-2 font-bold">Description</th>
+                      <th className="py-3 px-2 font-bold text-center">Qté</th>
+                      <th className="py-3 px-2 font-bold text-right">Prix Unitaire</th>
+                      {hasLineDiscounts && <th className="py-3 px-2 font-bold text-right">Remise</th>}
+                      <th className="py-3 px-2 font-bold text-right">Total HT</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-800/60">
+                    {doc.lines.map((line: any, idx: number) => {
+                      const cLine = computeLineAmounts(
+                        {
+                          quantity: Number(line.quantity) || 0,
+                          unit_price: Number(line.unit_price) || 0,
+                          vat_rate: line.vat_rate,
+                          discount_type: line.discount_type ?? null,
+                          discount_value: Number(line.discount_value) || 0,
+                        },
+                        vatRegime
+                      );
+                      const discountLabel =
+                        cLine.discount_ht !== 0
+                          ? cLine.discount_type === "percent"
+                            ? `-${cLine.discount_value}%`
+                            : `-${formatAmount(Math.abs(cLine.discount_ht))}`
+                          : "-";
+                      return (
+                        <tr key={idx} className="text-slate-200">
+                          <td className="py-3 px-2 font-medium">{line.description}</td>
+                          <td className="py-3 px-2 text-center">{line.quantity}</td>
+                          <td className="py-3 px-2 text-right">{formatAmount(line.unit_price)}</td>
+                          {hasLineDiscounts && (
+                            <td className="py-3 px-2 text-right text-emerald-400">{discountLabel}</td>
+                          )}
+                          <td className="py-3 px-2 text-right font-bold">{formatAmount(cLine.net_ht)}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
 
-          <div className="w-full sm:w-64 bg-slate-950/80 p-4 rounded-xl border border-slate-800 space-y-2 text-xs">
-            <div className="flex justify-between text-slate-400">
-              <span>Total HT :</span>
-              <span>{formatAmount(doc.total_ht)}</span>
-            </div>
-            <div className="flex justify-between text-slate-400">
-              <span>TVA (0% Franchise) :</span>
-              <span>{formatAmount(doc.total_vat)}</span>
-            </div>
-            <div className="flex justify-between text-base font-black text-white pt-2 border-t border-slate-800">
-              <span>Total TTC :</span>
-              <span className="text-primary">{formatAmount(doc.total_ttc)}</span>
-            </div>
-          </div>
-        </div>
+              {/* Totals */}
+              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-6 pt-4 border-t border-slate-800">
+                <div className="text-xs text-slate-400 max-w-sm space-y-1">
+                  <p className="font-bold text-slate-300">Mentions Légales & Conditions :</p>
+                  <p className="whitespace-pre-line text-[11px] text-slate-400">{doc.company.invoice_footer || "Paiement à réception. Pénalités de retard applicables."}</p>
+                </div>
+
+                <div className="w-full sm:w-72 bg-slate-950/80 p-4 rounded-xl border border-slate-800 space-y-2 text-xs">
+                  {(hasLineDiscounts || hasGlobalDiscount) && (
+                    <div className="flex justify-between text-slate-400">
+                      <span>Total HT avant remise :</span>
+                      <span>{formatAmount(computed.gross_ht)}</span>
+                    </div>
+                  )}
+                  {hasLineDiscounts && (
+                    <div className="flex justify-between text-emerald-400">
+                      <span>Remises lignes :</span>
+                      <span>-{formatAmount(Math.abs(computed.line_discounts_ht))}</span>
+                    </div>
+                  )}
+                  {hasGlobalDiscount && (
+                    <div className="flex justify-between text-emerald-400">
+                      <span>
+                        Remise globale
+                        {computed.global_discount_type === "percent" ? ` (${computed.global_discount_value}%)` : ""} :
+                      </span>
+                      <span>-{formatAmount(Math.abs(computed.global_discount_ht))}</span>
+                    </div>
+                  )}
+                  <div className="flex justify-between text-slate-300">
+                    <span>{hasLineDiscounts || hasGlobalDiscount ? "Total HT après remise :" : "Total HT :"}</span>
+                    <span>{formatAmount(doc.total_ht)}</span>
+                  </div>
+                  <div className="flex justify-between text-slate-400">
+                    <span>{vatRegime === "franchise" ? "TVA (0% Franchise) :" : "TVA :"}</span>
+                    <span>{formatAmount(doc.total_vat)}</span>
+                  </div>
+                  <div className="flex justify-between text-base font-black text-white pt-2 border-t border-slate-800">
+                    <span>Total TTC :</span>
+                    <span className="text-primary">{formatAmount(doc.total_ttc)}</span>
+                  </div>
+                </div>
+              </div>
+            </>
+          );
+        })()}
 
         {/* Online Payment / RIB Section */}
         {(() => {

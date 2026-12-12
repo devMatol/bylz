@@ -79,8 +79,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     if (!error && data && data.length > 0) {
       // Prefer the company that has a real configured legal_name (not placeholder 'Mon Entreprise')
-      const realComp = data.find((c) => c.legal_name && c.legal_name !== "Mon Entreprise") || data[0];
-      setCompany(realComp as Company);
+      const realComp = (data.find((c) => c.legal_name && c.legal_name !== "Mon Entreprise") || data[0]) as Company;
+      setCompany((prev) => (prev && JSON.stringify(prev) === JSON.stringify(realComp) ? prev : realComp));
       return;
     }
 
@@ -141,6 +141,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const newUser = newSession?.user ?? null;
         setSession(newSession);
         setUser(newUser);
+        if (event === "TOKEN_REFRESHED") {
+          return;
+        }
         if (newSession?.access_token && newUser) {
           await Promise.all([fetchProfile(newUser.id), fetchCompany(newUser.id)]);
         } else {

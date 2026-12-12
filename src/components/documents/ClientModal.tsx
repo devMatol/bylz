@@ -44,6 +44,7 @@ export function ClientModal({
   const [type, setType] = useState<ClientType>(client?.type || "b2b");
   const [name, setName] = useState(client?.name || "");
   const [email, setEmail] = useState(client?.email || "");
+  const [phone, setPhone] = useState(client?.phone || "");
   const [address, setAddress] = useState(client?.address || "");
   const [postalCode, setPostalCode] = useState(client?.postal_code || "");
   const [city, setCity] = useState(client?.city || "");
@@ -66,6 +67,7 @@ export function ClientModal({
     setType(client?.type || "b2b");
     setName(client?.name || "");
     setEmail(client?.email || "");
+    setPhone(client?.phone || "");
     setAddress(client?.address || "");
     setPostalCode(client?.postal_code || "");
     setCity(client?.city || "");
@@ -147,6 +149,7 @@ export function ClientModal({
         siret,
         vat_number: vatNumber.trim() || null,
         email: email.trim() || null,
+        phone: phone.trim() || null,
         address: address.trim() || null,
         postal_code: postalCode.trim() || null,
         city: city.trim() || null,
@@ -267,6 +270,13 @@ export function ClientModal({
           onChange={(e) => setEmail(e.target.value)}
           error={errors.email}
           placeholder="client@exemple.fr"
+        />
+        <Input
+          label="Téléphone (optionnel)"
+          type="tel"
+          value={phone}
+          onChange={(e) => setPhone(e.target.value)}
+          placeholder="06 00 00 00 00"
         />
         <Input
           label="Adresse (rue et numéro)"

@@ -1,9 +1,12 @@
 import { useState, useRef, useEffect, type KeyboardEvent } from "react";
 import { Plus, Trash2, GripVertical, Search } from "lucide-react";
 import { cn } from "../../lib/utils";
-import type { CatalogItem, ItemNature } from "../../types/database";
-import type { LineInput } from "../../lib/api";
+import type { CatalogItem, ItemNature, VatRegime } from "../../types/database";
+import type { LineInput, DiscountType } from "../../lib/api";
+import { computeLineAmounts } from "../../lib/pricing";
 import { formatAmount } from "../../lib/utils";
+
+const VAT_RATES = [20, 10, 5.5, 2.1, 0];
 
 interface LineEditorProps {
   lines: LineInput[];
@@ -11,9 +14,18 @@ interface LineEditorProps {
   catalog: CatalogItem[];
   allowNegativePrice?: boolean;
   compact?: boolean;
+  vatRegime?: VatRegime;
 }
 
-export function LineEditor({ lines, onChange, catalog, allowNegativePrice = false, compact = false }: LineEditorProps) {
+export function LineEditor({
+  lines,
+  onChange,
+  catalog,
+  allowNegativePrice = false,
+  compact = false,
+  vatRegime = "franchise",
+}: LineEditorProps) {
+  const showVat = vatRegime === "vat";
   function update(idx: number, patch: Partial<LineInput>) {
     onChange(lines.map((l, i) => (i === idx ? { ...l, ...patch } : l)));
   }
@@ -27,6 +39,9 @@ export function LineEditor({ lines, onChange, catalog, allowNegativePrice = fals
         description: "",
         quantity: 1,
         unit_price: 0,
+        vat_rate: showVat ? 20 : 0,
+        discount_type: null,
+        discount_value: 0,
         nature: "service",
         position: lines.length,
       },
@@ -42,22 +57,28 @@ export function LineEditor({ lines, onChange, catalog, allowNegativePrice = fals
 
   return (
     <div className="flex flex-col">
-      {/* Header row (desktop full-width xl only, ≥1280px, hidden in compact side-by-side layout) */}
-      <div
-        className={cn(
-          "hidden w-full grid-cols-[18px_minmax(180px,1fr)_64px_92px_76px_88px_24px] gap-2 px-1 pb-2 text-xs font-semibold text-muted uppercase tracking-wide",
-          !compact && "xl:grid"
-        )}
-        style={{ letterSpacing: "0.04em" }}
-      >
-        <span />
-        <span>Description</span>
-        <span className="text-center">Qté</span>
-        <span className="text-right">P.U. HT</span>
-        <span className="text-center">Nature</span>
-        <span className="text-right">Total</span>
-        <span />
-      </div>
+      {/* Header row (desktop full-width xl only, >=1280px, skipped when compact) */}
+      {!compact && (
+        <div
+          className={cn(
+            "hidden xl:grid w-full gap-2 px-1 pb-2 text-xs font-semibold text-muted uppercase tracking-wide",
+            showVat
+              ? "grid-cols-[18px_minmax(150px,1fr)_56px_84px_104px_64px_72px_84px_24px]"
+              : "grid-cols-[18px_minmax(160px,1fr)_58px_88px_108px_74px_88px_24px]"
+          )}
+          style={{ letterSpacing: "0.04em" }}
+        >
+          <span />
+          <span>Description</span>
+          <span className="text-center">Qté</span>
+          <span className="text-right">P.U. HT</span>
+          <span className="text-center">Remise</span>
+          {showVat && <span className="text-center">TVA</span>}
+          <span className="text-center">Nature</span>
+          <span className="text-right">Total HT</span>
+          <span />
+        </div>
+      )}
 
       {lines.map((line, idx) => (
         <LineRow
@@ -66,6 +87,7 @@ export function LineEditor({ lines, onChange, catalog, allowNegativePrice = fals
           catalog={catalog}
           allowNegativePrice={allowNegativePrice}
           compact={compact}
+          vatRegime={vatRegime}
           onChange={(patch) => update(idx, patch)}
           onRemove={() => remove(idx)}
           onUp={() => move(idx, -1)}
@@ -92,6 +114,7 @@ interface LineRowProps {
   catalog: CatalogItem[];
   allowNegativePrice: boolean;
   compact: boolean;
+  vatRegime: VatRegime;
   onChange: (patch: Partial<LineInput>) => void;
   onRemove: () => void;
   onUp: () => void;
@@ -105,6 +128,7 @@ function LineRow({
   catalog,
   allowNegativePrice,
   compact,
+  vatRegime,
   onChange,
   onRemove,
   onUp,
@@ -116,7 +140,11 @@ function LineRow({
   const [query, setQuery] = useState("");
   const comboDesktopRef = useRef<HTMLDivElement>(null);
   const comboMobileRef = useRef<HTMLDivElement>(null);
-  const total = line.quantity * line.unit_price;
+  const showVat = vatRegime === "vat";
+  const computed = computeLineAmounts(line, vatRegime);
+  const total = computed.net_ht;
+  const activeDiscountType: DiscountType = line.discount_type === "amount" ? "amount" : "percent";
+  const discountVal = Number(line.discount_value) || 0;
 
   useEffect(() => {
     if (!showCombo) return;
@@ -144,6 +172,7 @@ function LineRow({
       description: c.description,
       unit_price: Number(c.unit_price),
       nature: c.nature,
+      vat_rate: showVat ? (c.vat_rate !== undefined && c.vat_rate !== null ? Number(c.vat_rate) : 20) : 0,
     });
     setShowCombo(false);
     setQuery("");
@@ -158,11 +187,14 @@ function LineRow({
 
   return (
     <>
-      {/* Desktop full-width: single-row grid (≥1280px, skipped when compact) */}
+      {/* Desktop full-width: single-row grid (>=1280px, skipped when compact) */}
+      {!compact && (
       <div
         className={cn(
-          "hidden w-full grid-cols-[18px_minmax(180px,1fr)_64px_92px_76px_88px_24px] gap-2 items-center py-4 border-t border-border",
-          !compact && "xl:grid"
+          "hidden xl:grid w-full gap-2 items-center py-4 border-t border-border",
+          showVat
+            ? "grid-cols-[18px_minmax(150px,1fr)_56px_84px_104px_64px_72px_84px_24px]"
+            : "grid-cols-[18px_minmax(160px,1fr)_58px_88px_108px_74px_88px_24px]"
         )}
       >
         {/* Drag handle */}
@@ -258,6 +290,57 @@ function LineRow({
           <span className="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-muted pointer-events-none">€</span>
         </div>
 
+        {/* Remise ligne */}
+        <div className="flex items-center gap-1">
+          <input
+            type="number"
+            step="0.01"
+            min="0"
+            max={activeDiscountType === "percent" ? "100" : undefined}
+            value={discountVal === 0 ? "" : discountVal}
+            placeholder="0"
+            aria-label="Remise ligne"
+            onChange={(e) => {
+              const v = Math.max(0, parseFloat(e.target.value) || 0);
+              onChange({
+                discount_type: v > 0 ? activeDiscountType : null,
+                discount_value: v,
+              });
+            }}
+            className="w-full h-9 rounded bg-bg border border-border px-1.5 text-sm text-text text-right tabular-nums input-focus"
+          />
+          <button
+            type="button"
+            onClick={() => {
+              const nextType: DiscountType = activeDiscountType === "percent" ? "amount" : "percent";
+              onChange({
+                discount_type: discountVal > 0 ? nextType : nextType,
+                discount_value: discountVal,
+              });
+            }}
+            title="Basculer entre pourcentage (%) et montant (€)"
+            className="h-9 px-2 rounded bg-surface-hover border border-border text-xs font-semibold text-text hover:border-primary/40 transition-colors shrink-0"
+          >
+            {activeDiscountType === "percent" ? "%" : "€"}
+          </button>
+        </div>
+
+        {/* Taux TVA (si assujetti) */}
+        {showVat && (
+          <select
+            aria-label="Taux de TVA"
+            value={computed.vat_rate}
+            onChange={(e) => onChange({ vat_rate: parseFloat(e.target.value) })}
+            className="w-full h-9 rounded bg-bg border border-border px-1 text-xs text-text text-right tabular-nums input-focus"
+          >
+            {VAT_RATES.map((r) => (
+              <option key={r} value={r}>
+                {r}%
+              </option>
+            ))}
+          </select>
+        )}
+
         {/* Nature badge */}
         <NatureBadge nature={line.nature} locked={!!line.catalog_item_id} onChange={(n) => onChange({ nature: n })} />
 
@@ -281,6 +364,7 @@ function LineRow({
           <Trash2 className="w-4 h-4" />
         </button>
       </div>
+      )}
 
       {/* Mobile, Tablet & Compact side-by-side card layout */}
       <div className={cn("border-t border-border py-4 flex flex-col gap-3", !compact && "xl:hidden")}>
@@ -328,7 +412,7 @@ function LineRow({
           )}
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-[72px_108px_auto_1fr] gap-2.5 sm:items-end">
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:items-end">
           <MobileField label="Qté">
             <input
               type="number"
@@ -355,10 +439,59 @@ function LineRow({
               <span className="absolute right-2 top-1/2 -translate-y-1/2 text-xs text-muted pointer-events-none">€</span>
             </div>
           </MobileField>
+          <MobileField label="Remise">
+            <div className="flex items-center gap-1">
+              <input
+                type="number"
+                step="0.01"
+                min="0"
+                max={activeDiscountType === "percent" ? "100" : undefined}
+                value={discountVal === 0 ? "" : discountVal}
+                placeholder="0"
+                aria-label="Remise ligne"
+                data-testid="line-discount-input"
+                onChange={(e) => {
+                  const v = Math.max(0, parseFloat(e.target.value) || 0);
+                  onChange({
+                    discount_type: v > 0 ? activeDiscountType : null,
+                    discount_value: v,
+                  });
+                }}
+                className="w-full h-9 rounded bg-bg border border-border px-2 text-sm text-text text-right tabular-nums input-focus"
+              />
+              <button
+                type="button"
+                data-testid="line-discount-toggle"
+                onClick={() => {
+                  const nextType: DiscountType = activeDiscountType === "percent" ? "amount" : "percent";
+                  onChange({ discount_type: nextType, discount_value: discountVal });
+                }}
+                title="Basculer entre pourcentage (%) et montant (€)"
+                className="h-9 px-2.5 rounded bg-surface-hover border border-border text-xs font-semibold text-text hover:border-primary/40 transition-colors shrink-0"
+              >
+                {activeDiscountType === "percent" ? "%" : "€"}
+              </button>
+            </div>
+          </MobileField>
+          {showVat && (
+            <MobileField label="TVA">
+              <select
+                value={computed.vat_rate}
+                onChange={(e) => onChange({ vat_rate: parseFloat(e.target.value) })}
+                className="w-full h-9 rounded bg-bg border border-border px-2 text-sm text-text input-focus"
+              >
+                {VAT_RATES.map((r) => (
+                  <option key={r} value={r}>
+                    {r}%
+                  </option>
+                ))}
+              </select>
+            </MobileField>
+          )}
           <MobileField label="Nature">
             <NatureBadge nature={line.nature} locked={!!line.catalog_item_id} onChange={(n) => onChange({ nature: n })} />
           </MobileField>
-          <MobileField label="Total">
+          <MobileField label="Total HT">
             <span
               className={cn(
                 "h-9 flex items-center justify-end text-sm tabular-nums font-semibold",

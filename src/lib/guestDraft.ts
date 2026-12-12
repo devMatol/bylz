@@ -1,10 +1,12 @@
-import type { ClientType, ItemNature } from "../types/database";
+import type { ClientType, ItemNature, DiscountType } from "../types/database";
 
 export interface GuestInvoiceLine {
   description: string;
   quantity: number;
   unitPrice: number;
   nature: ItemNature;
+  discount_type?: DiscountType | null;
+  discount_value?: number;
 }
 
 export interface GuestInvoiceDraft {
@@ -13,6 +15,8 @@ export interface GuestInvoiceDraft {
   clientType: ClientType;
   clientSiren?: string;
   lines: GuestInvoiceLine[];
+  discount_type?: DiscountType | null;
+  discount_value?: number;
   issueDate: string;
   dueDate: string;
   paymentTerms: string;

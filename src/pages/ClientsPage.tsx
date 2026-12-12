@@ -15,6 +15,7 @@ import { useToast } from "../components/ui/Toast";
 import { useDebounce } from "../hooks/useDebounce";
 import { fetchClients } from "../lib/api";
 import { formatDateLong } from "../lib/date";
+import { formatPhoneDisplay } from "../lib/phone";
 import type { Client, ClientType } from "../types/database";
 import { canUseFeature, countActiveClients, getPlanLimits } from "../lib/planLimits";
 import { UpgradeModal } from "../components/shared/UpgradeModal";
@@ -26,6 +27,7 @@ interface Row {
   type: ClientType;
   siren: string | null;
   email: string | null;
+  phone?: string | null;
   total_ca: number;
   invoice_count: number;
   created_at: string;
@@ -97,7 +99,7 @@ export function ClientsPage() {
       }
     >
       <div className="max-w-md mb-6">
-        <SearchInput value={search} onChange={setSearch} placeholder="Rechercher un client…" />
+        <SearchInput value={search} onChange={setSearch} placeholder="Rechercher par nom, e-mail, SIREN ou téléphone…" />
       </div>
 
       {rows === null ? (
@@ -132,6 +134,11 @@ export function ClientsPage() {
                       {r.email && (
                         <p className="text-xs text-muted truncate mt-0.5">
                           {r.email}
+                        </p>
+                      )}
+                      {r.phone && (
+                        <p className="text-xs text-muted truncate mt-0.5 tabular-nums">
+                          {formatPhoneDisplay(r.phone)}
                         </p>
                       )}
                     </div>
@@ -199,6 +206,7 @@ function ClientsTable({
           <tr>
             <th className="text-left p-3 font-semibold">Nom</th>
             <th className="text-left p-3 font-semibold">Type</th>
+            <th className="text-left p-3 font-semibold">Téléphone</th>
             <th className="text-left p-3 font-semibold">SIREN</th>
             <th className="text-right p-3 font-semibold">CA facturé</th>
             <th className="text-right p-3 font-semibold">Factures</th>
@@ -227,6 +235,9 @@ function ClientsTable({
                 <Badge variant={r.type === "b2b" ? "primary" : "default"}>
                   {r.type === "b2b" ? "Professionnel" : "Particulier"}
                 </Badge>
+              </td>
+              <td className="p-3 text-muted tabular-nums whitespace-nowrap">
+                {r.phone ? formatPhoneDisplay(r.phone) : "-"}
               </td>
               <td className="p-3 text-muted">{r.siren || "-"}</td>
               <td className="p-3 text-right">

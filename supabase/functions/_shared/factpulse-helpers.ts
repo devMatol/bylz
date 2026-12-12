@@ -82,14 +82,203 @@ export function validateFactPulseAddress(
   return { valid: true, street, postalCode, city };
 }
 
+export interface FactPulseLineAllowance {
+  chargeIndicator: false;
+  actualAmount: number;
+  calculationPercent?: number;
+  reason: string;
+  reasonCode: string;
+}
+
+export interface FactPulseDocumentAllowance {
+  chargeIndicator: false;
+  actualAmount: number;
+  calculationPercent?: number;
+  vatRate: number;
+  vatCategory: string;
+  reason: string;
+  reasonCode: string;
+}
+
+export interface FactPulseGlobalDiscount {
+  discountType?: "percent" | "amount" | null;
+  discountValue?: number | null;
+}
+
 export interface FactPulseLineInput {
   quantity: number;
   unitPrice: number;
   vatRate?: number;
+  discountType?: "percent" | "amount" | null;
+  discountValue?: number | null;
+  allowances?: FactPulseLineAllowance[];
+}
+
+function round2(n: number): number {
+  if (!Number.isFinite(n)) return 0;
+  const rounded = Math.round((n + Math.sign(n || 1) * Number.EPSILON) * 100) / 100;
+  return Object.is(rounded, -0) ? 0 : rounded;
 }
 
 /**
- * Contrôle l'arithmétique exacte entre les lignes et les totaux enregistrés sur la facture.
+ * Calcule les remises EN 16931 (BG-27 niveau ligne et BG-20 niveau document)
+ * ainsi que les totaux HT / TVA / TTC concordants au centime.
+ */
+export function computeFactPulseDiscountsAndTotals(
+  lines: FactPulseLineInput[],
+  vatRegime: "franchise" | "vat" = "franchise",
+  globalDiscount?: FactPulseGlobalDiscount | null
+): {
+  lineNetAmounts: number[];
+  lineAllowances: FactPulseLineAllowance[][];
+  documentAllowances: FactPulseDocumentAllowance[];
+  grossHt: number;
+  lineDiscountsHt: number;
+  globalDiscountHt: number;
+  computedHt: number;
+  computedVat: number;
+  computedTtc: number;
+} {
+  const isFranchise = vatRegime === "franchise";
+  const lineNetAmounts: number[] = [];
+  const lineAllowances: FactPulseLineAllowance[][] = [];
+
+  let grossHt = 0;
+  let lineDiscountsHt = 0;
+  let subtotalBeforeGlobal = 0;
+  const bucketMap = new Map<number, number>();
+
+  for (const l of lines) {
+    const qty = Number(l.quantity) || 0;
+    const pu = Number(l.unitPrice) || 0;
+    const gHt = round2(qty * pu);
+    const sgn = gHt < 0 ? -1 : 1;
+    const absG = Math.abs(gHt);
+
+    const dType = l.discountType === "percent" || l.discountType === "amount" ? l.discountType : null;
+    const rawVal = Number(l.discountValue) || 0;
+    let discAbs = 0;
+    let effVal = 0;
+    if (dType === "percent" && rawVal > 0) {
+      effVal = Math.min(100, rawVal);
+      discAbs = round2((absG * effVal) / 100);
+    } else if (dType === "amount" && rawVal > 0) {
+      effVal = round2(rawVal);
+      discAbs = Math.min(absG, effVal);
+    }
+
+    const discHt = round2(sgn * discAbs);
+    const netHt = round2(gHt - discHt);
+    const rate = isFranchise ? 0 : (l.vatRate !== undefined ? Number(l.vatRate) : 20);
+
+    grossHt = round2(grossHt + gHt);
+    lineDiscountsHt = round2(lineDiscountsHt + discHt);
+    subtotalBeforeGlobal = round2(subtotalBeforeGlobal + netHt);
+    lineNetAmounts.push(netHt);
+
+    if (discAbs > 0) {
+      lineAllowances.push([
+        {
+          chargeIndicator: false,
+          actualAmount: discAbs,
+          ...(dType === "percent" ? { calculationPercent: effVal } : {}),
+          reason: "Remise commerciale",
+          reasonCode: "95",
+        },
+      ]);
+    } else {
+      lineAllowances.push([]);
+    }
+
+    bucketMap.set(rate, round2((bucketMap.get(rate) || 0) + netHt));
+  }
+
+  const docSign = subtotalBeforeGlobal < 0 ? -1 : 1;
+  const absSub = Math.abs(subtotalBeforeGlobal);
+  const gType =
+    globalDiscount?.discountType === "percent" || globalDiscount?.discountType === "amount"
+      ? globalDiscount.discountType
+      : null;
+  const rawGVal = Number(globalDiscount?.discountValue) || 0;
+  let gDiscAbs = 0;
+  let effGVal = 0;
+  if (gType === "percent" && rawGVal > 0) {
+    effGVal = Math.min(100, rawGVal);
+    gDiscAbs = round2((absSub * effGVal) / 100);
+  } else if (gType === "amount" && rawGVal > 0) {
+    effGVal = round2(rawGVal);
+    gDiscAbs = Math.min(absSub, effGVal);
+  }
+
+  const globalDiscountHt = round2(docSign * gDiscAbs);
+  const computedHt = round2(subtotalBeforeGlobal - globalDiscountHt);
+
+  const entries = Array.from(bucketMap.entries()).sort((a, b) => b[0] - a[0]);
+  const documentAllowances: FactPulseDocumentAllowance[] = [];
+  let computedVat = 0;
+
+  if (entries.length > 0) {
+    let allocatedSum = 0;
+    let largestIdx = 0;
+    let largestAbs = -1;
+
+    const rawBuckets = entries.map(([rate, base], idx) => {
+      if (Math.abs(base) > largestAbs) {
+        largestAbs = Math.abs(base);
+        largestIdx = idx;
+      }
+      const alloc =
+        absSub > 0 && globalDiscountHt !== 0
+          ? round2((globalDiscountHt * Math.abs(base)) / absSub)
+          : 0;
+      allocatedSum = round2(allocatedSum + alloc);
+      return { rate, base, alloc };
+    });
+
+    if (globalDiscountHt !== 0 && rawBuckets.length > 0) {
+      const residual = round2(globalDiscountHt - allocatedSum);
+      if (residual !== 0) {
+        rawBuckets[largestIdx].alloc = round2(rawBuckets[largestIdx].alloc + residual);
+      }
+    }
+
+    for (const b of rawBuckets) {
+      if (Math.abs(b.alloc) > 0) {
+        documentAllowances.push({
+          chargeIndicator: false,
+          actualAmount: Math.abs(b.alloc),
+          ...(gType === "percent" ? { calculationPercent: effGVal } : {}),
+          vatRate: isFranchise ? 0 : b.rate,
+          vatCategory: isFranchise ? "E" : b.rate === 0 ? "Z" : "S",
+          reason: "Remise globale",
+          reasonCode: "95",
+        });
+      }
+      const taxableBase = round2(b.base - b.alloc);
+      if (!isFranchise) {
+        computedVat = round2(computedVat + round2((taxableBase * b.rate) / 100));
+      }
+    }
+  }
+
+  const computedTtc = round2(computedHt + computedVat);
+
+  return {
+    lineNetAmounts,
+    lineAllowances,
+    documentAllowances,
+    grossHt,
+    lineDiscountsHt,
+    globalDiscountHt,
+    computedHt,
+    computedVat,
+    computedTtc,
+  };
+}
+
+/**
+ * Contrôle l'arithmétique exacte entre les lignes (avec remises ligne et globale)
+ * et les totaux enregistrés sur la facture.
  * Évite tout rejet Schematron (BR-CO-10, BR-CO-13, BR-CO-15, etc.).
  */
 export function verifyInvoiceTotalsConcordance(
@@ -97,7 +286,8 @@ export function verifyInvoiceTotalsConcordance(
   invoiceTotalHt: number,
   invoiceTotalVat: number,
   invoiceTotalTtc: number,
-  vatRegime: "franchise" | "vat" = "franchise"
+  vatRegime: "franchise" | "vat" = "franchise",
+  globalDiscount?: FactPulseGlobalDiscount | null
 ): {
   valid: boolean;
   computedHt: number;
@@ -105,25 +295,11 @@ export function verifyInvoiceTotalsConcordance(
   computedTtc: number;
   error?: string;
 } {
-  const round2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
-
-  const isFranchise = vatRegime === "franchise";
-
-  const computedHt = round2(
-    lines.reduce((sum, l) => sum + (Number(l.quantity) || 0) * (Number(l.unitPrice) || 0), 0)
+  const { computedHt, computedVat, computedTtc } = computeFactPulseDiscountsAndTotals(
+    lines,
+    vatRegime,
+    globalDiscount
   );
-
-  const computedVat = isFranchise
-    ? 0
-    : round2(
-        lines.reduce((sum, l) => {
-          const rate = l.vatRate !== undefined ? Number(l.vatRate) : 20;
-          const lineHt = (Number(l.quantity) || 0) * (Number(l.unitPrice) || 0);
-          return sum + round2((lineHt * rate) / 100);
-        }, 0)
-      );
-
-  const computedTtc = round2(computedHt + computedVat);
 
   const diffHt = Math.abs(computedHt - Number(invoiceTotalHt || 0));
   const diffVat = Math.abs(computedVat - Number(invoiceTotalVat || 0));
