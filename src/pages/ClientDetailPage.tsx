@@ -21,6 +21,7 @@ import {
   fetchClientDocuments,
 } from "../lib/api";
 import { formatDateLong } from "../lib/date";
+import { formatPhoneDisplay } from "../lib/phone";
 import type { Client, Quote, Invoice } from "../types/database";
 
 export function ClientDetailPage() {
@@ -101,9 +102,18 @@ export function ClientDetailPage() {
             {client.address && (
               <p className="text-sm text-muted mt-1 truncate">{client.address}</p>
             )}
-            {client.siret && (
-              <p className="text-xs text-muted mt-1">SIRET {client.siret}</p>
-            )}
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-1 text-xs text-muted">
+              {client.phone && (
+                <a
+                  href={`tel:${client.phone.replace(/[\s.\-()/]+/g, "")}`}
+                  className="hover:text-primary transition-colors tabular-nums"
+                >
+                  Tél. {formatPhoneDisplay(client.phone)}
+                </a>
+              )}
+              {client.email && <span>{client.email}</span>}
+              {client.siret && <span>SIRET {client.siret}</span>}
+            </div>
           </div>
         </div>
         <div className="flex gap-2 w-full sm:w-auto">

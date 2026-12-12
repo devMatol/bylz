@@ -86,24 +86,40 @@ export function QuoteDetailPage() {
     setBusy(true);
     try {
       await updateQuoteStatus(company.id, quote.id, status);
-      if (status === "sent" && client?.email) {
-        try {
-          const amount = formatAmount(Number(quote.total_ttc));
-          await sendDocumentByEmail("quote", quote.id, client.email, {
-            subject: `Devis ${quote.number} : ${company.commercial_name || company.legal_name}`,
-            body: `Bonjour ${client.name},\n\nVeuillez trouver ci-joint mon devis ${quote.number} d'un montant de ${amount}.\n\nJe reste à votre disposition pour toute question.\n\nCordialement,\n${company.commercial_name || company.legal_name}`,
-          });
-          toast("Devis envoyé par email au client", "info");
-        } catch (err) {
-          toast(err instanceof Error ? `Email non envoyé : ${err.message}` : "Email non envoyé", "danger");
-        }
-      } else if (status === "sent" && !client?.email) {
-        toast("Client sans email : document non envoyé", "info");
-      }
-      toast("Statut mis à jour", "success");
+      toast(
+        status === "sent"
+          ? "Devis marqué comme envoyé (aucun e-mail envoyé)"
+          : "Statut mis à jour",
+        "success"
+      );
       void load();
     } catch (err) {
       toast(err instanceof Error ? err.message : "Erreur", "danger");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleSendByEmail() {
+    if (!company || !quote) return;
+    if (!client?.email) {
+      toast("Ce client n'a pas d'adresse e-mail renseignée.", "warning");
+      return;
+    }
+    setBusy(true);
+    try {
+      const amount = formatAmount(Number(quote.total_ttc));
+      await sendDocumentByEmail("quote", quote.id, client.email, {
+        subject: `Devis ${quote.number} : ${company.commercial_name || company.legal_name}`,
+        body: `Bonjour ${client.name},\n\nVeuillez trouver ci-joint mon devis ${quote.number} d'un montant de ${amount}.\n\nJe reste à votre disposition pour toute question.\n\nCordialement,\n${company.commercial_name || company.legal_name}`,
+      });
+      if (quote.status === "draft") {
+        await updateQuoteStatus(company.id, quote.id, "sent");
+      }
+      toast("Devis envoyé par e-mail au client", "success");
+      void load();
+    } catch (err) {
+      toast(err instanceof Error ? `E-mail non envoyé : ${err.message}` : "E-mail non envoyé", "danger");
     } finally {
       setBusy(false);
     }
@@ -129,7 +145,7 @@ export function QuoteDetailPage() {
     try {
       const inv = await convertQuoteToInvoice(company.id, quote.id);
       toast("Facture créée depuis le devis", "success");
-      navigate(`/invoices/new?id=${inv.id}`);
+      navigate(`/invoices/new?id=${inv.id}${inv.vat_defaulted ? "&notice=vat_defaulted" : ""}`);
     } catch (err) {
       toast(err instanceof Error ? err.message : "Erreur", "danger");
     } finally {
@@ -205,6 +221,8 @@ export function QuoteDetailPage() {
             paymentTerms={quote.payment_terms}
             note={quote.note}
             lines={lines}
+            discountType={quote.discount_type ?? null}
+            discountValue={Number(quote.discount_value) || 0}
             totalHt={Number(quote.total_ht)}
             totalVat={Number(quote.total_vat)}
             totalTtc={Number(quote.total_ttc)}
@@ -365,6 +383,13 @@ export function QuoteDetailPage() {
                 Marquer refusé
               </ActionButton>
             )}
+            <ActionButton
+              icon={<Send className="w-4 h-4" />}
+              onClick={() => void handleSendByEmail()}
+              disabled={busy || !client?.email}
+            >
+              {client?.email ? "Envoyer par e-mail" : "Envoyer par e-mail (client sans e-mail)"}
+            </ActionButton>
             <ActionButton
               icon={<Copy className="w-4 h-4" />}
               onClick={handleDuplicate}

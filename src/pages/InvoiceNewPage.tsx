@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback, type FormEvent } from "react";
+import { useEffect, useState, useCallback, useRef, type FormEvent } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { Plus, Eye, Trash2, AlertTriangle, Receipt } from "lucide-react";
 import { PageContainer } from "../components/layout/PageContainer";
@@ -24,6 +24,7 @@ import {
   fetchCatalog,
   computeTotals,
   type LineInput,
+  type DiscountType,
 } from "../lib/api";
 import { todayISO, paymentTermsToDate, isValidDate } from "../lib/date";
 import { formatAmount } from "../lib/utils";
@@ -49,6 +50,8 @@ export function InvoiceNewPage() {
     company?.default_payment_terms || "30d"
   );
   const [note, setNote] = useState("");
+  const [discountType, setDiscountType] = useState<DiscountType>(null);
+  const [discountValue, setDiscountValue] = useState<number>(0);
   const [lines, setLines] = useState<LineInput[]>([]);
   const [pending, setPending] = useState(false);
   const [clientModalOpen, setClientModalOpen] = useState(false);
@@ -68,17 +71,23 @@ export function InvoiceNewPage() {
     setDismissedHistory(true);
   };
 
+  const companyId = company?.id;
+  const loadedKeyRef = useRef<string | null>(null);
+
   const load = useCallback(async () => {
-    if (!company) return;
+    if (!companyId) return;
+    const loadKey = `${companyId}:${id || "new"}`;
+    if (loadedKeyRef.current === loadKey) return;
+    loadedKeyRef.current = loadKey;
     try {
       const [cls, cat] = await Promise.all([
-        fetchClients(company.id),
-        fetchCatalog(company.id),
+        fetchClients(companyId),
+        fetchCatalog(companyId),
       ]);
       setClients(cls as Client[]);
       setCatalog(cat);
       if (isEdit && id) {
-        const data = await fetchInvoice(company.id, id);
+        const data = await fetchInvoice(companyId, id);
         if (!data) {
           toast("Facture introuvable", "danger");
           navigate("/invoices");
@@ -93,6 +102,8 @@ export function InvoiceNewPage() {
         setDueDate(data.invoice.due_date);
         setPaymentTerms(data.invoice.payment_terms);
         setNote(data.invoice.note || "");
+        setDiscountType(data.invoice.discount_type ?? null);
+        setDiscountValue(Number(data.invoice.discount_value) || 0);
         setInvoiceType(data.invoice.type === "credit_note" ? "credit_note" : "invoice");
         setLines(
           data.lines.map((l) => ({
@@ -103,15 +114,19 @@ export function InvoiceNewPage() {
             unit_price: Number(l.unit_price),
             nature: l.nature,
             position: l.position,
+            vat_rate: l.vat_rate !== undefined && l.vat_rate !== null ? Number(l.vat_rate) : undefined,
+            discount_type: l.discount_type ?? null,
+            discount_value: Number(l.discount_value) || 0,
           }))
         );
       }
     } catch (err) {
+      loadedKeyRef.current = null;
       toast(err instanceof Error ? err.message : "Erreur", "danger");
     } finally {
       setLoading(false);
     }
-  }, [company, isEdit, id, navigate, toast]);
+  }, [companyId, isEdit, id, navigate, toast]);
 
   useEffect(() => {
     void load();
@@ -166,7 +181,10 @@ export function InvoiceNewPage() {
       </PageContainer>
     );
 
-  const totals = computeTotals(lines, company.vat_regime);
+  const totals = computeTotals(lines, company.vat_regime, {
+    discount_type: discountType,
+    discount_value: discountValue,
+  });
   const selectedClient = clients.find((c) => c.id === clientId) || null;
   const isCreditNote = invoiceType === "credit_note";
   const linesValid =
@@ -188,6 +206,8 @@ export function InvoiceNewPage() {
         due_date: dueDate,
         payment_terms: paymentTerms,
         note: note.trim() || null,
+        discount_type: discountValue > 0 ? (discountType || "percent") : null,
+        discount_value: discountValue > 0 ? discountValue : 0,
         lines: lines.map((l, i) => ({ ...l, position: i })),
       });
       toast("Brouillon enregistré", "success");
@@ -213,6 +233,10 @@ export function InvoiceNewPage() {
     setPending(true);
     try {
       let invoiceId = id;
+      const globalDiscPayload = {
+        discount_type: discountValue > 0 ? (discountType || "percent") : null,
+        discount_value: discountValue > 0 ? discountValue : 0,
+      };
       if (!invoiceId) {
         const saved = await saveInvoice(company.id, {
           id: undefined,
@@ -221,6 +245,7 @@ export function InvoiceNewPage() {
           due_date: dueDate,
           payment_terms: paymentTerms,
           note: note.trim() || null,
+          ...globalDiscPayload,
           lines: lines.map((l, i) => ({ ...l, position: i })),
         });
         invoiceId = saved.id;
@@ -232,6 +257,7 @@ export function InvoiceNewPage() {
           due_date: dueDate,
           payment_terms: paymentTerms,
           note: note.trim() || null,
+          ...globalDiscPayload,
           lines: lines.map((l, i) => ({ ...l, position: i })),
         });
       }
@@ -298,6 +324,15 @@ export function InvoiceNewPage() {
           <span>Choisissez ou complétez le client avant d'émettre</span>
         </div>
       )}
+      {params.get("notice") === "vat_defaulted" && (
+        <div
+          role="status"
+          className="mb-6 p-4 rounded-xl border border-amber-500/30 bg-amber-500/10 text-amber-900 dark:text-amber-200 flex items-center gap-3 text-sm font-medium max-w-[880px] mx-auto w-full"
+        >
+          <AlertTriangle className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0" />
+          <span>Taux de TVA repris par défaut (20 %) depuis cet ancien devis : vérifiez les taux avant de valider la facture.</span>
+        </div>
+      )}
       {isProfileIncomplete && (
         <div className="mb-6 p-4 rounded-xl border border-amber-500/20 bg-amber-500/5 text-amber-800 dark:text-amber-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 max-w-[880px] mx-auto w-full">
           <div className="flex items-center space-x-3">
@@ -356,11 +391,75 @@ export function InvoiceNewPage() {
         {/* Lines */}
         <section className="border border-border rounded-card p-4 card-shadow">
           <h3 className="text-sm font-bold text-text mb-3">Lignes</h3>
-          <LineEditor lines={lines} onChange={setLines} catalog={catalog} allowNegativePrice={isCreditNote} />
+          <LineEditor
+            lines={lines}
+            onChange={setLines}
+            catalog={catalog}
+            allowNegativePrice={isCreditNote}
+            vatRegime={company.vat_regime}
+          />
           {lines.length > 0 && (
-            <div className="mt-3 pt-3 border-t border-border flex flex-col gap-1.5 text-sm">
+            <div className="mt-4 pt-3 border-t border-border flex flex-col gap-2 text-sm">
+              {/* Remise globale */}
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-border/60">
+                <span className="text-xs font-semibold text-muted uppercase tracking-wide">
+                  Remise globale (sur total HT)
+                </span>
+                <div className="flex items-center gap-1.5">
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    max={(discountType || "percent") === "percent" ? "100" : undefined}
+                    value={discountValue === 0 ? "" : discountValue}
+                    placeholder="0"
+                    aria-label="Remise globale"
+                    onChange={(e) => {
+                      const v = Math.max(0, parseFloat(e.target.value) || 0);
+                      setDiscountValue(v);
+                      if (v > 0 && !discountType) setDiscountType("percent");
+                      if (v === 0) setDiscountType(null);
+                    }}
+                    className="w-24 h-8 rounded bg-bg border border-border px-2 text-sm text-text text-right tabular-nums input-focus"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next: DiscountType = (discountType || "percent") === "percent" ? "amount" : "percent";
+                      setDiscountType(next);
+                    }}
+                    className="h-8 px-2.5 rounded bg-surface-hover border border-border text-xs font-semibold text-text hover:border-primary/40 transition-colors"
+                  >
+                    {(discountType || "percent") === "percent" ? "%" : "€"}
+                  </button>
+                </div>
+              </div>
+
+              {(totals.line_discounts_ht !== 0 || totals.global_discount_ht !== 0) && (
+                <div className="flex justify-between text-muted text-xs">
+                  <span className="font-normal">Total HT avant remise</span>
+                  <span className="tabular-nums">{totals.gross_ht.toFixed(2)} €</span>
+                </div>
+              )}
+              {totals.line_discounts_ht !== 0 && (
+                <div className="flex justify-between text-emerald-600 dark:text-emerald-400 text-xs">
+                  <span className="font-normal">Remises lignes</span>
+                  <span className="tabular-nums">-{Math.abs(totals.line_discounts_ht).toFixed(2)} €</span>
+                </div>
+              )}
+              {totals.global_discount_ht !== 0 && (
+                <div className="flex justify-between text-emerald-600 dark:text-emerald-400 text-xs">
+                  <span className="font-normal">
+                    Remise globale
+                    {totals.global_discount_type === "percent" ? ` (${totals.global_discount_value}%)` : ""}
+                  </span>
+                  <span className="tabular-nums">-{Math.abs(totals.global_discount_ht).toFixed(2)} €</span>
+                </div>
+              )}
               <div className="flex justify-between text-muted">
-                <span className="font-normal">Total HT</span>
+                <span className="font-normal">
+                  {totals.total_discount_ht !== 0 ? "Total HT après remise" : "Total HT"}
+                </span>
                 <span className="tabular-nums">
                   {totals.total_ht.toFixed(2)} €
                 </span>
@@ -513,6 +612,8 @@ export function InvoiceNewPage() {
           paymentTerms={paymentTerms}
           note={note.trim() || null}
           lines={lines}
+          discountType={discountValue > 0 ? (discountType || "percent") : null}
+          discountValue={discountValue}
           totalHt={totals.total_ht}
           totalVat={totals.total_vat}
           totalTtc={totals.total_ttc}
@@ -524,18 +625,17 @@ export function InvoiceNewPage() {
         onClose={() => setClientModalOpen(false)}
         companyId={company.id}
         onSaved={(c) => {
-          setClients((prev) => [...prev, c]);
+          setClients((prev) => (prev.some((x) => x.id === c.id) ? prev : [...prev, c]));
           setClientId(c.id);
-          void load();
         }}
       />
       <ConfirmModal
         open={emitOpen}
         onClose={() => setEmitOpen(false)}
         onConfirm={handleEmit}
-        title="Valider la facture"
-        message="Une fois validée, cette facture ne pourra plus être modifiée. Un avoir sera nécessaire pour toute correction."
-        confirmLabel="Valider"
+        title={isCreditNote ? "Valider l'avoir" : "Valider la facture"}
+        message="Cette action attribue le numéro définitif et fige le document sans envoyer d'e-mail au client. Une fois validé, il ne pourra plus être modifié (seulement annulé par un avoir). Vous pourrez l'envoyer par e-mail séparément ensuite."
+        confirmLabel="Valider sans envoyer"
         danger={false}
       />
       <ConfirmModal

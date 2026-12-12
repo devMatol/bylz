@@ -92,7 +92,7 @@ export function QuotesPage() {
     try {
       const inv = await convertQuoteToInvoice(company.id, quoteId);
       toast("Facture créée avec succès depuis le devis !", "success");
-      navigate(`/invoices/new?id=${inv.id}`);
+      navigate(`/invoices/new?id=${inv.id}${inv.vat_defaulted ? "&notice=vat_defaulted" : ""}`);
     } catch (err) {
       toast(err instanceof Error ? err.message : "Erreur lors de la conversion", "danger");
     } finally {

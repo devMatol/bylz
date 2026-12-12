@@ -7,6 +7,7 @@ export type VatOption = "encaissements" | "debits" | "non_renseigne";
 export type UrssafFreq = "monthly" | "quarterly";
 export type ClientType = "b2b" | "b2c";
 export type ItemNature = "goods" | "service";
+export type DiscountType = "percent" | "amount";
 export type QuoteStatus = "draft" | "sent" | "accepted" | "refused";
 export type InvoiceStatus = "draft" | "pending" | "late" | "paid" | "partially_paid" | "rejected";
 export type InvoiceType = "invoice" | "credit_note" | "purchase";
@@ -88,6 +89,7 @@ export interface Client {
   siret: string | null;
   vat_number: string | null;
   email: string | null;
+  phone?: string | null;
   address: string | null;
   postal_code?: string | null;
   city?: string | null;
@@ -126,6 +128,8 @@ export interface Quote {
   total_ht: number;
   total_vat: number;
   total_ttc: number;
+  discount_type?: DiscountType | null;
+  discount_value?: number | null;
   public_token?: string | null;
   signature_data?: SignatureData | null;
   created_at: string;
@@ -139,6 +143,8 @@ export interface QuoteLine {
   quantity: number;
   unit_price: number;
   vat_rate?: number;
+  discount_type?: DiscountType | null;
+  discount_value?: number | null;
   nature: ItemNature;
   position: number;
 }
@@ -169,6 +175,8 @@ export interface Invoice {
   total_ht: number;
   total_vat: number;
   total_ttc: number;
+  discount_type?: DiscountType | null;
+  discount_value?: number | null;
   paid_at: string | null;
   paid_amount: number | null;
   payment_method: PaymentMethod | null;
@@ -192,6 +200,8 @@ export interface InvoiceLine {
   quantity: number;
   unit_price: number;
   vat_rate?: number;
+  discount_type?: DiscountType | null;
+  discount_value?: number | null;
   nature: ItemNature;
   position: number;
 }

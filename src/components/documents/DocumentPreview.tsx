@@ -1,6 +1,7 @@
 import { formatAmount } from "../../lib/utils";
 import { formatDateLong } from "../../lib/date";
 import { stripDuplicateVatMentionFromFooter } from "../../lib/invoiceLegalMentions";
+import { computeDocumentTotals, computeLineAmounts, type DiscountType } from "../../lib/pricing";
 import type {
   Company,
   Client,
@@ -14,6 +15,9 @@ type AnyLine = {
   description: string;
   quantity: number | string;
   unit_price: number | string;
+  vat_rate?: number | null;
+  discount_type?: DiscountType;
+  discount_value?: number | null;
   nature: ItemNature;
 };
 
@@ -28,6 +32,8 @@ interface DocumentPreviewProps {
   paymentTerms: PaymentTerms;
   note?: string | null;
   lines: AnyLine[];
+  discountType?: DiscountType;
+  discountValue?: number | null;
   totalHt: number;
   totalVat: number;
   totalTtc: number;
@@ -51,6 +57,8 @@ export function DocumentPreview({
   paymentTerms,
   note,
   lines,
+  discountType,
+  discountValue,
   totalHt,
   totalVat,
   totalTtc,
@@ -58,6 +66,19 @@ export function DocumentPreview({
 }: DocumentPreviewProps) {
   const isFranchise = company.vat_regime === "franchise";
   const cleanedFooter = stripDuplicateVatMentionFromFooter(company.invoice_footer, isFranchise);
+  const computed = computeDocumentTotals(
+    lines.map((l) => ({
+      quantity: Number(l.quantity) || 0,
+      unit_price: Number(l.unit_price) || 0,
+      vat_rate: l.vat_rate,
+      discount_type: l.discount_type ?? null,
+      discount_value: Number(l.discount_value) || 0,
+    })),
+    company.vat_regime,
+    { discount_type: discountType ?? null, discount_value: Number(discountValue) || 0 }
+  );
+  const hasLineDiscounts = computed.lines.some((l) => l.discount_ht !== 0);
+  const hasGlobalDiscount = computed.global_discount_ht !== 0;
   const title = isCreditNote
     ? "AVOIR"
     : documentType === "quote"
@@ -159,38 +180,64 @@ export function DocumentPreview({
           <thead>
             <tr className="border-b border-gray-200 text-left text-xs text-gray-500">
               <th className="py-2 font-semibold">Description</th>
-              <th className="py-2 font-semibold text-right w-16">Qté</th>
+              <th className="py-2 font-semibold text-right w-14">Qté</th>
               <th className="py-2 font-semibold text-right w-24">P.U. HT</th>
+              {hasLineDiscounts && (
+                <th className="py-2 font-semibold text-right w-24">Remise</th>
+              )}
               <th className="py-2 font-semibold text-right w-28">Total HT</th>
             </tr>
           </thead>
           <tbody>
             {lines.length === 0 ? (
               <tr>
-                <td colSpan={4} className="py-4 text-center text-gray-400 text-xs">
+                <td colSpan={hasLineDiscounts ? 5 : 4} className="py-4 text-center text-gray-400 text-xs">
                   Aucune ligne
                 </td>
               </tr>
             ) : (
-              lines.map((l, i) => (
-                <tr key={i} className="border-b border-gray-100">
-                  <td className="py-2 text-gray-700">
-                    {l.description}
-                    <span className="block text-xs text-gray-400">
-                      {l.nature === "service" ? "Service" : "Marchandise"}
-                    </span>
-                  </td>
-                  <td className="py-2 text-right text-gray-700 tabular-nums">
-                    {Number(l.quantity)}
-                  </td>
-                  <td className="py-2 text-right text-gray-700 tabular-nums">
-                    {formatAmount(Number(l.unit_price), { currency: false })}
-                  </td>
-                  <td className="py-2 text-right text-gray-900 font-semibold tabular-nums">
-                    {formatAmount(Number(l.quantity) * Number(l.unit_price))}
-                  </td>
-                </tr>
-              ))
+              lines.map((l, i) => {
+                const cLine = computeLineAmounts(
+                  {
+                    quantity: Number(l.quantity) || 0,
+                    unit_price: Number(l.unit_price) || 0,
+                    vat_rate: l.vat_rate,
+                    discount_type: l.discount_type ?? null,
+                    discount_value: Number(l.discount_value) || 0,
+                  },
+                  company.vat_regime
+                );
+                const discountLabel =
+                  cLine.discount_ht !== 0
+                    ? cLine.discount_type === "percent"
+                      ? `-${cLine.discount_value}%`
+                      : `-${formatAmount(Math.abs(cLine.discount_ht))}`
+                    : "-";
+                return (
+                  <tr key={i} className="border-b border-gray-100">
+                    <td className="py-2 text-gray-700">
+                      {l.description}
+                      <span className="block text-xs text-gray-400">
+                        {l.nature === "service" ? "Service" : "Marchandise"}
+                      </span>
+                    </td>
+                    <td className="py-2 text-right text-gray-700 tabular-nums">
+                      {Number(l.quantity)}
+                    </td>
+                    <td className="py-2 text-right text-gray-700 tabular-nums">
+                      {formatAmount(Number(l.unit_price), { currency: false })}
+                    </td>
+                    {hasLineDiscounts && (
+                      <td className="py-2 text-right text-emerald-700 tabular-nums text-xs font-medium">
+                        {discountLabel}
+                      </td>
+                    )}
+                    <td className="py-2 text-right text-gray-900 font-semibold tabular-nums">
+                      {formatAmount(cLine.net_ht)}
+                    </td>
+                  </tr>
+                );
+              })
             )}
           </tbody>
         </table>
@@ -199,8 +246,31 @@ export function DocumentPreview({
       {/* Totals */}
       <div className="px-6 py-4 flex justify-end">
         <div className="w-full max-w-xs flex flex-col gap-1.5 text-sm">
+          {(hasLineDiscounts || hasGlobalDiscount) && (
+            <div className="flex justify-between text-gray-500 text-xs">
+              <span className="font-normal">Total HT avant remise</span>
+              <span className="tabular-nums">{formatAmount(computed.gross_ht)}</span>
+            </div>
+          )}
+          {hasLineDiscounts && (
+            <div className="flex justify-between text-emerald-700 text-xs">
+              <span className="font-normal">Remises lignes</span>
+              <span className="tabular-nums">-{formatAmount(Math.abs(computed.line_discounts_ht))}</span>
+            </div>
+          )}
+          {hasGlobalDiscount && (
+            <div className="flex justify-between text-emerald-700 text-xs">
+              <span className="font-normal">
+                Remise globale
+                {computed.global_discount_type === "percent" ? ` (${computed.global_discount_value}%)` : ""}
+              </span>
+              <span className="tabular-nums">-{formatAmount(Math.abs(computed.global_discount_ht))}</span>
+            </div>
+          )}
           <div className="flex justify-between text-gray-600">
-            <span className="font-normal">Total HT</span>
+            <span className="font-normal">
+              {hasLineDiscounts || hasGlobalDiscount ? "Total HT après remise" : "Total HT"}
+            </span>
             <span className="tabular-nums">{formatAmount(totalHt)}</span>
           </div>
           {!isFranchise && (

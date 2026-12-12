@@ -81,6 +81,7 @@ export function InvoiceDetailPage() {
   const [payMethod, setPayMethod] = useState<PaymentMethod>("transfer");
   const [cnOpen, setCnOpen] = useState(false);
   const [cnMode, setCnMode] = useState<"total" | "partial">("total");
+  const [emitOpen, setEmitOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
 
@@ -281,24 +282,35 @@ export function InvoiceDetailPage() {
     try {
       const emitted = await emitInvoice(company.id, invoice.id);
       trackInvoiceEmitted(emitted.id, Number(emitted.total_ttc) || 0);
-      toast(`${isCreditNote ? "Avoir" : "Facture"} validé${isCreditNote ? "" : "e"} : ${emitted.number}`, "success");
-      if (client?.email) {
-        try {
-          const amount = formatAmount(Number(emitted.total_ttc));
-          await sendDocumentByEmail("invoice", emitted.id, client.email, {
-            subject: `${isCreditNote ? "Avoir" : "Facture"} ${emitted.number} : ${company.commercial_name || company.legal_name}`,
-            body: `Bonjour ${client.name},\n\nVeuillez trouver ci-joint ${isCreditNote ? "votre avoir" : "votre facture"} ${emitted.number} d'un montant de ${amount}.\n\nCordialement,\n${company.commercial_name || company.legal_name}`,
-          });
-          toast("Document envoyé par email au client", "info");
-        } catch (err) {
-          toast(err instanceof Error ? `Email non envoyé : ${err.message}` : "Email non envoyé", "danger");
-        }
-      } else {
-        toast("Client sans email : document non envoyé", "info");
-      }
+      toast(
+        `${isCreditNote ? "Avoir" : "Facture"} validé${isCreditNote ? "" : "e"} : ${emitted.number} (aucun e-mail envoyé)`,
+        "success"
+      );
+      setEmitOpen(false);
       void load();
     } catch (err) {
       toast(err instanceof Error ? err.message : "Erreur", "danger");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleSendByEmail() {
+    if (!company || !invoice) return;
+    if (!client?.email) {
+      toast("Ce client n'a pas d'adresse e-mail renseignée.", "warning");
+      return;
+    }
+    setBusy(true);
+    try {
+      const amount = formatAmount(Number(invoice.total_ttc));
+      await sendDocumentByEmail("invoice", invoice.id, client.email, {
+        subject: `${isCreditNote ? "Avoir" : "Facture"} ${invoice.number} : ${company.commercial_name || company.legal_name}`,
+        body: `Bonjour ${client.name},\n\nVeuillez trouver ci-joint ${isCreditNote ? "votre avoir" : "votre facture"} ${invoice.number} d'un montant de ${amount}.\n\nCordialement,\n${company.commercial_name || company.legal_name}`,
+      });
+      toast("Document envoyé par e-mail au client", "success");
+    } catch (err) {
+      toast(err instanceof Error ? `E-mail non envoyé : ${err.message}` : "E-mail non envoyé", "danger");
     } finally {
       setBusy(false);
     }
@@ -344,8 +356,8 @@ export function InvoiceDetailPage() {
       type="button"
       variant="primary"
       size="md"
-      leftIcon={<Send className="w-4 h-4" />}
-      onClick={handleEmit}
+      leftIcon={<Check className="w-4 h-4" />}
+      onClick={() => setEmitOpen(true)}
       loading={busy}
       className="w-full"
     >
@@ -398,6 +410,8 @@ export function InvoiceDetailPage() {
             paymentTerms={invoice.payment_terms}
             note={invoice.note}
             lines={lines}
+            discountType={invoice.discount_type ?? null}
+            discountValue={Number(invoice.discount_value) || 0}
             totalHt={Number(invoice.total_ht)}
             totalVat={Number(invoice.total_vat)}
             totalTtc={Number(invoice.total_ttc)}
@@ -551,6 +565,15 @@ export function InvoiceDetailPage() {
                 disabled={busy}
               >
                 Modifier
+              </ActionButton>
+            )}
+            {!isDraft && !isPurchase && (
+              <ActionButton
+                icon={<Mail className="w-4 h-4" />}
+                onClick={() => void handleSendByEmail()}
+                disabled={busy || !client?.email}
+              >
+                {client?.email ? "Envoyer par e-mail" : "Envoyer par e-mail (client sans e-mail)"}
               </ActionButton>
             )}
             {isPendingOrLate && !isCreditNote && !isPurchase && (
@@ -867,6 +890,15 @@ export function InvoiceDetailPage() {
         />
       )}
 
+      <ConfirmModal
+        open={emitOpen}
+        onClose={() => setEmitOpen(false)}
+        onConfirm={handleEmit}
+        title={isCreditNote ? "Valider l'avoir" : "Valider la facture"}
+        message="Cette action attribue le numéro définitif et fige le document sans envoyer d'e-mail au client. Une fois validé, il ne pourra plus être modifié (seulement annulé par un avoir). Vous pourrez l'envoyer par e-mail séparément ensuite."
+        confirmLabel="Valider sans envoyer"
+        danger={false}
+      />
       <ConfirmModal
         open={deleteOpen}
         onClose={() => setDeleteOpen(false)}
