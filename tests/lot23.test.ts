@@ -182,7 +182,7 @@ test("Lot 23 - Résolution TVA (franchise vs vat et ancien devis à vat_rate nul
   const invNewSrc = readSrc("src/pages/InvoiceNewPage.tsx");
   assert.equal(invNewSrc.includes('params.get("notice") === "vat_defaulted"'), true);
 
-  const migSrc = readSrc("supabase/migrations/20261212100000_lot23_discounts_vat_phone.sql");
+  const migSrc = readSrc("supabase/migrations/20261212103259_lot23_discounts_vat_phone.sql");
   assert.equal(migSrc.includes("ADD COLUMN IF NOT EXISTS vat_rate numeric,"), true);
 });
 
