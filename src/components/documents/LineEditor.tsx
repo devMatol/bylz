@@ -5,6 +5,7 @@ import type { CatalogItem, ItemNature, VatRegime } from "../../types/database";
 import type { LineInput, DiscountType } from "../../lib/api";
 import { computeLineAmounts } from "../../lib/pricing";
 import { formatAmount } from "../../lib/utils";
+import { DecimalInput } from "../ui/DecimalInput";
 
 const VAT_RATES = [20, 10, 5.5, 2.1, 0];
 
@@ -265,23 +266,20 @@ function LineRow({
         </div>
 
         {/* Qté */}
-        <input
-          type="number"
-          step="0.01"
-          min="0.01"
+        <DecimalInput
+          min={0}
           value={line.quantity}
-          onChange={(e) => onChange({ quantity: parseFloat(e.target.value) || 0 })}
+          onValueChange={(v) => onChange({ quantity: v })}
           className="w-full h-9 rounded bg-bg border border-border px-2 text-sm text-text text-right tabular-nums input-focus"
         />
 
         {/* P.U. HT */}
         <div className="relative">
-          <input
-            type="number"
-            step="0.01"
-            min={allowNegativePrice ? undefined : "0"}
+          <DecimalInput
+            allowNegative={allowNegativePrice}
+            min={allowNegativePrice ? undefined : 0}
             value={line.unit_price}
-            onChange={(e) => onChange({ unit_price: parseFloat(e.target.value) || 0 })}
+            onValueChange={(v) => onChange({ unit_price: v })}
             className={cn(
               "w-full h-9 rounded bg-bg border border-border px-2 pr-5 text-sm text-text text-right tabular-nums input-focus",
               allowNegativePrice && line.unit_price < 0 && "text-danger"
@@ -292,19 +290,18 @@ function LineRow({
 
         {/* Remise ligne */}
         <div className="flex items-center gap-1">
-          <input
-            type="number"
-            step="0.01"
-            min="0"
-            max={activeDiscountType === "percent" ? "100" : undefined}
-            value={discountVal === 0 ? "" : discountVal}
+          <DecimalInput
+            min={0}
+            max={activeDiscountType === "percent" ? 100 : undefined}
+            emptyWhenZero
+            value={discountVal}
             placeholder="0"
             aria-label="Remise ligne"
-            onChange={(e) => {
-              const v = Math.max(0, parseFloat(e.target.value) || 0);
+            onValueChange={(v) => {
+              const clamped = Math.max(0, v);
               onChange({
-                discount_type: v > 0 ? activeDiscountType : null,
-                discount_value: v,
+                discount_type: clamped > 0 ? activeDiscountType : null,
+                discount_value: clamped,
               });
             }}
             className="w-full h-9 rounded bg-bg border border-border px-1.5 text-sm text-text text-right tabular-nums input-focus"
@@ -414,23 +411,20 @@ function LineRow({
 
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:items-end">
           <MobileField label="Qté">
-            <input
-              type="number"
-              step="0.01"
-              min="0.01"
+            <DecimalInput
+              min={0}
               value={line.quantity}
-              onChange={(e) => onChange({ quantity: parseFloat(e.target.value) || 0 })}
+              onValueChange={(v) => onChange({ quantity: v })}
               className="w-full h-9 rounded bg-bg border border-border px-2 text-sm text-text text-right tabular-nums input-focus"
             />
           </MobileField>
           <MobileField label="P.U. HT">
             <div className="relative">
-              <input
-                type="number"
-                step="0.01"
-                min={allowNegativePrice ? undefined : "0"}
+              <DecimalInput
+                allowNegative={allowNegativePrice}
+                min={allowNegativePrice ? undefined : 0}
                 value={line.unit_price}
-                onChange={(e) => onChange({ unit_price: parseFloat(e.target.value) || 0 })}
+                onValueChange={(v) => onChange({ unit_price: v })}
                 className={cn(
                   "w-full h-9 rounded bg-bg border border-border px-2 pr-5 text-sm text-text text-right tabular-nums input-focus",
                   allowNegativePrice && line.unit_price < 0 && "text-danger"
@@ -441,20 +435,19 @@ function LineRow({
           </MobileField>
           <MobileField label="Remise">
             <div className="flex items-center gap-1">
-              <input
-                type="number"
-                step="0.01"
-                min="0"
-                max={activeDiscountType === "percent" ? "100" : undefined}
-                value={discountVal === 0 ? "" : discountVal}
+              <DecimalInput
+                min={0}
+                max={activeDiscountType === "percent" ? 100 : undefined}
+                emptyWhenZero
+                value={discountVal}
                 placeholder="0"
                 aria-label="Remise ligne"
                 data-testid="line-discount-input"
-                onChange={(e) => {
-                  const v = Math.max(0, parseFloat(e.target.value) || 0);
+                onValueChange={(v) => {
+                  const clamped = Math.max(0, v);
                   onChange({
-                    discount_type: v > 0 ? activeDiscountType : null,
-                    discount_value: v,
+                    discount_type: clamped > 0 ? activeDiscountType : null,
+                    discount_value: clamped,
                   });
                 }}
                 className="w-full h-9 rounded bg-bg border border-border px-2 text-sm text-text text-right tabular-nums input-focus"

@@ -173,12 +173,12 @@ export function QuoteDetailPage() {
         type="button"
         variant="primary"
         size="md"
-        leftIcon={<Send className="w-4 h-4" />}
+        leftIcon={<Check className="w-4 h-4" />}
         onClick={() => void setStatus("sent")}
         loading={busy}
         className="w-full"
       >
-        Marquer envoyé
+        Valider sans envoyer
       </Button>
     ) : quote.status === "sent" ? (
       <Button

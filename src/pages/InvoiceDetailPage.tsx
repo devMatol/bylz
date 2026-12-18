@@ -44,6 +44,7 @@ import {
 } from "../lib/api";
 import { formatDateLong, todayISO, isValidDate } from "../lib/date";
 import { formatAmount, cn } from "../lib/utils";
+import { parseDecimalInput, sanitizeDecimalInput } from "../lib/decimal";
 import { trackInvoiceEmitted } from "../lib/analytics";
 import { parseISO, differenceInCalendarDays } from "date-fns";
 import { fr } from "date-fns/locale";
@@ -190,11 +191,16 @@ export function InvoiceDetailPage() {
 
   async function handlePay() {
     if (!company || !invoice) return;
+    const parsedAmount = parseDecimalInput(payAmount, { min: 0.01 });
+    if (parsedAmount === null || parsedAmount <= 0) {
+      toast("Montant encaissé invalide", "danger");
+      return;
+    }
     setBusy(true);
     try {
       await markInvoicePaid(company.id, invoice.id, {
         paid_at: isValidDate(payDate) ? parseISO(payDate).toISOString() : new Date().toISOString(),
-        amount: parseFloat(payAmount),
+        amount: parsedAmount,
         method: payMethod,
       });
       toast(isPurchase ? "Facture d'achat marquée comme réglée" : "Facture marquée comme payée", "success");
@@ -778,11 +784,10 @@ export function InvoiceDetailPage() {
           />
           <Input
             label="Montant encaissé"
-            type="number"
-            step="0.01"
-            min="0.01"
+            type="text"
+            inputMode="decimal"
             value={payAmount}
-            onChange={(e) => setPayAmount(e.target.value)}
+            onChange={(e) => setPayAmount(sanitizeDecimalInput(e.target.value))}
             leftIcon={<span className="text-sm">€</span>}
             helperText="Saisissez le montant réellement encaissé (paiement partiel possible)"
             required

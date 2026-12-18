@@ -22,6 +22,7 @@ import {
 import { Card } from "../ui/Card";
 import { Button } from "../ui/Button";
 import { Input } from "../ui/Input";
+import { DecimalInput } from "../ui/DecimalInput";
 import { Modal } from "../ui/Modal";
 import { supabase } from "../../lib/supabase";
 import type { InvoicePdfConfig } from "../../lib/generateInvoicePdf";
@@ -436,22 +437,24 @@ export function InvoiceModelConfigurator({
                     className="text-xs"
                   />
                   <div className="grid grid-cols-2 gap-3">
-                    <Input
-                      label="Quantité"
-                      type="number"
-                      min={1}
-                      value={l.quantity}
-                      onChange={(e) => handleLineChange(l.id, "quantity", Number(e.target.value))}
-                      className="text-xs tabular-nums"
-                    />
-                    <Input
-                      label="Prix Unitaire HT (€)"
-                      type="number"
-                      min={0}
-                      value={l.unitPrice}
-                      onChange={(e) => handleLineChange(l.id, "unitPrice", Number(e.target.value))}
-                      className="text-xs tabular-nums"
-                    />
+                    <div>
+                      <label className="text-xs font-semibold text-text mb-1.5 block">Quantité</label>
+                      <DecimalInput
+                        min={0}
+                        value={l.quantity}
+                        onValueChange={(v) => handleLineChange(l.id, "quantity", v)}
+                        className="w-full h-10 rounded-xl bg-bg border border-border px-3 text-xs text-text tabular-nums input-focus"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-xs font-semibold text-text mb-1.5 block">Prix Unitaire HT (€)</label>
+                      <DecimalInput
+                        min={0}
+                        value={l.unitPrice}
+                        onValueChange={(v) => handleLineChange(l.id, "unitPrice", v)}
+                        className="w-full h-10 rounded-xl bg-bg border border-border px-3 text-xs text-text tabular-nums input-focus"
+                      />
+                    </div>
                   </div>
                 </div>
               ))}

@@ -3,6 +3,7 @@ import { Modal } from "../ui/Modal";
 import { Button } from "../ui/Button";
 import { Input } from "../ui/Input";
 import { cn } from "../../lib/utils";
+import { parseDecimalInput, sanitizeDecimalInput } from "../../lib/decimal";
 import { useToast } from "../ui/Toast";
 import { createCatalogItem, updateCatalogItem } from "../../lib/api";
 import type { CatalogItem, ItemNature } from "../../types/database";
@@ -43,8 +44,8 @@ export function CatalogModal({
   function validate(): boolean {
     const e: Record<string, string> = {};
     if (!description.trim()) e.description = "Description requise";
-    const price = parseFloat(unitPrice);
-    if (isNaN(price) || price <= 0) e.unitPrice = "Prix > 0 requis";
+    const price = parseDecimalInput(unitPrice);
+    if (price === null || price <= 0) e.unitPrice = "Prix > 0 requis";
     setErrors(e);
     return Object.keys(e).length === 0;
   }
@@ -56,7 +57,7 @@ export function CatalogModal({
     try {
       const payload = {
         description: description.trim(),
-        unit_price: parseFloat(unitPrice),
+        unit_price: parseDecimalInput(unitPrice) ?? 0,
         nature,
       };
       const saved = isEdit
@@ -89,11 +90,10 @@ export function CatalogModal({
         />
         <Input
           label="Prix unitaire"
-          type="number"
-          step="0.01"
-          min="0.01"
+          type="text"
+          inputMode="decimal"
           value={unitPrice}
-          onChange={(e) => setUnitPrice(e.target.value)}
+          onChange={(e) => setUnitPrice(sanitizeDecimalInput(e.target.value))}
           error={errors.unitPrice}
           placeholder="0,00"
           required

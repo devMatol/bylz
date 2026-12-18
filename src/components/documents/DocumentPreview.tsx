@@ -174,6 +174,18 @@ export function DocumentPreview({
         )}
       </div>
 
+      {/* Note (en haut du document, sous le bloc client et avant les lignes) */}
+      {note && (
+        <div className="px-6 pb-4">
+          <div className="rounded-lg bg-gray-50 border border-gray-200 px-3 py-2">
+            <p className="text-[11px] font-semibold text-gray-400 uppercase mb-0.5">
+              Note
+            </p>
+            <p className="text-xs text-gray-700 whitespace-pre-line">{note}</p>
+          </div>
+        </div>
+      )}
+
       {/* Lines table */}
       <div className="px-6 overflow-x-auto">
         <table className="w-full text-sm">
@@ -185,13 +197,19 @@ export function DocumentPreview({
               {hasLineDiscounts && (
                 <th className="py-2 font-semibold text-right w-24">Remise</th>
               )}
+              {!isFranchise && (
+                <th className="py-2 font-semibold text-right w-16">TVA</th>
+              )}
               <th className="py-2 font-semibold text-right w-28">Total HT</th>
             </tr>
           </thead>
           <tbody>
             {lines.length === 0 ? (
               <tr>
-                <td colSpan={hasLineDiscounts ? 5 : 4} className="py-4 text-center text-gray-400 text-xs">
+                <td
+                  colSpan={4 + (hasLineDiscounts ? 1 : 0) + (!isFranchise ? 1 : 0)}
+                  className="py-4 text-center text-gray-400 text-xs"
+                >
                   Aucune ligne
                 </td>
               </tr>
@@ -213,6 +231,10 @@ export function DocumentPreview({
                       ? `-${cLine.discount_value}%`
                       : `-${formatAmount(Math.abs(cLine.discount_ht))}`
                     : "-";
+                const vatLabel =
+                  l.vat_rate === null || l.vat_rate === undefined
+                    ? "-"
+                    : `${String(cLine.vat_rate).replace(".", ",")}%`;
                 return (
                   <tr key={i} className="border-b border-gray-100">
                     <td className="py-2 text-gray-700">
@@ -230,6 +252,11 @@ export function DocumentPreview({
                     {hasLineDiscounts && (
                       <td className="py-2 text-right text-emerald-700 tabular-nums text-xs font-medium">
                         {discountLabel}
+                      </td>
+                    )}
+                    {!isFranchise && (
+                      <td className="py-2 text-right text-gray-600 tabular-nums text-xs">
+                        {vatLabel}
                       </td>
                     )}
                     <td className="py-2 text-right text-gray-900 font-semibold tabular-nums">
@@ -295,16 +322,6 @@ export function DocumentPreview({
           )}
         </div>
       </div>
-
-      {/* Note */}
-      {note && (
-        <div className="px-6 pb-3">
-          <p className="text-xs font-semibold text-gray-400 uppercase mb-1">
-            Note
-          </p>
-          <p className="text-xs text-gray-600 whitespace-pre-line">{note}</p>
-        </div>
-      )}
 
       {/* Payment terms */}
       <div className="px-6 pb-3">
