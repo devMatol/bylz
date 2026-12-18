@@ -199,7 +199,7 @@ export function GuestEditorPageContent() {
     structure: "micro",
     urssaf_frequency: "monthly",
     logo_url: null,
-    accent_color: "var(--primary)",
+    accent_color: "#7C6FE0",
     invoice_footer: "Dispensé d'immatriculation au RCS en application de l'article L. 123-1-1 du code de commerce.\nTVA non applicable, art. 293 B du CGI.",
     default_payment_terms: "30d",
     stripe_connect_account_id: null,

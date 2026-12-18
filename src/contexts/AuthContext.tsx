@@ -102,7 +102,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         vat_regime: "franchise",
         urssaf_frequency: "monthly",
         logo_url: null,
-        accent_color: "var(--primary)",
+        accent_color: "#7C6FE0",
         invoice_footer: "",
         default_payment_terms: "30d",
       })

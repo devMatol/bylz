@@ -35,8 +35,20 @@ interface LineRow {
   position: number;
 }
 
-function hexToRgb(hex: string): { r: number; g: number; b: number } {
-  const clean = hex.replace("#", "");
+const DEFAULT_ACCENT_COLOR = "#7C6FE0";
+
+function hexToRgb(hex: string | null | undefined, fallback = DEFAULT_ACCENT_COLOR): { r: number; g: number; b: number } {
+  const normalize = (value: string | null | undefined): string | null => {
+    if (typeof value !== "string") return null;
+    const trimmed = value.trim();
+    if (/^#[0-9a-fA-F]{6}$/.test(trimmed)) return trimmed.slice(1);
+    if (/^#[0-9a-fA-F]{3}$/.test(trimmed)) {
+      const s = trimmed.slice(1);
+      return `${s[0]}${s[0]}${s[1]}${s[1]}${s[2]}${s[2]}`;
+    }
+    return null;
+  };
+  const clean = normalize(hex) ?? normalize(fallback) ?? "7C6FE0";
   const r = parseInt(clean.slice(0, 2), 16) / 255;
   const g = parseInt(clean.slice(2, 4), 16) / 255;
   const b = parseInt(clean.slice(4, 6), 16) / 255;
