@@ -1,7 +1,8 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { sanitizeDecimalInput, parseDecimalInput } from "../src/lib/decimal.ts";
-import { generateInvoicePdfBytes } from "../src/lib/generateInvoicePdf.ts";
+import { generateInvoicePdfBytes, wrapPdfText } from "../src/lib/generateInvoicePdf.ts";
+import { PDFDocument } from "pdf-lib";
 
 describe("Lot 24 - Saisie décimale (point et virgule)", () => {
   it("préserve les états intermédiaires avec point ou virgule sans effacer le champ", () => {
@@ -72,5 +73,43 @@ describe("Lot 24 - PDF client avec Note en haut et colonne TVA", () => {
       accentColor: "#7C6FE0",
     });
     assert.ok(bytes instanceof Uint8Array && bytes.length > 800);
+  });
+
+  it("renvoie à la ligne une description de 120 caractères sans troncature et gère le saut de page", async () => {
+    const longDesc =
+      "Remplacement complet du kit d'embrayage avec volant moteur bi-masse, butee hydraulique, purge et essai routier complet";
+    assert.ok(longDesc.length >= 118 && longDesc.length <= 125, `length=${longDesc.length}`);
+
+    // Test direct de wrapPdfText (largeur 6 colonnes = 215pt, ~5pt par caractère)
+    const wrapped = wrapPdfText(longDesc, (s) => s.length * 5, 215);
+    assert.ok(wrapped.length >= 3, `Expected >= 3 wrapped lines, got ${wrapped.length}`);
+    assert.equal(wrapped.join(" "), longDesc, "Aucun mot ne doit être tronqué ou perdu");
+    for (const line of wrapped) {
+      assert.ok(line.length * 5 <= 215, `Line exceeded maxWidth: "${line}"`);
+    }
+
+    // Test PDF multi-lignes avec descriptions longues -> déclenche un saut de page propre
+    const manyLines = Array.from({ length: 14 }, (_, i) => ({
+      description: `${i + 1}. ${longDesc}`,
+      quantity: 1,
+      unitPrice: 120,
+      vatRate: 20,
+    }));
+    const bytes = await generateInvoicePdfBytes({
+      companyName: "MON AUTO",
+      address: "1 rue du Garage, 75000 Paris",
+      siret: "84957894300029",
+      invoiceNumber: "DEV-2026-099",
+      issueDate: "2026-12-18",
+      dueDate: "2027-01-17",
+      clientName: "Client Test",
+      clientAddress: "2 rue Test, 75000 Paris",
+      note: "MINI CLUBMAN\nBZ263KV",
+      lines: manyLines,
+      vatRegime: "vat20",
+      accentColor: "#7C6FE0",
+    });
+    const loaded = await PDFDocument.load(bytes);
+    assert.ok(loaded.getPageCount() >= 2, `Expected multi-page PDF (>=2), got ${loaded.getPageCount()}`);
   });
 });

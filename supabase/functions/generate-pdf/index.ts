@@ -124,6 +124,52 @@ function safeWidthOfText(font: any, text: string, size: number): number {
   return font.widthOfTextAtSize(safeStr, size);
 }
 
+function wrapPdfText(text: string, font: any, size: number, maxWidth: number): string[] {
+  const safe = sanitizePdfText(text || "", font);
+  if (!safe) return [""];
+  const paragraphs = safe.split(/\r?\n/);
+  const result: string[] = [];
+
+  for (const para of paragraphs) {
+    const words = para.split(/\s+/).filter(Boolean);
+    if (words.length === 0) {
+      result.push("");
+      continue;
+    }
+    let current = "";
+    for (const word of words) {
+      const candidate = current ? `${current} ${word}` : word;
+      if (safeWidthOfText(font, candidate, size) <= maxWidth) {
+        current = candidate;
+      } else {
+        if (current) {
+          result.push(current);
+          current = "";
+        }
+        if (safeWidthOfText(font, word, size) <= maxWidth) {
+          current = word;
+        } else {
+          // Mot unique plus large que la colonne : découpe caractère par caractère
+          let chunk = "";
+          for (let i = 0; i < word.length; i++) {
+            const nextChunk = chunk + word[i];
+            if (safeWidthOfText(font, nextChunk, size) <= maxWidth || chunk.length === 0) {
+              chunk = nextChunk;
+            } else {
+              result.push(chunk);
+              chunk = word[i];
+            }
+          }
+          current = chunk;
+        }
+      }
+    }
+    if (current) result.push(current);
+  }
+
+  return result.length > 0 ? result : [""];
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { status: 200, headers: corsHeaders });
@@ -266,7 +312,7 @@ Deno.serve(async (req: Request) => {
     const pdfDoc = await PDFDocument.create();
     const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
     const fontBold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
-    const page = pdfDoc.addPage([595.28, 841.89]); // A4
+    let page = pdfDoc.addPage([595.28, 841.89]); // A4
     const { width, height } = page.getSize();
     const accent = hexToRgb(company.accent_color || "#7C6FE0");
     const accentRgb = rgb(accent.r, accent.g, accent.b);
@@ -436,53 +482,78 @@ Deno.serve(async (req: Request) => {
 
     // Right-aligned column anchors fitting comfortably inside A4 [50..545]
     const colRight = hasLineDiscounts && showVatCol
-      ? { qty: 295, pu: 368, disc: 428, vat: 472, total: 545, descMax: 32, size: 8.5 }
+      ? { qty: 295, pu: 368, disc: 428, vat: 472, total: 545, descMaxWidth: 215, size: 8.5 }
       : hasLineDiscounts
-      ? { qty: 325, pu: 400, disc: 465, vat: 0, total: 545, descMax: 36, size: 9 }
+      ? { qty: 325, pu: 400, disc: 465, vat: 0, total: 545, descMaxWidth: 245, size: 9 }
       : showVatCol
-      ? { qty: 340, pu: 415, disc: 0, vat: 465, total: 545, descMax: 38, size: 9 }
-      : { qty: 380, pu: 455, disc: 0, vat: 0, total: 545, descMax: 45, size: 9 };
+      ? { qty: 340, pu: 415, disc: 0, vat: 465, total: 545, descMaxWidth: 260, size: 9 }
+      : { qty: 380, pu: 455, disc: 0, vat: 0, total: 545, descMaxWidth: 300, size: 9 };
 
     const drawRightText = (text: string, rightX: number, yy: number, size: number, color: any, f: any) => {
       safeDrawText(page, text, { x: rightX - safeWidthOfText(f, text, size), y: yy, size, color }, f);
     };
 
-    safeDrawText(page, "Description", { x: 50, y, size: colRight.size, color: gray }, fontBold);
-    drawRightText("Qté", colRight.qty, y, colRight.size, gray, fontBold);
-    drawRightText("P.U. HT", colRight.pu, y, colRight.size, gray, fontBold);
-    if (hasLineDiscounts) {
-      drawRightText("Remise", colRight.disc, y, colRight.size, gray, fontBold);
-    }
-    if (showVatCol) {
-      drawRightText("TVA", colRight.vat, y, colRight.size, gray, fontBold);
-    }
-    drawRightText("Total HT", colRight.total, y, colRight.size, gray, fontBold);
-    y -= 6;
-    page.drawLine({ start: { x: 50, y }, end: { x: width - 50, y }, thickness: 0.5, color: lightGray });
-    y -= 16;
+    const drawTableHeader = () => {
+      safeDrawText(page, "Description", { x: 50, y, size: colRight.size, color: gray }, fontBold);
+      drawRightText("Qté", colRight.qty, y, colRight.size, gray, fontBold);
+      drawRightText("P.U. HT", colRight.pu, y, colRight.size, gray, fontBold);
+      if (hasLineDiscounts) {
+        drawRightText("Remise", colRight.disc, y, colRight.size, gray, fontBold);
+      }
+      if (showVatCol) {
+        drawRightText("TVA", colRight.vat, y, colRight.size, gray, fontBold);
+      }
+      drawRightText("Total HT", colRight.total, y, colRight.size, gray, fontBold);
+      y -= 6;
+      page.drawLine({ start: { x: 50, y }, end: { x: width - 50, y }, thickness: 0.5, color: lightGray });
+      y -= 16;
+    };
+
+    const pageBottomMargin = 70;
+    const footerReservedHeight = company?.invoice_footer ? 135 : 75;
+    const lineStep = colRight.size + 3.5;
+
+    drawTableHeader();
 
     for (const r of computedRows) {
       const l = r.raw;
-      safeDrawText(page, (l.description || "").slice(0, colRight.descMax), {
-        x: 50, y, size: colRight.size, color: black,
-      }, font);
-      drawRightText(String(Number(l.quantity)), colRight.qty, y, colRight.size, black, font);
-      drawRightText(formatEUR(Number(l.unit_price)), colRight.pu, y, colRight.size, black, font);
+      const descLines = wrapPdfText(l.description || "", font, colRight.size, colRight.descMaxWidth);
+      const rowHeight = Math.max(18, descLines.length * lineStep + 6);
+
+      if (y - rowHeight < pageBottomMargin) {
+        page = pdfDoc.addPage([595.28, 841.89]);
+        y = height - 50;
+        drawTableHeader();
+      }
+
+      const rowStartY = y;
+      for (let li = 0; li < descLines.length; li++) {
+        safeDrawText(page, descLines[li], {
+          x: 50, y: rowStartY - li * lineStep, size: colRight.size, color: black,
+        }, font);
+      }
+      drawRightText(String(Number(l.quantity)), colRight.qty, rowStartY, colRight.size, black, font);
+      drawRightText(formatEUR(Number(l.unit_price)), colRight.pu, rowStartY, colRight.size, black, font);
       if (hasLineDiscounts) {
         const discStr = r.discHt !== 0
           ? (r.dt === "percent" ? `-${r.dv}%` : `-${formatEUR(Math.abs(r.discHt))}`)
           : "-";
-        drawRightText(discStr, colRight.disc, y, colRight.size, gray, font);
+        drawRightText(discStr, colRight.disc, rowStartY, colRight.size, gray, font);
       }
       if (showVatCol) {
-        drawRightText(formatVatRate(l.vat_rate), colRight.vat, y, colRight.size, gray, font);
+        drawRightText(formatVatRate(l.vat_rate), colRight.vat, rowStartY, colRight.size, gray, font);
       }
-      drawRightText(formatEUR(r.net), colRight.total, y, colRight.size, black, fontBold);
-      y -= 18;
+      drawRightText(formatEUR(r.net), colRight.total, rowStartY, colRight.size, black, fontBold);
+      y = rowStartY - rowHeight;
     }
 
-    // Totals
-    y -= 20;
+    // Totals (saut de page si les totaux risquent de chevaucher le pied de page)
+    y -= 14;
+    const estimatedTotalsHeight = 95 + (hasLineDiscounts ? 32 : 0) + ((doc as any).discount_value > 0 ? 16 : 0);
+    if (y - estimatedTotalsHeight < footerReservedHeight) {
+      page = pdfDoc.addPage([595.28, 841.89]);
+      y = height - 50;
+    }
     const grossHtTotal = round2(computedRows.reduce((s, r) => s + r.gross, 0));
     const lineDiscountsTotal = round2(computedRows.reduce((s, r) => s + r.discHt, 0));
     const subAfterLines = round2(computedRows.reduce((s, r) => s + r.net, 0));
