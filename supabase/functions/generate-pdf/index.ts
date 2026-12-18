@@ -395,8 +395,23 @@ Deno.serve(async (req: Request) => {
       y -= 12;
     }
 
+    // Note (en haut du document, sous le bloc client et avant le tableau des lignes)
+    if (doc.note) {
+      y -= 8;
+      safeDrawText(page, "NOTE", { x: 50, y, size: 8, color: gray }, fontBold);
+      y -= 12;
+      const noteLines = (doc.note as string).split("\n").slice(0, 5);
+      for (const nl of noteLines) {
+        safeDrawText(page, nl.slice(0, 85), { x: 50, y, size: 9, color: black }, font);
+        y -= 12;
+      }
+      y -= 8;
+    }
+
     // Lines table
-    y = height - 280;
+    y = Math.min(y - 10, height - 280);
+    const isFranchise = company?.vat_regime === "franchise";
+    const showVatCol = !isFranchise;
     const round2 = (n: number) => Math.round((n + Math.sign(n || 1) * Number.EPSILON) * 100) / 100;
     const calcLine = (l: any) => {
       const gross = round2((Number(l.quantity) || 0) * (Number(l.unit_price) || 0));
@@ -410,54 +425,64 @@ Deno.serve(async (req: Request) => {
       const discHt = round2(sgn * discAbs);
       return { gross, dt, dv, discHt, net: round2(gross - discHt) };
     };
+    const formatVatRate = (rawRate: any) => {
+      if (rawRate === null || rawRate === undefined || rawRate === "") return "-";
+      const n = Number(rawRate);
+      if (!Number.isFinite(n)) return "-";
+      return `${String(n).replace(".", ",")}%`;
+    };
     const computedRows = ((lines || []) as any[]).map((l) => ({ raw: l, ...calcLine(l) }));
     const hasLineDiscounts = computedRows.some((r) => r.discHt !== 0);
 
-    const colX = hasLineDiscounts
-      ? { desc: 50, qty: 300, pu: 345, disc: 420, total: 500 }
-      : { desc: 50, qty: 360, pu: 420, disc: 0, total: 510 };
-    safeDrawText(page, "Description", { x: colX.desc, y, size: 9, color: gray }, fontBold);
-    safeDrawText(page, "Qté", { x: colX.qty, y, size: 9, color: gray }, fontBold);
-    safeDrawText(page, "P.U. HT", { x: colX.pu, y, size: 9, color: gray }, fontBold);
+    // Right-aligned column anchors fitting comfortably inside A4 [50..545]
+    const colRight = hasLineDiscounts && showVatCol
+      ? { qty: 295, pu: 368, disc: 428, vat: 472, total: 545, descMax: 32, size: 8.5 }
+      : hasLineDiscounts
+      ? { qty: 325, pu: 400, disc: 465, vat: 0, total: 545, descMax: 36, size: 9 }
+      : showVatCol
+      ? { qty: 340, pu: 415, disc: 0, vat: 465, total: 545, descMax: 38, size: 9 }
+      : { qty: 380, pu: 455, disc: 0, vat: 0, total: 545, descMax: 45, size: 9 };
+
+    const drawRightText = (text: string, rightX: number, yy: number, size: number, color: any, f: any) => {
+      safeDrawText(page, text, { x: rightX - safeWidthOfText(f, text, size), y: yy, size, color }, f);
+    };
+
+    safeDrawText(page, "Description", { x: 50, y, size: colRight.size, color: gray }, fontBold);
+    drawRightText("Qté", colRight.qty, y, colRight.size, gray, fontBold);
+    drawRightText("P.U. HT", colRight.pu, y, colRight.size, gray, fontBold);
     if (hasLineDiscounts) {
-      safeDrawText(page, "Remise", { x: colX.disc, y, size: 9, color: gray }, fontBold);
+      drawRightText("Remise", colRight.disc, y, colRight.size, gray, fontBold);
     }
-    safeDrawText(page, "Total HT", { x: colX.total, y, size: 9, color: gray }, fontBold);
+    if (showVatCol) {
+      drawRightText("TVA", colRight.vat, y, colRight.size, gray, fontBold);
+    }
+    drawRightText("Total HT", colRight.total, y, colRight.size, gray, fontBold);
     y -= 6;
     page.drawLine({ start: { x: 50, y }, end: { x: width - 50, y }, thickness: 0.5, color: lightGray });
     y -= 16;
 
     for (const r of computedRows) {
       const l = r.raw;
-      safeDrawText(page, (l.description || "").slice(0, hasLineDiscounts ? 36 : 45), {
-        x: colX.desc, y, size: 9, color: black,
+      safeDrawText(page, (l.description || "").slice(0, colRight.descMax), {
+        x: 50, y, size: colRight.size, color: black,
       }, font);
-      const qtyStr = String(Number(l.quantity));
-      safeDrawText(page, qtyStr, {
-        x: colX.qty + 20 - safeWidthOfText(font, qtyStr, 9) / 2, y, size: 9, color: black,
-      }, font);
-      const puStr = formatEUR(Number(l.unit_price));
-      safeDrawText(page, puStr, {
-        x: colX.pu + 55 - safeWidthOfText(font, puStr, 9), y, size: 9, color: black,
-      }, font);
+      drawRightText(String(Number(l.quantity)), colRight.qty, y, colRight.size, black, font);
+      drawRightText(formatEUR(Number(l.unit_price)), colRight.pu, y, colRight.size, black, font);
       if (hasLineDiscounts) {
         const discStr = r.discHt !== 0
           ? (r.dt === "percent" ? `-${r.dv}%` : `-${formatEUR(Math.abs(r.discHt))}`)
           : "-";
-        safeDrawText(page, discStr, {
-          x: colX.disc + 55 - safeWidthOfText(font, discStr, 9), y, size: 9, color: gray,
-        }, font);
+        drawRightText(discStr, colRight.disc, y, colRight.size, gray, font);
       }
-      const totStr = formatEUR(r.net);
-      safeDrawText(page, totStr, {
-        x: colX.total + 45 - safeWidthOfText(fontBold, totStr, 9), y, size: 9, color: black,
-      }, fontBold);
+      if (showVatCol) {
+        drawRightText(formatVatRate(l.vat_rate), colRight.vat, y, colRight.size, gray, font);
+      }
+      drawRightText(formatEUR(r.net), colRight.total, y, colRight.size, black, fontBold);
       y -= 18;
     }
 
     // Totals
     y -= 20;
-    const isFranchise = company?.vat_regime === "franchise";
     const grossHtTotal = round2(computedRows.reduce((s, r) => s + r.gross, 0));
     const lineDiscountsTotal = round2(computedRows.reduce((s, r) => s + r.discHt, 0));
     const subAfterLines = round2(computedRows.reduce((s, r) => s + r.net, 0));
@@ -510,18 +535,6 @@ Deno.serve(async (req: Request) => {
     const ttcW = safeWidthOfText(fontBold, ttcStr, 14);
     safeDrawText(page, ttcStr, { x: width - 50 - ttcW, y, size: 14, color: accentRgb }, fontBold);
     y -= 26;
-
-    // Note
-    if (doc.note) {
-      safeDrawText(page, "Note", { x: 50, y, size: 8, color: gray }, fontBold);
-      y -= 12;
-      const noteLines = (doc.note as string).split("\n").slice(0, 5);
-      for (const nl of noteLines) {
-        safeDrawText(page, nl.slice(0, 80), { x: 50, y, size: 9, color: gray }, font);
-        y -= 12;
-      }
-      y -= 10;
-    }
 
     // Footer
     if (company?.invoice_footer) {

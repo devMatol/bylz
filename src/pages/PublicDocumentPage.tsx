@@ -359,9 +359,18 @@ export function PublicDocumentPage() {
           {doc.client.address && <p className="text-xs text-slate-400">{doc.client.address}</p>}
         </div>
 
+        {/* Note (en haut du document, sous le bloc client et avant les lignes) */}
+        {doc.note && (
+          <div className="bg-slate-950/60 rounded-xl p-4 border border-slate-800/80">
+            <p className="text-xs font-bold text-slate-400 uppercase mb-1">Note</p>
+            <p className="text-xs text-slate-200 whitespace-pre-line">{doc.note}</p>
+          </div>
+        )}
+
         {/* Lines Table */}
         {(() => {
           const vatRegime = ((doc.company as any).vat_regime || (doc.total_vat > 0 ? "vat" : "franchise")) as "franchise" | "vat";
+          const showVatCol = vatRegime === "vat";
           const globalDiscountType = ((doc as any).discount_type ?? null) as DiscountType;
           const globalDiscountValue = Number((doc as any).discount_value) || 0;
           const computed = computeDocumentTotals(
@@ -388,6 +397,7 @@ export function PublicDocumentPage() {
                       <th className="py-3 px-2 font-bold text-center">Qté</th>
                       <th className="py-3 px-2 font-bold text-right">Prix Unitaire</th>
                       {hasLineDiscounts && <th className="py-3 px-2 font-bold text-right">Remise</th>}
+                      {showVatCol && <th className="py-3 px-2 font-bold text-right">TVA</th>}
                       <th className="py-3 px-2 font-bold text-right">Total HT</th>
                     </tr>
                   </thead>
@@ -409,6 +419,10 @@ export function PublicDocumentPage() {
                             ? `-${cLine.discount_value}%`
                             : `-${formatAmount(Math.abs(cLine.discount_ht))}`
                           : "-";
+                      const vatLabel =
+                        line.vat_rate === null || line.vat_rate === undefined
+                          ? "-"
+                          : `${String(cLine.vat_rate).replace(".", ",")}%`;
                       return (
                         <tr key={idx} className="text-slate-200">
                           <td className="py-3 px-2 font-medium">{line.description}</td>
@@ -416,6 +430,9 @@ export function PublicDocumentPage() {
                           <td className="py-3 px-2 text-right">{formatAmount(line.unit_price)}</td>
                           {hasLineDiscounts && (
                             <td className="py-3 px-2 text-right text-emerald-400">{discountLabel}</td>
+                          )}
+                          {showVatCol && (
+                            <td className="py-3 px-2 text-right text-slate-300 tabular-nums">{vatLabel}</td>
                           )}
                           <td className="py-3 px-2 text-right font-bold">{formatAmount(cLine.net_ht)}</td>
                         </tr>

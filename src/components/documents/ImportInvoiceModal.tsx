@@ -13,6 +13,7 @@ import {
 import { Modal } from "../ui/Modal";
 import { Button } from "../ui/Button";
 import { Input } from "../ui/Input";
+import { parseDecimalInput, sanitizeDecimalInput } from "../../lib/decimal";
 import { Select } from "../ui/Select";
 import { useAuth } from "../../contexts/AuthContext";
 import { canUseFeature } from "../../lib/planLimits";
@@ -634,8 +635,8 @@ function parseFacturXXml(xmlStr: string): {
         finalClientId = createdClient.id;
       }
 
-      const amtHt = parseFloat(totalHt) || 0;
-      const amtTtc = parseFloat(totalTtc) || 0;
+      const amtHt = parseDecimalInput(totalHt) ?? 0;
+      const amtTtc = parseDecimalInput(totalTtc) ?? 0;
 
       // 2. Save historical invoice directly to database
       const saved = await saveInvoice(company.id, {
@@ -886,18 +887,18 @@ function parseFacturXXml(xmlStr: string): {
                 <div className="grid grid-cols-2 gap-3">
                   <Input
                     label="Total HT (€)"
-                    type="number"
-                    step="0.01"
+                    type="text"
+                    inputMode="decimal"
                     value={totalHt}
-                    onChange={(e) => setTotalHt(e.target.value)}
+                    onChange={(e) => setTotalHt(sanitizeDecimalInput(e.target.value))}
                     required
                   />
                   <Input
                     label="Total TTC (€)"
-                    type="number"
-                    step="0.01"
+                    type="text"
+                    inputMode="decimal"
                     value={totalTtc}
-                    onChange={(e) => setTotalTtc(e.target.value)}
+                    onChange={(e) => setTotalTtc(sanitizeDecimalInput(e.target.value))}
                     required
                   />
                 </div>

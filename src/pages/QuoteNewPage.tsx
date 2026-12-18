@@ -4,6 +4,7 @@ import { Plus, Eye, Trash2 } from "lucide-react";
 import { PageContainer } from "../components/layout/PageContainer";
 import { Button } from "../components/ui/Button";
 import { Input } from "../components/ui/Input";
+import { DecimalInput } from "../components/ui/DecimalInput";
 import { Select } from "../components/ui/Select";
 import { LineEditor } from "../components/documents/LineEditor";
 import { DocumentPreview } from "../components/documents/DocumentPreview";
@@ -228,6 +229,20 @@ export function QuoteNewPage() {
           </div>
         </section>
 
+        {/* Note */}
+        <section className="border border-border rounded-card p-4 card-shadow">
+          <label className="text-sm font-bold text-text mb-2 block">
+            Note (optionnel)
+          </label>
+          <textarea
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            rows={3}
+            placeholder="Note pour le client…"
+            className="w-full rounded bg-bg border border-border px-3 py-2 text-sm text-text placeholder:text-muted focus:border-primary resize-none"
+          />
+        </section>
+
         {/* Lines */}
         <section className="border border-border rounded-card p-4 card-shadow">
           <h3 className="text-sm font-bold text-text mb-3">Lignes</h3>
@@ -244,19 +259,18 @@ export function QuoteNewPage() {
                   Remise globale (sur total HT)
                 </span>
                 <div className="flex items-center gap-1.5">
-                  <input
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    max={(discountType || "percent") === "percent" ? "100" : undefined}
-                    value={discountValue === 0 ? "" : discountValue}
+                  <DecimalInput
+                    min={0}
+                    max={(discountType || "percent") === "percent" ? 100 : undefined}
+                    emptyWhenZero
+                    value={discountValue}
                     placeholder="0"
                     aria-label="Remise globale"
-                    onChange={(e) => {
-                      const v = Math.max(0, parseFloat(e.target.value) || 0);
-                      setDiscountValue(v);
-                      if (v > 0 && !discountType) setDiscountType("percent");
-                      if (v === 0) setDiscountType(null);
+                    onValueChange={(v) => {
+                      const clamped = Math.max(0, v);
+                      setDiscountValue(clamped);
+                      if (clamped > 0 && !discountType) setDiscountType("percent");
+                      if (clamped === 0) setDiscountType(null);
                     }}
                     className="w-24 h-8 rounded bg-bg border border-border px-2 text-sm text-text text-right tabular-nums input-focus"
                   />
@@ -321,38 +335,6 @@ export function QuoteNewPage() {
               )}
             </div>
           )}
-          {lines.length > 0 && (
-            <div className="mt-3 pt-3 border-t border-border flex flex-col gap-1.5 text-sm">
-              <div className="flex justify-between text-muted">
-                <span className="font-normal">Total HT</span>
-                <span className="tabular-nums">
-                  {totals.total_ht.toFixed(2)} €
-                </span>
-              </div>
-              {company.vat_regime !== "franchise" && (
-                <div className="flex justify-between text-muted">
-                  <span className="font-normal">TVA</span>
-                  <span className="tabular-nums">
-                    {totals.total_vat.toFixed(2)} €
-                  </span>
-                </div>
-              )}
-              <div className="flex justify-between items-center border-t-2 border-border pt-2 mt-0.5">
-                <span className="font-bold text-text">Total TTC</span>
-                <span
-                  className="text-lg font-bold tabular-nums"
-                  style={{ color: company.accent_color }}
-                >
-                  {totals.total_ttc.toFixed(2)} €
-                </span>
-              </div>
-              {company.vat_regime === "franchise" && (
-                <p className="text-xs text-muted mt-0.5">
-                  TVA non applicable, art. 293 B du CGI
-                </p>
-              )}
-            </div>
-          )}
         </section>
 
         {/* Details */}
@@ -382,18 +364,6 @@ export function QuoteNewPage() {
             <option value="30d">30 jours</option>
             <option value="60d">60 jours</option>
           </Select>
-          <div>
-            <label className="text-sm font-semibold text-text mb-1.5 block">
-              Note (optionnel)
-            </label>
-            <textarea
-              value={note}
-              onChange={(e) => setNote(e.target.value)}
-              rows={3}
-              placeholder="Note pour le client…"
-              className="w-full rounded bg-bg border border-border px-3 py-2 text-sm text-text placeholder:text-muted focus:border-primary resize-none"
-            />
-          </div>
         </section>
 
         {/* Spacer for sticky bar */}
@@ -443,8 +413,8 @@ export function QuoteNewPage() {
             disabled={!canSubmit}
             onClick={() => void submit("sent")}
           >
-            <span className="hidden sm:inline">Marquer comme envoyé</span>
-            <span className="sm:hidden">Marquer envoyé</span>
+            <span className="hidden sm:inline">Valider le devis (sans envoi)</span>
+            <span className="sm:hidden">Valider</span>
           </Button>
         </div>
       </div>

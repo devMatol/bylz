@@ -26,6 +26,7 @@ import {
   CreditCard,
 } from "lucide-react";
 import { Input } from "../components/ui/Input";
+import { DecimalInput } from "../components/ui/DecimalInput";
 import { Select } from "../components/ui/Select";
 import { Button } from "../components/ui/Button";
 import { Card } from "../components/ui/Card";
@@ -761,6 +762,18 @@ export function GuestEditorPageContent() {
                     </div>
                   </Card>
 
+                  {/* Note sur la facture */}
+                  <Card className="p-5 space-y-2 bg-surface border-border">
+                    <label className="text-sm font-bold text-text block">Note sur la facture (optionnel)</label>
+                    <textarea
+                      value={draft?.note || ""}
+                      onChange={(e) => updateDraft({ note: e.target.value })}
+                      rows={2}
+                      placeholder="Coordonnées bancaires, instructions ou remerciements…"
+                      className="w-full rounded-xl bg-bg border border-border px-3 py-2 text-xs text-text placeholder:text-muted focus:border-primary resize-none"
+                    />
+                  </Card>
+
                   {/* Lignes de la facture */}
                   <Card className="p-5 space-y-4 bg-surface border-border">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -832,20 +845,19 @@ export function GuestEditorPageContent() {
                             Remise globale (sur total HT)
                           </span>
                           <div className="flex items-center gap-1.5">
-                            <input
-                              type="number"
-                              step="0.01"
-                              min="0"
-                              max={(globalDiscountType || "percent") === "percent" ? "100" : undefined}
-                              value={globalDiscountValue === 0 ? "" : globalDiscountValue}
+                            <DecimalInput
+                              min={0}
+                              max={(globalDiscountType || "percent") === "percent" ? 100 : undefined}
+                              emptyWhenZero
+                              value={globalDiscountValue}
                               placeholder="0"
                               aria-label="Remise globale"
                               data-testid="global-discount-input"
-                              onChange={(e) => {
-                                const v = Math.max(0, parseFloat(e.target.value) || 0);
+                              onValueChange={(v) => {
+                                const clamped = Math.max(0, v);
                                 updateDraft({
-                                  discount_type: v > 0 ? (globalDiscountType || "percent") : null,
-                                  discount_value: v,
+                                  discount_type: clamped > 0 ? (globalDiscountType || "percent") : null,
+                                  discount_value: clamped,
                                 });
                               }}
                               className="w-24 h-8 rounded bg-bg border border-border px-2 text-xs text-text text-right tabular-nums input-focus"
@@ -934,16 +946,6 @@ export function GuestEditorPageContent() {
                       <option value="30d">30 jours</option>
                       <option value="60d">60 jours</option>
                     </Select>
-                    <div>
-                      <label className="text-xs font-bold text-text mb-1.5 block">Note sur la facture</label>
-                      <textarea
-                        value={draft?.note || ""}
-                        onChange={(e) => updateDraft({ note: e.target.value })}
-                        rows={2}
-                        placeholder="Coordonnées bancaires, instructions ou remerciements…"
-                        className="w-full rounded-xl bg-bg border border-border px-3 py-2 text-xs text-text placeholder:text-muted focus:border-primary resize-none"
-                      />
-                    </div>
                   </Card>
                 </div>
 

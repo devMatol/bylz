@@ -28,9 +28,11 @@ export interface InvoicePdfConfig {
     description: string;
     quantity: number;
     unitPrice: number;
+    vatRate?: number;
   }>;
   vatRegime: "franchise" | "vat20" | "vat10";
   accentColor: string;
+  note?: string | null;
   footerNotes?: string;
   logoDataUrl?: string;
 }
@@ -63,7 +65,9 @@ function formatEUR(n: number): string {
     style: "currency",
     currency: "EUR",
     minimumFractionDigits: 2,
-  }).format(n);
+  })
+    .format(n)
+    .replace(/[\u202f\u00a0]/g, " ");
 }
 
 function formatDateFR(iso: string): string {
@@ -213,13 +217,39 @@ export async function generateInvoicePdfBytes(cfg: InvoicePdfConfig): Promise<Ui
     y -= 12;
   }
 
+  // Note (en haut du document, sous le bloc client et avant le tableau des lignes)
+  if (cfg.note && cfg.note.trim()) {
+    y -= 8;
+    page.drawText("NOTE", { x: 50, y, size: 8, font: fontBold, color: gray });
+    y -= 12;
+    const noteLines = cfg.note.trim().split("\n").slice(0, 5);
+    for (const nl of noteLines) {
+      page.drawText(nl.slice(0, 85), { x: 50, y, size: 9, font, color: black });
+      y -= 12;
+    }
+    y -= 8;
+  }
+
   // Lines table
-  y = height - 250;
-  const colX = { desc: 50, qty: 360, pu: 420, total: 510 };
-  page.drawText("Description", { x: colX.desc, y, size: 9, font: fontBold, color: gray });
-  page.drawText("Qté", { x: colX.qty, y, size: 9, font: fontBold, color: gray });
-  page.drawText("P.U. HT", { x: colX.pu, y, size: 9, font: fontBold, color: gray });
-  page.drawText("Total HT", { x: colX.total, y, size: 9, font: fontBold, color: gray });
+  const isFranchise = cfg.vatRegime === "franchise";
+  const vatRate = cfg.vatRegime === "vat20" ? 0.20 : cfg.vatRegime === "vat10" ? 0.10 : 0;
+  const showVatCol = !isFranchise;
+  y = Math.min(y - 10, height - 250);
+  const colRight = showVatCol
+    ? { qty: 340, pu: 415, vat: 465, total: 545, descMax: 38 }
+    : { qty: 380, pu: 455, vat: 0, total: 545, descMax: 45 };
+
+  const drawRight = (text: string, rightX: number, yy: number, f = font, color = black) => {
+    page.drawText(text, { x: rightX - f.widthOfTextAtSize(text, 9), y: yy, size: 9, font: f, color });
+  };
+
+  page.drawText("Description", { x: 50, y, size: 9, font: fontBold, color: gray });
+  drawRight("Qté", colRight.qty, y, fontBold, gray);
+  drawRight("P.U. HT", colRight.pu, y, fontBold, gray);
+  if (showVatCol) {
+    drawRight("TVA", colRight.vat, y, fontBold, gray);
+  }
+  drawRight("Total HT", colRight.total, y, fontBold, gray);
   y -= 6;
   page.drawLine({ start: { x: 50, y }, end: { x: width - 50, y }, thickness: 0.5, color: lightGray });
   y -= 16;
@@ -229,28 +259,21 @@ export async function generateInvoicePdfBytes(cfg: InvoicePdfConfig): Promise<Ui
     const lineTotal = (Number(l.quantity) || 1) * (Number(l.unitPrice) || 0);
     totalHt += lineTotal;
 
-    page.drawText((l.description || "Prestation").slice(0, 45), {
-      x: colX.desc, y, size: 9, font, color: black,
+    page.drawText((l.description || "Prestation").slice(0, colRight.descMax), {
+      x: 50, y, size: 9, font, color: black,
     });
-    const qtyStr = String(Number(l.quantity) || 1);
-    page.drawText(qtyStr, {
-      x: colX.qty + 15 - font.widthOfTextAtSize(qtyStr, 9) / 2, y, size: 9, font, color: black,
-    });
-    const puStr = formatEUR(Number(l.unitPrice) || 0);
-    page.drawText(puStr, {
-      x: colX.pu + 60 - font.widthOfTextAtSize(puStr, 9), y, size: 9, font, color: black,
-    });
-    const totStr = formatEUR(lineTotal);
-    page.drawText(totStr, {
-      x: colX.total + 35 - font.widthOfTextAtSize(totStr, 9), y, size: 9, font, color: black,
-    });
+    drawRight(String(Number(l.quantity) || 1), colRight.qty, y, font, black);
+    drawRight(formatEUR(Number(l.unitPrice) || 0), colRight.pu, y, font, black);
+    if (showVatCol) {
+      const ratePct = l.vatRate !== undefined ? l.vatRate : Math.round(vatRate * 100);
+      drawRight(`${String(ratePct).replace(".", ",")}%`, colRight.vat, y, font, gray);
+    }
+    drawRight(formatEUR(lineTotal), colRight.total, y, font, black);
     y -= 18;
   }
 
   // Totals
   y -= 16;
-  const isFranchise = cfg.vatRegime === "franchise";
-  const vatRate = cfg.vatRegime === "vat20" ? 0.20 : cfg.vatRegime === "vat10" ? 0.10 : 0;
   const totalVat = isFranchise ? 0 : totalHt * vatRate;
   const totalTtc = totalHt + totalVat;
 
