@@ -117,6 +117,11 @@ export function DocumentPreview({
                 SIRET {company.siret}
               </p>
             )}
+            {(company as any).vat_number && !isFranchise && (
+              <p className="text-xs text-gray-400">
+                TVA intracom. : {(company as any).vat_number}
+              </p>
+            )}
           </div>
         </div>
         {/* Right: title + number + dates */}
@@ -323,11 +328,21 @@ export function DocumentPreview({
         </div>
       </div>
 
-      {/* Payment terms */}
-      <div className="px-6 pb-3">
-        <p className="text-xs text-gray-500">
+      {/* Payment terms & legal mentions */}
+      <div className="px-6 pb-3 space-y-1">
+        <p className="text-xs font-medium text-gray-600">
           Conditions de règlement : {TERMS_LABELS[paymentTerms]}
         </p>
+        {documentType === "invoice" && (
+          <>
+            <p className="text-[11px] text-gray-400">
+              Escompte : néant (pas d'escompte pour paiement anticipé).
+            </p>
+            <p className="text-[11px] text-gray-400">
+              Pénalités de retard : trois fois le taux d'intérêt légal. Indemnité forfaitaire de recouvrement : 40 €.
+            </p>
+          </>
+        )}
       </div>
 
       {/* Footer */}

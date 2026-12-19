@@ -349,11 +349,18 @@ Deno.serve(async (req: Request) => {
     safeDrawText(page, displayName, { x: 50, y, size: 12, color: black }, fontBold);
     y -= 16;
     if (company?.address) {
-      safeDrawText(page, company.address.slice(0, 60), { x: 50, y, size: 9, color: gray }, font);
+      const fullAddr = [company.address, [company?.postal_code, company?.city].filter(Boolean).join(" ")]
+        .filter((part) => part && !String(company.address).includes(String(part)))
+        .join(", ");
+      safeDrawText(page, (fullAddr || company.address).slice(0, 75), { x: 50, y, size: 9, color: gray }, font);
       y -= 12;
     }
     if (company?.siret) {
       safeDrawText(page, `SIRET ${company.siret}`, { x: 50, y, size: 9, color: gray }, font);
+      y -= 12;
+    }
+    if (company?.vat_number && company?.vat_regime !== "franchise") {
+      safeDrawText(page, `TVA intracom. : ${company.vat_number}`, { x: 50, y, size: 9, color: gray }, font);
       y -= 12;
     }
 
@@ -547,10 +554,10 @@ Deno.serve(async (req: Request) => {
       y = rowStartY - rowHeight;
     }
 
-    // Totals (saut de page si les totaux risquent de chevaucher le pied de page)
+    // Totals (saut de page si les totaux ne tiennent pas proprement)
     y -= 14;
-    const estimatedTotalsHeight = 95 + (hasLineDiscounts ? 32 : 0) + ((doc as any).discount_value > 0 ? 16 : 0);
-    if (y - estimatedTotalsHeight < footerReservedHeight) {
+    const estimatedTotalsHeight = 110 + (hasLineDiscounts ? 32 : 0) + ((doc as any).discount_value > 0 ? 16 : 0);
+    if (y - estimatedTotalsHeight < pageBottomMargin) {
       page = pdfDoc.addPage([595.28, 841.89]);
       y = height - 50;
     }
@@ -605,35 +612,106 @@ Deno.serve(async (req: Request) => {
     safeDrawText(page, "Total TTC", { x: 350, y, size: 12, color: black }, fontBold);
     const ttcW = safeWidthOfText(fontBold, ttcStr, 14);
     safeDrawText(page, ttcStr, { x: width - 50 - ttcW, y, size: 14, color: accentRgb }, fontBold);
-    y -= 26;
+    y -= 24;
 
-    // Footer
-    if (company?.invoice_footer) {
-      y = 120;
-      page.drawLine({ start: { x: 50, y }, end: { x: width - 50, y }, thickness: 0.5, color: lightGray });
-      y -= 14;
-      const footerLines = (company.invoice_footer as string).split("\n").slice(0, 6);
-      for (const fl of footerLines) {
-        safeDrawText(page, fl.slice(0, 90), { x: 50, y, size: 8, color: gray }, font);
-        y -= 10;
-      }
-    }
+    // Blocs sous les totaux (Conditions de règlement, mentions légales, pied de page)
+    // avec gestion automatique du saut de page pour ne jamais tronquer ni superposer.
+    const TERMS_LABELS: Record<string, string> = {
+      on_receipt: "À réception",
+      "30d": "30 jours",
+      "60d": "60 jours",
+    };
+    const rawTerms = doc.payment_terms || company?.payment_terms || company?.default_payment_terms || null;
+    const termsLabel = rawTerms ? (TERMS_LABELS[String(rawTerms)] || String(rawTerms)) : null;
 
     const isB2B = isB2BClient({
       type: client?.type,
       siret: client?.siret,
       siren: client?.siren,
     });
-    if (document_type === "invoice" && isB2B) {
-      safeDrawText(page, B2B_LEGAL_PENALTY_MENTION, {
-        x: 50, y: 52, size: 7, color: gray,
-      }, font);
+    const penaltyText =
+      company?.penalty_mention ||
+      (document_type === "invoice" ? B2B_LEGAL_PENALTY_MENTION : null) ||
+      (isB2B ? B2B_LEGAL_PENALTY_MENTION : null);
+    const vatMentionText =
+      company?.vat_mention || (isFranchise ? VAT_FRANCHISE_MENTION : null);
+
+    const footerBlocks: Array<{ text: string; size: number; bold?: boolean; color?: any }> = [];
+    if (termsLabel) {
+      footerBlocks.push({
+        text: `Conditions de règlement : ${termsLabel}`,
+        size: 9,
+        bold: true,
+        color: black,
+      });
+    }
+    if (document_type === "invoice") {
+      footerBlocks.push({
+        text: "Escompte : néant (pas d'escompte pour paiement anticipé).",
+        size: 8,
+        color: gray,
+      });
+    }
+    if (penaltyText) {
+      footerBlocks.push({ text: penaltyText, size: 8, color: gray });
+    }
+    if (vatMentionText) {
+      footerBlocks.push({ text: vatMentionText, size: 8, color: gray });
+    }
+    if (company?.vat_number && !isFranchise) {
+      footerBlocks.push({
+        text: `N° TVA intracommunautaire vendeur : ${company.vat_number}`,
+        size: 8,
+        color: gray,
+      });
     }
 
-    if (isFranchise) {
-      safeDrawText(page, VAT_FRANCHISE_MENTION, {
-        x: 50, y: 40, size: 7, color: gray,
-      }, font);
+    const customFooterLines = company?.invoice_footer
+      ? wrapPdfText(String(company.invoice_footer), font, 8, width - 100)
+      : [];
+
+    const wrappedLegalRows = footerBlocks.flatMap((b) => {
+      const f = b.bold ? fontBold : font;
+      return wrapPdfText(b.text, f, b.size, width - 100).map((line) => ({
+        line,
+        size: b.size,
+        font: f,
+        color: b.color || gray,
+      }));
+    });
+
+    const totalFooterHeight =
+      14 +
+      wrappedLegalRows.reduce((s, r) => s + r.size + 4, 0) +
+      (customFooterLines.length > 0 ? 14 + customFooterLines.length * 11 : 0);
+
+    if (y - totalFooterHeight < 40) {
+      page = pdfDoc.addPage([595.28, 841.89]);
+      y = height - 50;
+    }
+
+    page.drawLine({ start: { x: 50, y }, end: { x: width - 50, y }, thickness: 0.5, color: lightGray });
+    y -= 14;
+
+    for (const row of wrappedLegalRows) {
+      if (y < 40) {
+        page = pdfDoc.addPage([595.28, 841.89]);
+        y = height - 50;
+      }
+      safeDrawText(page, row.line, { x: 50, y, size: row.size, color: row.color }, row.font);
+      y -= row.size + 4;
+    }
+
+    if (customFooterLines.length > 0) {
+      y -= 4;
+      for (const fl of customFooterLines) {
+        if (y < 40) {
+          page = pdfDoc.addPage([595.28, 841.89]);
+          y = height - 50;
+        }
+        safeDrawText(page, fl, { x: 50, y, size: 8, color: gray }, font);
+        y -= 11;
+      }
     }
 
     const pdfBytes = await pdfDoc.save();
@@ -654,7 +732,7 @@ Deno.serve(async (req: Request) => {
 
     const { data: urlData, error: urlErr } = await adminClient.storage
       .from("documents")
-      .createSignedUrl(fileName, 3600);
+      .createSignedUrl(fileName, 7200);
     if (urlErr) throw urlErr;
 
     return new Response(JSON.stringify({ url: urlData.signedUrl }), {

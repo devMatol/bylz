@@ -112,4 +112,87 @@ describe("Lot 24 - PDF client avec Note en haut et colonne TVA", () => {
     const loaded = await PDFDocument.load(bytes);
     assert.ok(loaded.getPageCount() >= 2, `Expected multi-page PDF (>=2), got ${loaded.getPageCount()}`);
   });
+
+  it("extrait le texte du PDF et vérifie Conditions de règlement, pénalités, indemnité 40 € et footer (facture 30 lignes 2+ pages et devis court)", async () => {
+    const pdfjsLib: any = await import("pdfjs-dist/legacy/build/pdf.mjs");
+
+    async function extractPdfText(pdfBytes: Uint8Array): Promise<{ text: string; pages: number }> {
+      const loadingTask = pdfjsLib.getDocument({ data: pdfBytes, useSystemFonts: true });
+      const pdf = await loadingTask.promise;
+      let fullText = "";
+      for (let p = 1; p <= pdf.numPages; p++) {
+        const page = await pdf.getPage(p);
+        const content = await page.getTextContent();
+        fullText += content.items.map((it: any) => it.str).join(" ") + "\n";
+      }
+      return { text: fullText, pages: pdf.numPages };
+    }
+
+    // 1) Facture longue (30 lignes, 2+ pages)
+    const longInvoiceBytes = await generateInvoicePdfBytes({
+      companyName: "MON AUTO",
+      companyStructure: "sarl",
+      address: "113 BIS AVENUE JEAN MERMOZ, 33320 EYSINES",
+      siret: "84957894300029",
+      vatNumber: "FR52849578943",
+      documentType: "invoice",
+      paymentTerms: "30d",
+      invoiceNumber: "FAC-2026-LONG",
+      issueDate: "2026-12-18",
+      dueDate: "2027-01-17",
+      clientName: "EURL MON AUTO AGENCE",
+      clientType: "b2c",
+      clientAddress: "14 rue du college technique, BAT A1",
+      note: "PRESTATION DE CARTE GRISE (30 DOSSIERS)",
+      lines: Array.from({ length: 30 }, (_, i) => ({
+        description: `Prestation carte grise dossier numero ${i + 1}`,
+        quantity: 1,
+        unitPrice: 200,
+        vatRate: 20,
+      })),
+      vatRegime: "vat20",
+      accentColor: "#7C6FE0",
+      footerNotes: "SARL MON AUTO - Capital 10 000 EUR - RCS Bordeaux.",
+    });
+
+    const longExtracted = await extractPdfText(longInvoiceBytes);
+    assert.ok(longExtracted.pages >= 2, `Expected >= 2 pages for 30-line invoice, got ${longExtracted.pages}`);
+    assert.match(longExtracted.text, /Conditions de r.*glement\s*:\s*30 jours/i);
+    assert.match(longExtracted.text, /P.*nalit.*s de retard/i);
+    assert.match(longExtracted.text, /Indemnit.*forfaitaire de recouvrement\s*:\s*40/i);
+    assert.match(longExtracted.text, /Escompte/i);
+    assert.match(longExtracted.text, /FR52849578943/);
+    assert.match(longExtracted.text, /RCS Bordeaux/);
+
+    // 2) Devis court (1 page)
+    const shortQuoteBytes = await generateInvoicePdfBytes({
+      companyName: "MON AUTO",
+      companyStructure: "sarl",
+      address: "113 BIS AVENUE JEAN MERMOZ, 33320 EYSINES",
+      siret: "84957894300029",
+      vatNumber: "FR52849578943",
+      documentType: "quote",
+      paymentTerms: "30d",
+      invoiceNumber: "DEV-2026-002",
+      issueDate: "2026-12-15",
+      dueDate: "2027-01-14",
+      clientName: "Client Devis",
+      clientType: "b2b",
+      clientSiret: "80324591200024",
+      note: "MINI CLUBMAN\nBZ263KV",
+      lines: [
+        { description: "Kit d'embrayage avec volant moteur", quantity: 1, unitPrice: 725, vatRate: 20 },
+      ],
+      vatRegime: "vat20",
+      accentColor: "#7C6FE0",
+      footerNotes: "Devis valable 30 jours - SARL MON AUTO.",
+    });
+
+    const shortExtracted = await extractPdfText(shortQuoteBytes);
+    assert.equal(shortExtracted.pages, 1, `Expected 1 page for short quote, got ${shortExtracted.pages}`);
+    assert.match(shortExtracted.text, /Conditions de r.*glement\s*:\s*30 jours/i);
+    assert.match(shortExtracted.text, /P.*nalit.*s de retard/i);
+    assert.match(shortExtracted.text, /40/);
+    assert.match(shortExtracted.text, /Devis valable 30 jours/);
+  });
 });

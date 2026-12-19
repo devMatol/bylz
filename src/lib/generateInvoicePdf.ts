@@ -31,6 +31,9 @@ export interface InvoicePdfConfig {
     vatRate?: number;
   }>;
   vatRegime: "franchise" | "vat20" | "vat10";
+  vatNumber?: string | null;
+  paymentTerms?: "on_receipt" | "30d" | "60d" | string | null;
+  documentType?: "invoice" | "quote";
   accentColor: string;
   note?: string | null;
   footerNotes?: string;
@@ -345,9 +348,9 @@ export async function generateInvoicePdfBytes(cfg: InvoicePdfConfig): Promise<Ui
     y = rowStartY - rowHeight;
   }
 
-  // Totals (saut de page si risque de chevauchement avec le pied de page)
+  // Totals (saut de page si risque de débordement)
   y -= 16;
-  if (y - 95 < footerReservedHeight) {
+  if (y - 105 < pageBottomMargin) {
     page = pdfDoc.addPage([595.28, 841.89]);
     y = height - 50;
   }
@@ -381,38 +384,97 @@ export async function generateInvoicePdfBytes(cfg: InvoicePdfConfig): Promise<Ui
       x: 350, y, size: 8, font, color: gray,
     });
   }
-  y -= 26;
+  y -= 22;
 
-  // Footer Mentions
+  // Footer, Conditions de règlement & Mentions légales (avec saut de page automatique)
   const isB2B = isB2BClient({
     type: cfg.clientType,
     siret: cfg.clientSiret,
     siren: cfg.clientSiren,
     isB2B: cfg.isB2B,
   });
+  const TERMS_LABELS: Record<string, string> = {
+    on_receipt: "À réception",
+    "30d": "30 jours",
+    "60d": "60 jours",
+  };
+  const docType = cfg.documentType || "invoice";
+  const termsLabel = cfg.paymentTerms
+    ? (TERMS_LABELS[String(cfg.paymentTerms)] || String(cfg.paymentTerms))
+    : "30 jours";
 
-  y = 125;
-  page.drawLine({ start: { x: 50, y }, end: { x: width - 50, y }, thickness: 0.5, color: lightGray });
-  y -= 14;
-
-  const cleanedFooter = stripDuplicateVatMentionFromFooter(cfg.footerNotes, isFranchise);
-  if (cleanedFooter) {
-    const lines = cleanedFooter.split("\n").slice(0, 4);
-    for (const fl of lines) {
-      page.drawText(fl.slice(0, 95), { x: 50, y, size: 8, font, color: gray });
-      y -= 10;
-    }
+  const legalBlocks: Array<{ text: string; size: number; bold?: boolean; color: any }> = [
+    { text: `Conditions de règlement : ${termsLabel}`, size: 9, bold: true, color: black },
+  ];
+  if (docType === "invoice") {
+    legalBlocks.push({
+      text: "Escompte : néant (pas d'escompte pour paiement anticipé).",
+      size: 8,
+      color: gray,
+    });
+    legalBlocks.push({ text: B2B_LEGAL_PENALTY_MENTION, size: 8, color: gray });
+  } else if (isB2B) {
+    legalBlocks.push({ text: B2B_LEGAL_PENALTY_MENTION, size: 8, color: gray });
   }
-
-  // Legal watermarks & mandatory mentions (la mention TVA de franchise figure déjà une seule fois sous Total TTC)
-  if (isB2B) {
-    page.drawText(B2B_LEGAL_PENALTY_MENTION, {
-      x: 50, y: 56, size: 7.5, font: fontBold, color: gray,
+  if (cfg.vatNumber && !isFranchise) {
+    legalBlocks.push({
+      text: `N° TVA intracommunautaire vendeur : ${cfg.vatNumber}`,
+      size: 8,
+      color: gray,
     });
   }
 
+  const cleanedFooter = stripDuplicateVatMentionFromFooter(cfg.footerNotes, isFranchise);
+  const wrappedFooterLines = cleanedFooter
+    ? wrapPdfText(cleanedFooter, (s) => font.widthOfTextAtSize(s, 8), width - 100)
+    : [];
+  const wrappedLegalRows = legalBlocks.flatMap((b) => {
+    const f = b.bold ? fontBold : font;
+    return wrapPdfText(b.text, (s) => f.widthOfTextAtSize(s, b.size), width - 100).map((line) => ({
+      line,
+      size: b.size,
+      font: f,
+      color: b.color,
+    }));
+  });
+
+  const neededHeight =
+    14 +
+    wrappedLegalRows.reduce((s, r) => s + r.size + 4, 0) +
+    (wrappedFooterLines.length > 0 ? 10 + wrappedFooterLines.length * 11 : 0) +
+    20;
+
+  if (y - neededHeight < 40) {
+    page = pdfDoc.addPage([595.28, 841.89]);
+    y = height - 50;
+  }
+
+  page.drawLine({ start: { x: 50, y }, end: { x: width - 50, y }, thickness: 0.5, color: lightGray });
+  y -= 14;
+
+  for (const row of wrappedLegalRows) {
+    if (y < 40) {
+      page = pdfDoc.addPage([595.28, 841.89]);
+      y = height - 50;
+    }
+    page.drawText(row.line, { x: 50, y, size: row.size, font: row.font, color: row.color });
+    y -= row.size + 4;
+  }
+
+  if (wrappedFooterLines.length > 0) {
+    y -= 4;
+    for (const fl of wrappedFooterLines) {
+      if (y < 40) {
+        page = pdfDoc.addPage([595.28, 841.89]);
+        y = height - 50;
+      }
+      page.drawText(fl, { x: 50, y, size: 8, font, color: gray });
+      y -= 11;
+    }
+  }
+
   page.drawText("Document généré via Bylz (https://bylz.fr)", {
-    x: 50, y: 32, size: 7, font, color: gray,
+    x: 50, y: 24, size: 7, font, color: gray,
   });
 
   return await pdfDoc.save();
