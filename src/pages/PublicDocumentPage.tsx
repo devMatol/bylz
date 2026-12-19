@@ -345,8 +345,16 @@ export function PublicDocumentPage() {
             )}
             <p className="text-xs font-bold text-slate-400 uppercase">Émetteur</p>
             <p className="text-sm font-bold text-white">{doc.company.commercial_name || doc.company.legal_name}</p>
+            {doc.company.address && <p className="text-xs text-slate-400">{doc.company.address}</p>}
+            {(() => {
+              const cpCity = [(doc.company as any).postal_code, (doc.company as any).city].filter(Boolean).join(" ").trim();
+              if (!cpCity || (doc.company.address || "").toLowerCase().includes(cpCity.toLowerCase())) return null;
+              return <p className="text-xs text-slate-400">{cpCity}</p>;
+            })()}
             {doc.company.siret && <p className="text-xs text-slate-400">SIRET : {doc.company.siret}</p>}
-            <p className="text-xs text-slate-400">{doc.company.address}</p>
+            {(doc.company as any).vat_number && (doc.company as any).vat_regime !== "franchise" && (
+              <p className="text-xs text-slate-400">TVA intracom. : {(doc.company as any).vat_number}</p>
+            )}
           </div>
         </div>
 
@@ -357,6 +365,11 @@ export function PublicDocumentPage() {
           {doc.client.siret && <p className="text-xs text-slate-400">SIRET : {doc.client.siret}</p>}
           {doc.client.email && <p className="text-xs text-slate-400">{doc.client.email}</p>}
           {doc.client.address && <p className="text-xs text-slate-400">{doc.client.address}</p>}
+          {(() => {
+            const cpCity = [(doc.client as any).postal_code, (doc.client as any).city].filter(Boolean).join(" ").trim();
+            if (!cpCity || (doc.client.address || "").toLowerCase().includes(cpCity.toLowerCase())) return null;
+            return <p className="text-xs text-slate-400">{cpCity}</p>;
+          })()}
         </div>
 
         {/* Note (en haut du document, sous le bloc client et avant les lignes) */}
