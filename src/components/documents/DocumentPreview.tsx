@@ -109,9 +109,16 @@ export function DocumentPreview({
           )}
           <div className="min-w-0">
             <p className="font-bold text-gray-900 truncate">{displayName}</p>
-            <p className="text-xs text-gray-500 truncate" style={{ maxWidth: "240px" }}>
-              {company.address}
-            </p>
+            {company.address && (
+              <p className="text-xs text-gray-500 whitespace-pre-line" style={{ maxWidth: "240px" }}>
+                {company.address}
+              </p>
+            )}
+            {(() => {
+              const cpCity = [(company as any).postal_code, (company as any).city].filter(Boolean).join(" ").trim();
+              if (!cpCity || (company.address || "").toLowerCase().includes(cpCity.toLowerCase())) return null;
+              return <p className="text-xs text-gray-500">{cpCity}</p>;
+            })()}
             {company.siret && (
               <p className="text-xs text-gray-400 mt-0.5">
                 SIRET {company.siret}
@@ -171,6 +178,11 @@ export function DocumentPreview({
             {client.address}
           </p>
         )}
+        {(() => {
+          const cpCity = [(client as any)?.postal_code, (client as any)?.city].filter(Boolean).join(" ").trim();
+          if (!cpCity || (client?.address || "").toLowerCase().includes(cpCity.toLowerCase())) return null;
+          return <p className="text-xs text-gray-500">{cpCity}</p>;
+        })()}
         {client?.siret && (
           <p className="text-xs text-gray-500">SIRET {client.siret}</p>
         )}

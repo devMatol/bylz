@@ -128,11 +128,13 @@ describe("Lot 24 - PDF client avec Note en haut et colonne TVA", () => {
       return { text: fullText, pages: pdf.numPages };
     }
 
-    // 1) Facture longue (30 lignes, 2+ pages)
+    // 1) Facture longue (30 lignes, 2+ pages) avec rue + CP/ville séparés (vendeur et client)
     const longInvoiceBytes = await generateInvoicePdfBytes({
       companyName: "MON AUTO",
       companyStructure: "sarl",
-      address: "113 BIS AVENUE JEAN MERMOZ, 33320 EYSINES",
+      address: "113 BIS AVENUE JEAN MERMOZ",
+      postalCode: "33320",
+      city: "EYSINES",
       siret: "84957894300029",
       vatNumber: "FR52849578943",
       documentType: "invoice",
@@ -143,6 +145,8 @@ describe("Lot 24 - PDF client avec Note en haut et colonne TVA", () => {
       clientName: "EURL MON AUTO AGENCE",
       clientType: "b2c",
       clientAddress: "14 rue du college technique, BAT A1",
+      clientPostalCode: "33320",
+      clientCity: "eysines",
       note: "PRESTATION DE CARTE GRISE (30 DOSSIERS)",
       lines: Array.from({ length: 30 }, (_, i) => ({
         description: `Prestation carte grise dossier numero ${i + 1}`,
@@ -157,6 +161,10 @@ describe("Lot 24 - PDF client avec Note en haut et colonne TVA", () => {
 
     const longExtracted = await extractPdfText(longInvoiceBytes);
     assert.ok(longExtracted.pages >= 2, `Expected >= 2 pages for 30-line invoice, got ${longExtracted.pages}`);
+    assert.match(longExtracted.text, /113 BIS AVENUE JEAN MERMOZ/);
+    assert.match(longExtracted.text, /33320 EYSINES/);
+    assert.match(longExtracted.text, /14 rue du college technique, BAT A1/);
+    assert.match(longExtracted.text, /33320 eysines/);
     assert.match(longExtracted.text, /Conditions de r.*glement\s*:\s*30 jours/i);
     assert.match(longExtracted.text, /P.*nalit.*s de retard/i);
     assert.match(longExtracted.text, /Indemnit.*forfaitaire de recouvrement\s*:\s*40/i);

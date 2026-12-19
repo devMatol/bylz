@@ -14,9 +14,13 @@ export interface InvoicePdfConfig {
   isEI?: boolean;
   siret?: string;
   address?: string;
+  postalCode?: string | null;
+  city?: string | null;
   clientName: string;
   clientType?: "b2b" | "b2c";
   clientAddress?: string;
+  clientPostalCode?: string | null;
+  clientCity?: string | null;
   clientSiret?: string;
   clientSiren?: string;
   isB2B?: boolean;
@@ -188,13 +192,28 @@ export async function generateInvoicePdfBytes(cfg: InvoicePdfConfig): Promise<Ui
   });
   y -= 16;
 
-  if (cfg.address) {
-    page.drawText(cfg.address.slice(0, 60), { x: 50, y, size: 9, font, color: gray });
+  const sellerStreet = cfg.address ? String(cfg.address).trim() : "";
+  const sellerCityLine = [cfg.postalCode, cfg.city]
+    .map((v) => (v ? String(v).trim() : ""))
+    .filter(Boolean)
+    .join(" ");
+  if (sellerStreet) {
+    for (const sLine of sellerStreet.split("\n").slice(0, 2)) {
+      page.drawText(sLine.slice(0, 70), { x: 50, y, size: 9, font, color: gray });
+      y -= 12;
+    }
+  }
+  if (sellerCityLine && !sellerStreet.toLowerCase().includes(sellerCityLine.toLowerCase())) {
+    page.drawText(sellerCityLine.slice(0, 70), { x: 50, y, size: 9, font, color: gray });
     y -= 12;
   }
 
   if (cfg.siret) {
     page.drawText(`SIRET ${cfg.siret}`, { x: 50, y, size: 9, font, color: gray });
+    y -= 12;
+  }
+  if (cfg.vatNumber && cfg.vatRegime !== "franchise") {
+    page.drawText(`TVA intracom. : ${cfg.vatNumber}`, { x: 50, y, size: 9, font, color: gray });
     y -= 12;
   }
 
@@ -253,14 +272,25 @@ export async function generateInvoicePdfBytes(cfg: InvoicePdfConfig): Promise<Ui
   }
 
   // Client block
-  y = height - 150;
+  y = Math.min(y - 16, height - 150);
   page.drawText("FACTURÉ À", { x: 50, y, size: 8, font: fontBold, color: gray });
   y -= 15;
   page.drawText(cfg.clientName || "Nom du Client", { x: 50, y, size: 11, font: fontBold, color: black });
   y -= 14;
 
-  if (cfg.clientAddress) {
-    page.drawText(cfg.clientAddress.slice(0, 60), { x: 50, y, size: 9, font, color: gray });
+  const clientStreet = cfg.clientAddress ? String(cfg.clientAddress).trim() : "";
+  const clientCityLine = [cfg.clientPostalCode, cfg.clientCity]
+    .map((v) => (v ? String(v).trim() : ""))
+    .filter(Boolean)
+    .join(" ");
+  if (clientStreet) {
+    for (const cLine of clientStreet.split("\n").slice(0, 3)) {
+      page.drawText(cLine.slice(0, 65), { x: 50, y, size: 9, font, color: gray });
+      y -= 12;
+    }
+  }
+  if (clientCityLine && !clientStreet.toLowerCase().includes(clientCityLine.toLowerCase())) {
+    page.drawText(clientCityLine.slice(0, 65), { x: 50, y, size: 9, font, color: gray });
     y -= 12;
   }
 

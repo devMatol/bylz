@@ -348,11 +348,19 @@ Deno.serve(async (req: Request) => {
     const displayName = formatCompanyLegalName(rawName, company?.structure);
     safeDrawText(page, displayName, { x: 50, y, size: 12, color: black }, fontBold);
     y -= 16;
-    if (company?.address) {
-      const fullAddr = [company.address, [company?.postal_code, company?.city].filter(Boolean).join(" ")]
-        .filter((part) => part && !String(company.address).includes(String(part)))
-        .join(", ");
-      safeDrawText(page, (fullAddr || company.address).slice(0, 75), { x: 50, y, size: 9, color: gray }, font);
+    const sellerStreet = company?.address ? String(company.address).trim() : "";
+    const sellerCityLine = [company?.postal_code, company?.city]
+      .map((v: any) => (v ? String(v).trim() : ""))
+      .filter(Boolean)
+      .join(" ");
+    if (sellerStreet) {
+      for (const sLine of sellerStreet.split("\n").slice(0, 2)) {
+        safeDrawText(page, sLine.slice(0, 70), { x: 50, y, size: 9, color: gray }, font);
+        y -= 12;
+      }
+    }
+    if (sellerCityLine && !sellerStreet.toLowerCase().includes(sellerCityLine.toLowerCase())) {
+      safeDrawText(page, sellerCityLine.slice(0, 70), { x: 50, y, size: 9, color: gray }, font);
       y -= 12;
     }
     if (company?.siret) {
@@ -427,17 +435,26 @@ Deno.serve(async (req: Request) => {
     }
 
     // Client block
-    y = height - 150;
+    y = Math.min(y - 16, height - 150);
     safeDrawText(page, "FACTURÉ À", { x: 50, y, size: 8, color: gray }, fontBold);
     y -= 16;
     safeDrawText(page, client?.name || "—", { x: 50, y, size: 11, color: black }, fontBold);
     y -= 14;
-    if (client?.address) {
-      const addrLines = (client.address as string).split("\n").slice(0, 3);
+    const clientStreet = client?.address ? String(client.address).trim() : "";
+    const clientCityLine = [client?.postal_code, client?.city]
+      .map((v: any) => (v ? String(v).trim() : ""))
+      .filter(Boolean)
+      .join(" ");
+    if (clientStreet) {
+      const addrLines = clientStreet.split("\n").slice(0, 3);
       for (const line of addrLines) {
-        safeDrawText(page, line.slice(0, 60), { x: 50, y, size: 9, color: gray }, font);
+        safeDrawText(page, line.slice(0, 65), { x: 50, y, size: 9, color: gray }, font);
         y -= 12;
       }
+    }
+    if (clientCityLine && !clientStreet.toLowerCase().includes(clientCityLine.toLowerCase())) {
+      safeDrawText(page, clientCityLine.slice(0, 65), { x: 50, y, size: 9, color: gray }, font);
+      y -= 12;
     }
     if (client?.siret) {
       safeDrawText(page, `SIRET ${client.siret}`, { x: 50, y, size: 9, color: gray }, font);
