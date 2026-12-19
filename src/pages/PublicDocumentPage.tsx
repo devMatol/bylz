@@ -446,7 +446,27 @@ export function PublicDocumentPage() {
               <div className="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-6 pt-4 border-t border-slate-800">
                 <div className="text-xs text-slate-400 max-w-sm space-y-1">
                   <p className="font-bold text-slate-300">Mentions Légales & Conditions :</p>
-                  <p className="whitespace-pre-line text-[11px] text-slate-400">{doc.company.invoice_footer || "Paiement à réception. Pénalités de retard applicables."}</p>
+                  {(doc as any).payment_terms && (
+                    <p className="text-[11px] text-slate-300">
+                      Conditions de règlement :{" "}
+                      {(doc as any).payment_terms === "on_receipt"
+                        ? "À réception"
+                        : (doc as any).payment_terms === "60d"
+                        ? "60 jours"
+                        : "30 jours"}
+                    </p>
+                  )}
+                  {doc.type === "invoice" && (
+                    <>
+                      <p className="text-[11px] text-slate-400">
+                        Escompte : néant (pas d'escompte pour paiement anticipé).
+                      </p>
+                      <p className="text-[11px] text-slate-400">
+                        Pénalités de retard : trois fois le taux d'intérêt légal. Indemnité forfaitaire de recouvrement : 40 €.
+                      </p>
+                    </>
+                  )}
+                  <p className="whitespace-pre-line text-[11px] text-slate-400">{doc.company.invoice_footer || ""}</p>
                 </div>
 
                 <div className="w-full sm:w-72 bg-slate-950/80 p-4 rounded-xl border border-slate-800 space-y-2 text-xs">
