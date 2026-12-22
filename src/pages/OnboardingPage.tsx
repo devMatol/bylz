@@ -2,7 +2,12 @@ import { useState, useCallback } from "react";
 import { useSearchParams, useNavigate } from "react-router-dom";
 import { SEO } from "../components/seo/SEO";
 import { Step1Company } from "../components/onboarding/Step1Company";
-import { INITIAL_ONBOARDING_DATA, buildInvoiceFooter, type OnboardingData } from "../lib/onboarding";
+import {
+  INITIAL_ONBOARDING_DATA,
+  buildInvoiceFooter,
+  normalizeIban,
+  type OnboardingData,
+} from "../lib/onboarding";
 import { setCompanyUrssafPreference, toDbUrssafFrequency } from "../lib/urssafChoice";
 import { useAuth } from "../contexts/AuthContext";
 import { supabase } from "../lib/supabase";
@@ -39,6 +44,8 @@ export function OnboardingPage() {
       logo_url: data.logoUrl,
       accent_color: data.accentColor,
       invoice_footer: buildInvoiceFooter(data),
+      iban: normalizeIban(data.iban),
+      bank_account_holder: data.legalName || null,
       vat_regime: data.vatRegime,
       structure: data.structure,
       default_payment_terms: "30d" as const,

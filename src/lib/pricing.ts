@@ -1,8 +1,18 @@
-import type { VatRegime } from "../types/database";
+import type { VatRegime, LineType } from "../types/database";
 
 export type DiscountType = "percent" | "amount" | null;
 
+export function normalizeLineType(value: unknown): LineType {
+  if (value === "section" || value === "comment") return value;
+  return "item";
+}
+
+export function isItemLine(line: { line_type?: unknown } | null | undefined): boolean {
+  return normalizeLineType(line?.line_type) === "item";
+}
+
 export interface PricingLineInput {
+  line_type?: LineType;
   quantity: number;
   unit_price: number;
   vat_rate?: number | null;
@@ -76,6 +86,18 @@ export function computeLineAmounts(
   line: PricingLineInput,
   vatRegime: VatRegime
 ): ComputedLine {
+  if (!isItemLine(line)) {
+    return {
+      gross_ht: 0,
+      discount_type: null,
+      discount_value: 0,
+      discount_ht: 0,
+      net_ht: 0,
+      vat_rate: 0,
+      vat_amount: 0,
+      net_ttc: 0,
+    };
+  }
   const qty = Number(line.quantity) || 0;
   const unitPrice = Number(line.unit_price) || 0;
   const gross_ht = round2(qty * unitPrice);
@@ -148,12 +170,14 @@ export function computeDocumentTotals(
   const total_ht = round2(subtotal_ht_before_global_discount - global_discount_ht);
   const total_discount_ht = round2(line_discounts_ht + global_discount_ht);
 
-  // Group net HT by VAT rate for EN 16931 compliant breakdown
+  // Group net HT of item lines only by VAT rate for EN 16931 compliant breakdown
   const bucketMap = new Map<number, number>();
-  for (const l of computedLines) {
+  lines.forEach((rawLine, idx) => {
+    if (!isItemLine(rawLine)) return;
+    const l = computedLines[idx];
     const rate = vatRegime === "franchise" ? 0 : l.vat_rate;
     bucketMap.set(rate, round2((bucketMap.get(rate) || 0) + l.net_ht));
-  }
+  });
 
   const entries = Array.from(bucketMap.entries()).sort((a, b) => b[0] - a[0]);
   const vat_breakdown: VatBreakdownBucket[] = [];

@@ -297,9 +297,10 @@ serve(async (req) => {
     }
 
     // 8. vat_rate et remises depuis invoice_lines apparié par ID de ligne avec le snapshot
+    //    Les rubriques ('section', 'comment') sont strictement exclues du flux Factur-X / PA.
     const { data: dbLines } = await adminClient
       .from("invoice_lines")
-      .select("id, description, quantity, unit_price, vat_rate, discount_type, discount_value")
+      .select("id, line_type, description, quantity, unit_price, vat_rate, discount_type, discount_value")
       .eq("invoice_id", invoice.id);
 
     const snapshotLines = Array.isArray(snapshot.lines) ? snapshot.lines : [];
@@ -311,27 +312,33 @@ serve(async (req) => {
       discountValue: Number(snapshot.discount?.value ?? (invoice as any).discount_value ?? 0),
     };
 
-    const rawCompliantLines = snapshotLines.map((sLine: any) => {
-      const dbLine = (dbLines || []).find((l) => l.id === sLine.id);
-      const lineVatRate = isFranchise ? 0 : Number(dbLine?.vat_rate ?? sLine.vat_rate ?? 20);
-      const lineDiscountType = (sLine.discount_type ?? (dbLine as any)?.discount_type ?? null) as "percent" | "amount" | null;
-      const lineDiscountValue = Number(sLine.discount_value ?? (dbLine as any)?.discount_value ?? 0);
-      return {
-        description: sLine.description || dbLine?.description || "Prestation de service",
-        quantity: Number(sLine.quantity ?? dbLine?.quantity ?? 1),
-        unitPrice: Number(sLine.unit_price ?? dbLine?.unit_price ?? 0),
-        vatRate: lineVatRate,
-        vatCategory: isFranchise ? "E" : (lineVatRate === 0 ? "Z" : "S"),
-        discountType: lineDiscountType,
-        discountValue: lineDiscountValue,
-        ...(isFranchise
-          ? {
-              vatexCode: "VATEX-FR-FRANCHISE",
-              vatExemptionReason: "TVA non applicable, art. 293 B du CGI",
-            }
-          : {}),
-      };
-    });
+    const rawCompliantLines = snapshotLines
+      .filter((sLine: any) => {
+        const dbLine = (dbLines || []).find((l: any) => l.id === sLine.id);
+        const lType = sLine.line_type ?? (dbLine as any)?.line_type ?? "item";
+        return lType === "item";
+      })
+      .map((sLine: any) => {
+        const dbLine = (dbLines || []).find((l: any) => l.id === sLine.id);
+        const lineVatRate = isFranchise ? 0 : Number(dbLine?.vat_rate ?? sLine.vat_rate ?? 20);
+        const lineDiscountType = (sLine.discount_type ?? (dbLine as any)?.discount_type ?? null) as "percent" | "amount" | null;
+        const lineDiscountValue = Number(sLine.discount_value ?? (dbLine as any)?.discount_value ?? 0);
+        return {
+          description: sLine.description || dbLine?.description || "Prestation de service",
+          quantity: Number(sLine.quantity ?? dbLine?.quantity ?? 1),
+          unitPrice: Number(sLine.unit_price ?? dbLine?.unit_price ?? 0),
+          vatRate: lineVatRate,
+          vatCategory: isFranchise ? "E" : (lineVatRate === 0 ? "Z" : "S"),
+          discountType: lineDiscountType,
+          discountValue: lineDiscountValue,
+          ...(isFranchise
+            ? {
+                vatexCode: "VATEX-FR-FRANCHISE",
+                vatExemptionReason: "TVA non applicable, art. 293 B du CGI",
+              }
+            : {}),
+        };
+      });
 
     const discountCalc = computeFactPulseDiscountsAndTotals(
       rawCompliantLines,

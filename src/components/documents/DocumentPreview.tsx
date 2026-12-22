@@ -1,17 +1,24 @@
 import { formatAmount } from "../../lib/utils";
 import { formatDateLong } from "../../lib/date";
 import { stripDuplicateVatMentionFromFooter } from "../../lib/invoiceLegalMentions";
-import { computeDocumentTotals, computeLineAmounts, type DiscountType } from "../../lib/pricing";
+import { formatIban } from "../../lib/onboarding";
+import {
+  computeDocumentTotals,
+  computeLineAmounts,
+  isItemLine,
+  normalizeLineType,
+  type DiscountType,
+} from "../../lib/pricing";
 import type {
   Company,
   Client,
-  QuoteLine,
-  InvoiceLine,
   PaymentTerms,
   ItemNature,
+  LineType,
 } from "../../types/database";
 
 type AnyLine = {
+  line_type?: LineType;
   description: string;
   quantity: number | string;
   unit_price: number | string;
@@ -31,6 +38,7 @@ interface DocumentPreviewProps {
   validityDate?: string | null;
   paymentTerms: PaymentTerms;
   note?: string | null;
+  footerNote?: string | null;
   lines: AnyLine[];
   discountType?: DiscountType;
   discountValue?: number | null;
@@ -56,6 +64,7 @@ export function DocumentPreview({
   validityDate,
   paymentTerms,
   note,
+  footerNote,
   lines,
   discountType,
   discountValue,
@@ -68,6 +77,7 @@ export function DocumentPreview({
   const cleanedFooter = stripDuplicateVatMentionFromFooter(company.invoice_footer, isFranchise);
   const computed = computeDocumentTotals(
     lines.map((l) => ({
+      line_type: normalizeLineType(l.line_type),
       quantity: Number(l.quantity) || 0,
       unit_price: Number(l.unit_price) || 0,
       vat_rate: l.vat_rate,
@@ -77,8 +87,21 @@ export function DocumentPreview({
     company.vat_regime,
     { discount_type: discountType ?? null, discount_value: Number(discountValue) || 0 }
   );
-  const hasLineDiscounts = computed.lines.some((l) => l.discount_ht !== 0);
+  const hasLineDiscounts = lines.some(
+    (l, idx) =>
+      isItemLine(l) &&
+      (computed.lines[idx]?.discount_ht !== 0 ||
+        (Boolean(l.discount_type) && (Number(l.discount_value) || 0) > 0))
+  );
   const hasGlobalDiscount = computed.global_discount_ht !== 0;
+  const showVatCols = !isFranchise;
+  const tableColSpan = 4 + (hasLineDiscounts ? 1 : 0) + (showVatCols ? 2 : 0);
+
+  const bankHolder = (company.bank_account_holder || "").trim();
+  const bankIban = (company.iban || "").trim();
+  const bankBic = (company.bic || "").trim();
+  const showBankDetails = documentType === "invoice" && Boolean(bankHolder || bankIban || bankBic);
+
   const title = isCreditNote
     ? "AVOIR"
     : documentType === "quote"
@@ -93,22 +116,22 @@ export function DocumentPreview({
       style={{ minHeight: "600px" }}
     >
       {/* Header (60/40 grid, responsive) */}
-      <div className="grid grid-cols-1 sm:grid-cols-[60fr_40fr] gap-4 p-6 pb-5">
-        {/* Left: logo + company */}
-        <div className="flex items-start gap-3 min-w-0">
+      <div className="grid grid-cols-1 sm:grid-cols-[62fr_38fr] gap-4 p-6 pb-5">
+        {/* Left: logo (~x1.6) + company */}
+        <div className="flex items-start gap-4 min-w-0">
           {company.logo_url ? (
             <img
               src={company.logo_url}
               alt="Logo"
-              className="w-12 h-12 rounded-lg object-cover flex-shrink-0"
+              className="w-20 h-20 rounded-lg object-contain flex-shrink-0"
             />
           ) : (
-            <div className="w-12 h-12 rounded-lg bg-gray-200 flex items-center justify-center text-gray-500 text-xs font-bold flex-shrink-0">
+            <div className="w-20 h-20 rounded-lg bg-gray-200 flex items-center justify-center text-gray-500 text-sm font-bold flex-shrink-0">
               {displayName?.slice(0, 2).toUpperCase()}
             </div>
           )}
           <div className="min-w-0">
-            <p className="font-bold text-gray-900 truncate">{displayName}</p>
+            <p className="font-bold text-gray-900 break-words">{displayName}</p>
             {company.address && (
               <p className="text-xs text-gray-500 whitespace-pre-line" style={{ maxWidth: "240px" }}>
                 {company.address}
@@ -191,11 +214,11 @@ export function DocumentPreview({
         )}
       </div>
 
-      {/* Note (en haut du document, sous le bloc client et avant les lignes) */}
+      {/* Note du haut (sous le bloc client et avant les lignes) */}
       {note && (
         <div className="px-6 pb-4">
           <div className="rounded-lg bg-gray-50 border border-gray-200 px-3 py-2">
-            <p className="text-[11px] font-semibold text-gray-400 uppercase mb-0.5">
+            <p className="text-[11px] font-semibold text-gray-500 uppercase mb-0.5">
               Note
             </p>
             <p className="text-xs text-gray-700 whitespace-pre-line">{note}</p>
@@ -209,22 +232,25 @@ export function DocumentPreview({
           <thead>
             <tr className="border-b border-gray-200 text-left text-xs text-gray-500">
               <th className="py-2 font-semibold">Description</th>
-              <th className="py-2 font-semibold text-right w-14">Qté</th>
-              <th className="py-2 font-semibold text-right w-24">P.U. HT</th>
+              <th className="py-2 font-semibold text-right w-12">Qté</th>
+              <th className="py-2 font-semibold text-right w-20">P.U. HT</th>
               {hasLineDiscounts && (
-                <th className="py-2 font-semibold text-right w-24">Remise</th>
+                <th className="py-2 font-semibold text-right w-18">Remise</th>
               )}
-              {!isFranchise && (
-                <th className="py-2 font-semibold text-right w-16">TVA</th>
+              {showVatCols && (
+                <th className="py-2 font-semibold text-right w-14">TVA</th>
               )}
-              <th className="py-2 font-semibold text-right w-28">Total HT</th>
+              <th className="py-2 font-semibold text-right w-22">Total HT</th>
+              {showVatCols && (
+                <th className="py-2 font-semibold text-right w-22">Total TTC</th>
+              )}
             </tr>
           </thead>
           <tbody>
             {lines.length === 0 ? (
               <tr>
                 <td
-                  colSpan={4 + (hasLineDiscounts ? 1 : 0) + (!isFranchise ? 1 : 0)}
+                  colSpan={tableColSpan}
                   className="py-4 text-center text-gray-400 text-xs"
                 >
                   Aucune ligne
@@ -232,8 +258,35 @@ export function DocumentPreview({
               </tr>
             ) : (
               lines.map((l, i) => {
+                const lineType = normalizeLineType(l.line_type);
+                if (lineType === "section") {
+                  return (
+                    <tr key={i} className="border-b border-gray-200 bg-gray-100/90">
+                      <td
+                        colSpan={tableColSpan}
+                        className="py-2 px-2 text-xs font-bold uppercase tracking-wide text-gray-900"
+                      >
+                        {l.description}
+                      </td>
+                    </tr>
+                  );
+                }
+                if (lineType === "comment") {
+                  return (
+                    <tr key={i} className="border-b border-gray-100">
+                      <td
+                        colSpan={tableColSpan}
+                        className="py-2 px-2 text-xs text-gray-600 whitespace-pre-line italic"
+                      >
+                        {l.description}
+                      </td>
+                    </tr>
+                  );
+                }
+
                 const cLine = computeLineAmounts(
                   {
+                    line_type: "item",
                     quantity: Number(l.quantity) || 0,
                     unit_price: Number(l.unit_price) || 0,
                     vat_rate: l.vat_rate,
@@ -271,7 +324,7 @@ export function DocumentPreview({
                         {discountLabel}
                       </td>
                     )}
-                    {!isFranchise && (
+                    {showVatCols && (
                       <td className="py-2 text-right text-gray-600 tabular-nums text-xs">
                         {vatLabel}
                       </td>
@@ -279,6 +332,11 @@ export function DocumentPreview({
                     <td className="py-2 text-right text-gray-900 font-semibold tabular-nums">
                       {formatAmount(cLine.net_ht)}
                     </td>
+                    {showVatCols && (
+                      <td className="py-2 text-right text-gray-900 font-semibold tabular-nums">
+                        {formatAmount(cLine.net_ttc)}
+                      </td>
+                    )}
                   </tr>
                 );
               })
@@ -298,14 +356,14 @@ export function DocumentPreview({
           )}
           {hasLineDiscounts && (
             <div className="flex justify-between text-emerald-700 text-xs">
-              <span className="font-normal">Remises lignes</span>
+              <span className="font-normal">Remises sur lignes</span>
               <span className="tabular-nums">-{formatAmount(Math.abs(computed.line_discounts_ht))}</span>
             </div>
           )}
           {hasGlobalDiscount && (
-            <div className="flex justify-between text-emerald-700 text-xs">
-              <span className="font-normal">
-                Remise globale
+            <div className="flex justify-between text-emerald-700 text-xs font-medium">
+              <span>
+                Remise
                 {computed.global_discount_type === "percent" ? ` (${computed.global_discount_value}%)` : ""}
               </span>
               <span className="tabular-nums">-{formatAmount(Math.abs(computed.global_discount_ht))}</span>
@@ -340,6 +398,18 @@ export function DocumentPreview({
         </div>
       </div>
 
+      {/* Note de bas de document (sous les totaux, avant les conditions de règlement) */}
+      {footerNote && footerNote.trim() && (
+        <div className="px-6 pb-4">
+          <div className="rounded-lg bg-gray-50 border border-gray-200 px-3 py-2">
+            <p className="text-[11px] font-semibold text-gray-500 uppercase mb-0.5">
+              Note de bas de document
+            </p>
+            <p className="text-xs text-gray-700 whitespace-pre-line">{footerNote.trim()}</p>
+          </div>
+        </div>
+      )}
+
       {/* Payment terms & legal mentions */}
       <div className="px-6 pb-3 space-y-1">
         <p className="text-xs font-medium text-gray-600">
@@ -356,6 +426,20 @@ export function DocumentPreview({
           </>
         )}
       </div>
+
+      {/* Coordonnées bancaires (en bas des factures si renseignées) */}
+      {showBankDetails && (
+        <div className="px-6 pb-3">
+          <div className="rounded-lg bg-gray-50 border border-gray-200 px-3 py-2 text-xs text-gray-700 space-y-0.5">
+            <p className="text-[11px] font-semibold text-gray-500 uppercase">
+              Coordonnées bancaires (Virement)
+            </p>
+            {bankHolder && <p>Titulaire : <span className="font-medium text-gray-900">{bankHolder}</span></p>}
+            {bankIban && <p>IBAN : <span className="font-medium text-gray-900 tabular-nums">{formatIban(bankIban)}</span></p>}
+            {bankBic && <p>BIC : <span className="font-medium text-gray-900 tabular-nums">{bankBic.toUpperCase()}</span></p>}
+          </div>
+        </div>
+      )}
 
       {/* Footer */}
       {cleanedFooter && (

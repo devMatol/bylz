@@ -33,8 +33,18 @@ export const DEFAULT_PAYMENT_CONDITIONS = [
 ];
 
 export function formatIban(raw: string): string {
-  const cleaned = raw.replace(/\s/g, "").toUpperCase();
+  const cleaned = String(raw || "").replace(/\s/g, "").toUpperCase();
   return cleaned.replace(/(.{4})/g, "$1 ").trim();
+}
+
+export function normalizeIban(raw: string | null | undefined): string | null {
+  const cleaned = String(raw || "").replace(/\s+/g, "").toUpperCase();
+  return cleaned.length > 0 ? cleaned : null;
+}
+
+export function normalizeBic(raw: string | null | undefined): string | null {
+  const cleaned = String(raw || "").replace(/\s+/g, "").toUpperCase();
+  return cleaned.length > 0 ? cleaned : null;
 }
 
 export function isValidFrenchIban(iban: string): boolean {

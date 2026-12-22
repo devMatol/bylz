@@ -106,6 +106,7 @@ export interface FactPulseGlobalDiscount {
 }
 
 export interface FactPulseLineInput {
+  line_type?: "item" | "section" | "comment" | string | null;
   quantity: number;
   unitPrice: number;
   vatRate?: number;
@@ -149,6 +150,9 @@ export function computeFactPulseDiscountsAndTotals(
   const bucketMap = new Map<number, number>();
 
   for (const l of lines) {
+    if (l.line_type === "section" || l.line_type === "comment") {
+      continue;
+    }
     const qty = Number(l.quantity) || 0;
     const pu = Number(l.unitPrice) || 0;
     const gHt = round2(qty * pu);

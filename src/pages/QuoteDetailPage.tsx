@@ -220,6 +220,7 @@ export function QuoteDetailPage() {
             validityDate={quote.validity_date}
             paymentTerms={quote.payment_terms}
             note={quote.note}
+            footerNote={quote.footer_note}
             lines={lines}
             discountType={quote.discount_type ?? null}
             discountValue={Number(quote.discount_value) || 0}

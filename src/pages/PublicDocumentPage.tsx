@@ -20,7 +20,14 @@ import { sendQuoteSignedNotification } from "../lib/emailNotifier";
 import { Button } from "../components/ui/Button";
 import { SignatureModal } from "../components/documents/SignatureModal";
 import { formatAmount } from "../lib/utils";
-import { computeDocumentTotals, computeLineAmounts, type DiscountType } from "../lib/pricing";
+import { formatIban } from "../lib/onboarding";
+import {
+  computeDocumentTotals,
+  computeLineAmounts,
+  isItemLine,
+  normalizeLineType,
+  type DiscountType,
+} from "../lib/pricing";
 import { formatDateLong } from "../lib/date";
 import { downloadPdf } from "../lib/api";
 import { SEO } from "../components/seo/SEO";
@@ -37,6 +44,7 @@ interface PublicDocData {
   total_vat: number;
   total_ttc: number;
   note: string | null;
+  footer_note?: string | null;
   stripe_payment_link: string | null;
   signature_data: SignatureData | null;
   public_token: string;
@@ -48,6 +56,9 @@ interface PublicDocData {
     logo_url: string | null;
     invoice_footer: string | null;
     accent_color: string | null;
+    iban?: string | null;
+    bic?: string | null;
+    bank_account_holder?: string | null;
     user_id: string;
     plan: string;
   };
@@ -58,6 +69,7 @@ interface PublicDocData {
     siret: string | null;
   };
   lines: Array<{
+    line_type?: "item" | "section" | "comment";
     description: string;
     quantity: number;
     unit_price: number;
@@ -136,6 +148,7 @@ export function PublicDocumentPage() {
           total_vat: d.total_vat,
           total_ttc: d.total_ttc,
           note: d.note,
+          footer_note: d.footer_note ?? null,
           stripe_payment_link: d.stripe_payment_link ?? null,
           signature_data: (d.signature_data as SignatureData | null) || null,
           public_token: token,
@@ -239,9 +252,9 @@ export function PublicDocumentPage() {
       <div className="w-full max-w-4xl flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-slate-800 pb-4 mb-6">
         <div className="flex items-center space-x-3">
           {doc.company.logo_url ? (
-            <img src={doc.company.logo_url} alt="Logo" className="h-9 object-contain rounded" />
+            <img src={doc.company.logo_url} alt="Logo" className="h-14 object-contain rounded" />
           ) : (
-            <div className="w-9 h-9 rounded-lg bg-primary/20 flex items-center justify-center text-primary font-black">
+            <div className="w-14 h-14 rounded-lg bg-primary/20 flex items-center justify-center text-primary font-black">
               {doc.company.legal_name.charAt(0)}
             </div>
           )}
@@ -340,7 +353,7 @@ export function PublicDocumentPage() {
               <img
                 src={doc.company.logo_url}
                 alt="Logo entreprise"
-                className="w-12 h-12 object-contain rounded-xl bg-white p-1 mb-2 border border-slate-700 shadow-sm"
+                className="w-20 h-20 object-contain rounded-xl bg-white p-1.5 mb-2 border border-slate-700 shadow-sm"
               />
             )}
             <p className="text-xs font-bold text-slate-400 uppercase">Émetteur</p>
@@ -388,6 +401,7 @@ export function PublicDocumentPage() {
           const globalDiscountValue = Number((doc as any).discount_value) || 0;
           const computed = computeDocumentTotals(
             doc.lines.map((l: any) => ({
+              line_type: normalizeLineType(l.line_type),
               quantity: Number(l.quantity) || 0,
               unit_price: Number(l.unit_price) || 0,
               vat_rate: l.vat_rate,
@@ -397,8 +411,14 @@ export function PublicDocumentPage() {
             vatRegime,
             { discount_type: globalDiscountType, discount_value: globalDiscountValue }
           );
-          const hasLineDiscounts = computed.lines.some((l) => l.discount_ht !== 0);
+          const hasLineDiscounts = doc.lines.some(
+            (l: any, idx: number) =>
+              isItemLine(l) &&
+              (computed.lines[idx]?.discount_ht !== 0 ||
+                (Boolean(l.discount_type) && (Number(l.discount_value) || 0) > 0))
+          );
           const hasGlobalDiscount = computed.global_discount_ht !== 0;
+          const tableColSpan = 4 + (hasLineDiscounts ? 1 : 0) + (showVatCol ? 2 : 0);
 
           return (
             <>
@@ -412,12 +432,34 @@ export function PublicDocumentPage() {
                       {hasLineDiscounts && <th className="py-3 px-2 font-bold text-right">Remise</th>}
                       {showVatCol && <th className="py-3 px-2 font-bold text-right">TVA</th>}
                       <th className="py-3 px-2 font-bold text-right">Total HT</th>
+                      {showVatCol && <th className="py-3 px-2 font-bold text-right">Total TTC</th>}
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-800/60">
                     {doc.lines.map((line: any, idx: number) => {
+                      const lineType = normalizeLineType(line.line_type);
+                      if (lineType === "section") {
+                        return (
+                          <tr key={idx} className="bg-slate-800/60">
+                            <td colSpan={tableColSpan} className="py-2.5 px-2 text-xs font-bold uppercase tracking-wide text-white">
+                              {line.description}
+                            </td>
+                          </tr>
+                        );
+                      }
+                      if (lineType === "comment") {
+                        return (
+                          <tr key={idx}>
+                            <td colSpan={tableColSpan} className="py-2.5 px-2 text-xs text-slate-300 italic whitespace-pre-line">
+                              {line.description}
+                            </td>
+                          </tr>
+                        );
+                      }
+
                       const cLine = computeLineAmounts(
                         {
+                          line_type: "item",
                           quantity: Number(line.quantity) || 0,
                           unit_price: Number(line.unit_price) || 0,
                           vat_rate: line.vat_rate,
@@ -447,7 +489,10 @@ export function PublicDocumentPage() {
                           {showVatCol && (
                             <td className="py-3 px-2 text-right text-slate-300 tabular-nums">{vatLabel}</td>
                           )}
-                          <td className="py-3 px-2 text-right font-bold">{formatAmount(cLine.net_ht)}</td>
+                          <td className="py-3 px-2 text-right font-bold tabular-nums">{formatAmount(cLine.net_ht)}</td>
+                          {showVatCol && (
+                            <td className="py-3 px-2 text-right font-bold text-primary tabular-nums">{formatAmount(cLine.net_ttc)}</td>
+                          )}
                         </tr>
                       );
                     })}
@@ -457,7 +502,13 @@ export function PublicDocumentPage() {
 
               {/* Totals */}
               <div className="flex flex-col sm:flex-row justify-between items-start sm:items-end gap-6 pt-4 border-t border-slate-800">
-                <div className="text-xs text-slate-400 max-w-sm space-y-1">
+                <div className="text-xs text-slate-400 max-w-sm space-y-2">
+                  {doc.footer_note && doc.footer_note.trim() && (
+                    <div className="bg-slate-950/60 rounded-xl p-3 border border-slate-800/80 mb-2">
+                      <p className="text-[11px] font-bold text-slate-400 uppercase mb-1">Note de bas de document</p>
+                      <p className="text-xs text-slate-200 whitespace-pre-line">{doc.footer_note.trim()}</p>
+                    </div>
+                  )}
                   <p className="font-bold text-slate-300">Mentions Légales & Conditions :</p>
                   {(doc as any).payment_terms && (
                     <p className="text-[11px] text-slate-300">
@@ -491,14 +542,14 @@ export function PublicDocumentPage() {
                   )}
                   {hasLineDiscounts && (
                     <div className="flex justify-between text-emerald-400">
-                      <span>Remises lignes :</span>
+                      <span>Remises sur lignes :</span>
                       <span>-{formatAmount(Math.abs(computed.line_discounts_ht))}</span>
                     </div>
                   )}
                   {hasGlobalDiscount && (
-                    <div className="flex justify-between text-emerald-400">
+                    <div className="flex justify-between text-emerald-400 font-semibold">
                       <span>
-                        Remise globale
+                        Remise
                         {computed.global_discount_type === "percent" ? ` (${computed.global_discount_value}%)` : ""} :
                       </span>
                       <span>-{formatAmount(Math.abs(computed.global_discount_ht))}</span>
@@ -565,8 +616,10 @@ export function PublicDocumentPage() {
               ) : (
                 <div className="text-xs text-slate-300 space-y-2 pt-1">
                   <p>Veuillez effectuer votre virement bancaire sur le compte de l'entreprise :</p>
-                  <div className="bg-slate-900 p-3 rounded-lg border border-slate-800 text-[11px] text-slate-200">
-                    <p>Titulaire : {doc.company.legal_name}</p>
+                  <div className="bg-slate-900 p-3 rounded-lg border border-slate-800 text-[11px] text-slate-200 space-y-0.5">
+                    <p>Titulaire : {doc.company.bank_account_holder || doc.company.legal_name}</p>
+                    {doc.company.iban && <p>IBAN : {formatIban(doc.company.iban)}</p>}
+                    {doc.company.bic && <p>BIC : {doc.company.bic.toUpperCase()}</p>}
                     <p>Référence à rappeler : {doc.number}</p>
                   </div>
                 </div>

@@ -415,6 +415,7 @@ export function InvoiceDetailPage() {
             dueDate={invoice.due_date}
             paymentTerms={invoice.payment_terms}
             note={invoice.note}
+            footerNote={invoice.footer_note}
             lines={lines}
             discountType={invoice.discount_type ?? null}
             discountValue={Number(invoice.discount_value) || 0}

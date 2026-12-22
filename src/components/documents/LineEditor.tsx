@@ -1,9 +1,9 @@
 import { useState, useRef, useEffect, type KeyboardEvent } from "react";
-import { Plus, Trash2, GripVertical, Search } from "lucide-react";
+import { Plus, Trash2, GripVertical, Search, Heading2, MessageSquareText } from "lucide-react";
 import { cn } from "../../lib/utils";
-import type { CatalogItem, ItemNature, VatRegime } from "../../types/database";
+import type { CatalogItem, ItemNature, LineType, VatRegime } from "../../types/database";
 import type { LineInput, DiscountType } from "../../lib/api";
-import { computeLineAmounts } from "../../lib/pricing";
+import { computeLineAmounts, isItemLine, normalizeLineType } from "../../lib/pricing";
 import { formatAmount } from "../../lib/utils";
 import { DecimalInput } from "../ui/DecimalInput";
 
@@ -31,16 +31,22 @@ export function LineEditor({
     onChange(lines.map((l, i) => (i === idx ? { ...l, ...patch } : l)));
   }
   function remove(idx: number) {
-    onChange(lines.filter((_, i) => i !== idx));
+    onChange(
+      lines
+        .filter((_, i) => i !== idx)
+        .map((l, i) => ({ ...l, position: i }))
+    );
   }
-  function add() {
+  function add(lineType: LineType = "item") {
     onChange([
       ...lines,
       {
+        line_type: lineType,
+        catalog_item_id: null,
         description: "",
-        quantity: 1,
+        quantity: lineType === "item" ? 1 : 0,
         unit_price: 0,
-        vat_rate: showVat ? 20 : 0,
+        vat_rate: lineType === "item" ? (showVat ? 20 : 0) : 0,
         discount_type: null,
         discount_value: 0,
         nature: "service",
@@ -59,12 +65,12 @@ export function LineEditor({
   return (
     <div className="flex flex-col">
       {/* Header row (desktop full-width xl only, >=1280px, skipped when compact) */}
-      {!compact && (
+      {!compact && lines.some(isItemLine) && (
         <div
           className={cn(
-            "hidden xl:grid w-full gap-2 px-1 pb-2 text-xs font-semibold text-muted uppercase tracking-wide",
+            "hidden xl:grid w-full gap-1.5 px-1 pb-2 text-xs font-semibold text-muted uppercase tracking-wide",
             showVat
-              ? "grid-cols-[18px_minmax(150px,1fr)_56px_84px_104px_64px_72px_84px_24px]"
+              ? "grid-cols-[18px_minmax(140px,1fr)_52px_80px_98px_60px_68px_76px_76px_24px]"
               : "grid-cols-[18px_minmax(160px,1fr)_58px_88px_108px_74px_88px_24px]"
           )}
           style={{ letterSpacing: "0.04em" }}
@@ -77,34 +83,167 @@ export function LineEditor({
           {showVat && <span className="text-center">TVA</span>}
           <span className="text-center">Nature</span>
           <span className="text-right">Total HT</span>
+          {showVat && <span className="text-right">Total TTC</span>}
           <span />
         </div>
       )}
 
-      {lines.map((line, idx) => (
-        <LineRow
-          key={idx}
-          line={line}
-          catalog={catalog}
-          allowNegativePrice={allowNegativePrice}
-          compact={compact}
-          vatRegime={vatRegime}
-          onChange={(patch) => update(idx, patch)}
-          onRemove={() => remove(idx)}
-          onUp={() => move(idx, -1)}
-          onDown={() => move(idx, 1)}
-          canUp={idx > 0}
-          canDown={idx < lines.length - 1}
-        />
-      ))}
+      {lines.map((line, idx) => {
+        const lineType = normalizeLineType(line.line_type);
+        if (lineType !== "item") {
+          return (
+            <RubriqueRow
+              key={idx}
+              line={line}
+              lineType={lineType}
+              onChange={(patch) => update(idx, patch)}
+              onRemove={() => remove(idx)}
+              onUp={() => move(idx, -1)}
+              onDown={() => move(idx, 1)}
+              canUp={idx > 0}
+              canDown={idx < lines.length - 1}
+            />
+          );
+        }
+
+        return (
+          <LineRow
+            key={idx}
+            line={line}
+            catalog={catalog}
+            allowNegativePrice={allowNegativePrice}
+            compact={compact}
+            vatRegime={vatRegime}
+            onChange={(patch) => update(idx, patch)}
+            onRemove={() => remove(idx)}
+            onUp={() => move(idx, -1)}
+            onDown={() => move(idx, 1)}
+            canUp={idx > 0}
+            canDown={idx < lines.length - 1}
+          />
+        );
+      })}
+
+      <div className="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-2">
+        <button
+          type="button"
+          onClick={() => add("item")}
+          className="border-2 border-dashed border-border rounded-card py-2.5 px-3 text-sm text-text hover:border-primary/50 hover:text-primary transition-colors flex items-center justify-center gap-2 font-medium"
+        >
+          <Plus className="w-4 h-4" />
+          Ajouter une ligne
+        </button>
+        <button
+          type="button"
+          onClick={() => add("section")}
+          className="border border-dashed border-border rounded-card py-2.5 px-3 text-sm text-muted hover:border-primary/50 hover:text-primary transition-colors flex items-center justify-center gap-2"
+        >
+          <Heading2 className="w-4 h-4" />
+          Titre de section
+        </button>
+        <button
+          type="button"
+          onClick={() => add("comment")}
+          className="border border-dashed border-border rounded-card py-2.5 px-3 text-sm text-muted hover:border-primary/50 hover:text-primary transition-colors flex items-center justify-center gap-2"
+        >
+          <MessageSquareText className="w-4 h-4" />
+          Commentaire
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function RubriqueRow({
+  line,
+  lineType,
+  onChange,
+  onRemove,
+  onUp,
+  onDown,
+  canUp,
+  canDown,
+}: {
+  line: LineInput;
+  lineType: "section" | "comment";
+  onChange: (patch: Partial<LineInput>) => void;
+  onRemove: () => void;
+  onUp: () => void;
+  onDown: () => void;
+  canUp: boolean;
+  canDown: boolean;
+}) {
+  const isSection = lineType === "section";
+  return (
+    <div
+      className={cn(
+        "flex items-start gap-2.5 py-3 px-2 border-t border-border",
+        isSection ? "bg-surface-hover/50" : "bg-bg/40"
+      )}
+    >
+      <div className="flex flex-col items-center gap-0.5 pt-1 shrink-0">
+        <button
+          type="button"
+          onClick={onUp}
+          disabled={!canUp}
+          className="text-muted hover:text-text disabled:opacity-30 transition-colors"
+          aria-label="Monter"
+        >
+          <GripVertical className="w-3.5 h-3.5 rotate-180" />
+        </button>
+        <button
+          type="button"
+          onClick={onDown}
+          disabled={!canDown}
+          className="text-muted hover:text-text disabled:opacity-30 transition-colors"
+          aria-label="Descendre"
+        >
+          <GripVertical className="w-3.5 h-3.5" />
+        </button>
+      </div>
+
+      <div className="flex-1 min-w-0 flex flex-col gap-1.5">
+        <div className="flex items-center gap-2">
+          <span
+            className={cn(
+              "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold",
+              isSection
+                ? "bg-primary/15 text-primary"
+                : "bg-surface-hover text-muted border border-border"
+            )}
+          >
+            {isSection ? <Heading2 className="w-3 h-3" /> : <MessageSquareText className="w-3 h-3" />}
+            {isSection ? "Titre de section" : "Commentaire"}
+          </span>
+          <span className="text-[11px] text-muted">Texte libre (exclu des totaux et de la TVA)</span>
+        </div>
+
+        {isSection ? (
+          <input
+            type="text"
+            value={line.description}
+            onChange={(e) => onChange({ description: e.target.value })}
+            placeholder="Ex : Main d'oeuvre et diagnostic"
+            className="w-full h-9 rounded bg-bg border border-border px-3 text-sm font-semibold text-text placeholder:text-muted input-focus"
+          />
+        ) : (
+          <textarea
+            rows={2}
+            value={line.description}
+            onChange={(e) => onChange({ description: e.target.value })}
+            placeholder="Commentaire libre affiché dans le document…"
+            className="w-full rounded bg-bg border border-border px-3 py-2 text-sm text-text placeholder:text-muted input-focus resize-y"
+          />
+        )}
+      </div>
 
       <button
         type="button"
-        onClick={add}
-        className="mt-3 border-2 border-dashed border-border rounded-card py-3 text-sm text-muted hover:border-primary/40 hover:text-primary transition-colors flex items-center justify-center gap-2"
+        onClick={onRemove}
+        className="text-muted hover:text-danger transition-colors flex items-center justify-center pt-2 shrink-0"
+        aria-label="Supprimer la rubrique"
       >
-        <Plus className="w-4 h-4" />
-        Ajouter une ligne
+        <Trash2 className="w-4 h-4" />
       </button>
     </div>
   );
@@ -144,6 +283,7 @@ function LineRow({
   const showVat = vatRegime === "vat";
   const computed = computeLineAmounts(line, vatRegime);
   const total = computed.net_ht;
+  const totalTtc = computed.net_ttc;
   const activeDiscountType: DiscountType = line.discount_type === "amount" ? "amount" : "percent";
   const discountVal = Number(line.discount_value) || 0;
 
@@ -169,6 +309,7 @@ function LineRow({
 
   function selectCatalogItem(c: CatalogItem) {
     onChange({
+      line_type: "item",
       catalog_item_id: c.id,
       description: c.description,
       unit_price: Number(c.unit_price),
@@ -192,9 +333,9 @@ function LineRow({
       {!compact && (
       <div
         className={cn(
-          "hidden xl:grid w-full gap-2 items-center py-4 border-t border-border",
+          "hidden xl:grid w-full gap-1.5 items-center py-4 border-t border-border",
           showVat
-            ? "grid-cols-[18px_minmax(150px,1fr)_56px_84px_104px_64px_72px_84px_24px]"
+            ? "grid-cols-[18px_minmax(140px,1fr)_52px_80px_98px_60px_68px_76px_76px_24px]"
             : "grid-cols-[18px_minmax(160px,1fr)_58px_88px_108px_74px_88px_24px]"
         )}
       >
@@ -341,15 +482,27 @@ function LineRow({
         {/* Nature badge */}
         <NatureBadge nature={line.nature} locked={!!line.catalog_item_id} onChange={(n) => onChange({ nature: n })} />
 
-        {/* Total */}
+        {/* Total HT */}
         <span
           className={cn(
-            "text-sm tabular-nums text-right font-semibold overflow-hidden text-ellipsis whitespace-nowrap",
+            "text-xs tabular-nums text-right font-semibold overflow-hidden text-ellipsis whitespace-nowrap",
             total > 0 ? "text-text" : "text-muted"
           )}
         >
           {formatAmount(total)}
         </span>
+
+        {/* Total TTC (si assujetti) */}
+        {showVat && (
+          <span
+            className={cn(
+              "text-xs tabular-nums text-right font-semibold overflow-hidden text-ellipsis whitespace-nowrap",
+              totalTtc > 0 ? "text-primary" : "text-muted"
+            )}
+          >
+            {formatAmount(totalTtc)}
+          </span>
+        )}
 
         {/* Delete */}
         <button
@@ -494,6 +647,18 @@ function LineRow({
               {formatAmount(total)}
             </span>
           </MobileField>
+          {showVat && (
+            <MobileField label="Total TTC">
+              <span
+                className={cn(
+                  "h-9 flex items-center justify-end text-sm tabular-nums font-semibold",
+                  totalTtc > 0 ? "text-primary" : "text-muted"
+                )}
+              >
+                {formatAmount(totalTtc)}
+              </span>
+            </MobileField>
+          )}
         </div>
 
         <div className="flex justify-between items-center">
