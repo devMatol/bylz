@@ -28,32 +28,15 @@ ALTER TABLE public.quote_lines
 ALTER TABLE public.invoice_lines
   ADD COLUMN IF NOT EXISTS line_type text NOT NULL DEFAULT 'item';
 
--- Remplacer les contraintes CHECK existantes de quantité / prix / type de ligne
+-- Remplacer explicitement les contraintes CHECK de quantité et prix sur quote_lines et invoice_lines
 -- afin de permettre aux rubriques ('section', 'comment') de ne porter ni quantité ni prix,
--- tout en gardant les garde-fous stricts (quantity > 0, unit_price >= 0 sur devis) pour les lignes 'item'.
-DO $$
-DECLARE
-  r record;
-BEGIN
-  FOR r IN
-    SELECT c.conname, t.relname
-    FROM pg_constraint c
-    JOIN pg_class t ON t.oid = c.conrelid
-    JOIN pg_namespace n ON n.oid = t.relnamespace
-    WHERE n.nspname = 'public'
-      AND t.relname IN ('quote_lines', 'invoice_lines')
-      AND c.contype = 'c'
-      AND (
-        pg_get_constraintdef(c.oid) ILIKE '%quantity%'
-        OR pg_get_constraintdef(c.oid) ILIKE '%unit_price%'
-        OR pg_get_constraintdef(c.oid) ILIKE '%line_type%'
-      )
-  LOOP
-    EXECUTE format('ALTER TABLE public.%I DROP CONSTRAINT %I', r.relname, r.conname);
-  END LOOP;
-END $$;
+-- tout en conservant exactement les règles existantes pour les lignes 'item' (avoirs négatifs inclus).
+ALTER TABLE public.quote_lines
+  DROP CONSTRAINT IF EXISTS quote_lines_quantity_check,
+  DROP CONSTRAINT IF EXISTS quote_lines_unit_price_check;
 
 ALTER TABLE public.quote_lines
+  DROP CONSTRAINT IF EXISTS quote_lines_line_type_check,
   ADD CONSTRAINT quote_lines_line_type_check
     CHECK (line_type IN ('item', 'section', 'comment')),
   ADD CONSTRAINT quote_lines_quantity_check
@@ -62,10 +45,17 @@ ALTER TABLE public.quote_lines
     CHECK ((line_type IN ('section', 'comment') AND unit_price = 0) OR (line_type = 'item' AND unit_price >= 0));
 
 ALTER TABLE public.invoice_lines
+  DROP CONSTRAINT IF EXISTS invoice_lines_quantity_check,
+  DROP CONSTRAINT IF EXISTS invoice_lines_unit_price_check;
+
+ALTER TABLE public.invoice_lines
+  DROP CONSTRAINT IF EXISTS invoice_lines_line_type_check,
   ADD CONSTRAINT invoice_lines_line_type_check
     CHECK (line_type IN ('item', 'section', 'comment')),
   ADD CONSTRAINT invoice_lines_quantity_check
-    CHECK ((line_type IN ('section', 'comment') AND quantity >= 0) OR (line_type = 'item' AND quantity > 0));
+    CHECK ((line_type IN ('section', 'comment') AND quantity >= 0) OR (line_type = 'item' AND quantity > 0)),
+  ADD CONSTRAINT invoice_lines_unit_price_check
+    CHECK ((line_type IN ('section', 'comment') AND unit_price = 0) OR (line_type = 'item' AND unit_price >= (-999999.99)::numeric));
 
 -- ============================================================================
 -- 4. Mise à jour des RPCs replace_invoice_lines & replace_quote_lines (support line_type)
@@ -167,7 +157,7 @@ END;
 $$;
 
 REVOKE ALL ON FUNCTION public.replace_invoice_lines(uuid, jsonb) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.replace_invoice_lines(uuid, jsonb) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.replace_invoice_lines(uuid, jsonb) TO authenticated, service_role;
 
 CREATE OR REPLACE FUNCTION public.replace_quote_lines(
   p_quote_id uuid,
@@ -261,7 +251,7 @@ END;
 $$;
 
 REVOKE ALL ON FUNCTION public.replace_quote_lines(uuid, jsonb) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.replace_quote_lines(uuid, jsonb) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.replace_quote_lines(uuid, jsonb) TO authenticated, service_role;
 
 -- ============================================================================
 -- 5. Exclusion des rubriques ('section', 'comment') dans compute_invoice_totals_server()
@@ -462,7 +452,7 @@ END;
 $$;
 
 REVOKE ALL ON FUNCTION public.compute_invoice_totals_server(uuid) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.compute_invoice_totals_server(uuid) TO authenticated;
+GRANT EXECUTE ON FUNCTION public.compute_invoice_totals_server(uuid) TO authenticated, service_role;
 
 -- ============================================================================
 -- 6. Snapshot légal enrichi (line_type, footer_note, iban/bic/bank_account_holder)
@@ -609,7 +599,9 @@ BEGIN
         'siren', v_client.siren,
         'siret', v_client.siret,
         'vat_number', v_client.vat_number,
-        'address', v_client.address
+        'address', v_client.address,
+        'postal_code', v_client.postal_code,
+        'city', v_client.city
       ),
       'lines', v_lines,
       'totals', jsonb_build_object(

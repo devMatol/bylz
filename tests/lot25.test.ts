@@ -273,6 +273,7 @@ test("Lot 25 - Migration SQL (PGlite) : colonnes additives, rubriques, immutabil
   await db.exec(`
     DO $$ BEGIN CREATE ROLE anon; EXCEPTION WHEN duplicate_object THEN null; END $$;
     DO $$ BEGIN CREATE ROLE authenticated; EXCEPTION WHEN duplicate_object THEN null; END $$;
+    DO $$ BEGIN CREATE ROLE service_role; EXCEPTION WHEN duplicate_object THEN null; END $$;
     CREATE SCHEMA IF NOT EXISTS auth;
     CREATE OR REPLACE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$
       SELECT '00000000-0000-0000-0000-000000000001'::uuid;
@@ -391,8 +392,8 @@ test("Lot 25 - Migration SQL (PGlite) : colonnes additives, rubriques, immutabil
       invoice_id uuid NOT NULL REFERENCES public.invoices(id) ON DELETE CASCADE,
       catalog_item_id uuid,
       description text NOT NULL,
-      quantity numeric NOT NULL CHECK (quantity > 0),
-      unit_price numeric NOT NULL,
+      quantity numeric NOT NULL CONSTRAINT invoice_lines_quantity_check CHECK (quantity > 0),
+      unit_price numeric NOT NULL CONSTRAINT invoice_lines_unit_price_check CHECK (unit_price >= '-999999.99'::numeric),
       nature public.item_nature NOT NULL DEFAULT 'service',
       position integer NOT NULL DEFAULT 0,
       vat_rate numeric DEFAULT 0,
@@ -464,6 +465,30 @@ test("Lot 25 - Migration SQL (PGlite) : colonnes additives, rubriques, immutabil
     /invoice_lines_quantity_check/
   );
 
+  // Règle unit_price prod conservée sur invoice_lines : avoir négatif (-50) autorisé sur 'item', < -999999.99 refusé, et rubrique avec prix != 0 refusée
+  await assert.rejects(
+    db.query(
+      `INSERT INTO public.invoice_lines (invoice_id, line_type, description, quantity, unit_price) VALUES ($1, 'item', 'Trop negatif', 1, -1000000)`,
+      ["30000000-0000-0000-0000-000000000001"]
+    ),
+    /invoice_lines_unit_price_check/
+  );
+  await assert.rejects(
+    db.query(
+      `INSERT INTO public.invoice_lines (invoice_id, line_type, description, quantity, unit_price) VALUES ($1, 'section', 'Section prix', 0, 10)`,
+      ["30000000-0000-0000-0000-000000000001"]
+    ),
+    /invoice_lines_unit_price_check/
+  );
+  await db.query(
+    `INSERT INTO public.invoice_lines (invoice_id, line_type, description, quantity, unit_price) VALUES ($1, 'item', 'Avoir OK', 1, -50)`,
+    ["30000000-0000-0000-0000-000000000001"]
+  );
+  await db.query(
+    `DELETE FROM public.invoice_lines WHERE invoice_id = $1 AND description = 'Avoir OK'`,
+    ["30000000-0000-0000-0000-000000000001"]
+  );
+
   const calc = await db.query(
     `SELECT * FROM public.compute_invoice_totals_server('30000000-0000-0000-0000-000000000001'::uuid)`
   );
@@ -492,6 +517,8 @@ test("Lot 25 - Migration SQL (PGlite) : colonnes additives, rubriques, immutabil
   assert.equal(snap.seller.iban, "FR7630006000011234567890189");
   assert.equal(snap.seller.bic, "AGRIFRPP");
   assert.equal(snap.seller.bank_account_holder, "MON AUTO SARL");
+  assert.equal(snap.buyer.postal_code, "33000");
+  assert.equal(snap.buyer.city, "Bordeaux");
   assert.equal(snap.lines.length, 4);
   assert.equal(snap.lines[0].line_type, "section");
   assert.equal(snap.lines[1].line_type, "item");
