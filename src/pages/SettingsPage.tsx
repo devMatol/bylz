@@ -60,7 +60,13 @@ import { BankSyncSection } from "../components/settings/BankSyncSection";
 import { PushNotificationToggle } from "../components/pwa/PushNotificationToggle";
 import { WhatsAppCopilotSection } from "../components/settings/WhatsAppCopilotSection";
 import { canUseFeature, type FeatureKey } from "../lib/planLimits";
-import { ACCENT_COLORS, deduceStructureFromJuridique } from "../lib/onboarding";
+import {
+  ACCENT_COLORS,
+  deduceStructureFromJuridique,
+  formatIban,
+  normalizeIban,
+  normalizeBic,
+} from "../lib/onboarding";
 import { lookupCompanyBySiretOrSiren } from "../lib/siretLookup";
 import {
   isSocietyStructure,
@@ -142,6 +148,11 @@ export function SettingsPage() {
   const [savingCompany, setSavingCompany] = useState(false);
   const [searchingSiret, setSearchingSiret] = useState(false);
 
+  const [bankAccountHolder, setBankAccountHolder] = useState("");
+  const [iban, setIban] = useState("");
+  const [bic, setBic] = useState("");
+  const [savingBank, setSavingBank] = useState(false);
+
   const [logoUrl, setLogoUrl] = useState("");
   const [accentColor, setAccentColor] = useState("#2563EB");
   const [invoiceFooter, setInvoiceFooter] = useState("");
@@ -188,6 +199,9 @@ export function SettingsPage() {
       setVatRegime(company.vat_regime || "franchise");
       setVatOption(company.vat_option || "non_renseigne");
       setPreviousCa((company.previous_ca || 0).toString());
+      setBankAccountHolder(company.bank_account_holder || company.legal_name || "");
+      setIban(formatIban(company.iban || ""));
+      setBic((company.bic || "").toUpperCase());
       setLogoUrl(company.logo_url || "");
       setAccentColor(company.accent_color && company.accent_color !== "#7C6FE0" ? company.accent_color : "#2563EB");
       setInvoiceFooter(company.invoice_footer || "");
@@ -342,6 +356,29 @@ export function SettingsPage() {
       toast(err.message || "Erreur lors de la sauvegarde.", "danger");
     } finally {
       setSavingCompany(false);
+    }
+  };
+
+  const handleSaveBankDetails = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!company) return;
+    setSavingBank(true);
+    try {
+      const { error } = await supabase
+        .from("companies")
+        .update({
+          iban: normalizeIban(iban),
+          bic: normalizeBic(bic),
+          bank_account_holder: bankAccountHolder.trim() || null,
+        })
+        .eq("id", company.id);
+      if (error) throw error;
+      toast("Coordonnées bancaires enregistrées !", "success");
+      await refreshProfile();
+    } catch (err: any) {
+      toast(err.message || "Erreur lors de l'enregistrement du RIB.", "danger");
+    } finally {
+      setSavingBank(false);
     }
   };
 
@@ -647,6 +684,47 @@ export function SettingsPage() {
               </form>
             </Card>
 
+            <Card id="bank-rib" className="p-6 space-y-4">
+              <div>
+                <h3 className="text-base font-bold text-text flex items-center gap-2">
+                  <Landmark className="w-5 h-5 text-brand-primary" />
+                  <span>Coordonnées bancaires (RIB)</span>
+                </h3>
+                <p className="text-xs text-muted mt-1">
+                  Ces informations s'affichent automatiquement en bas de vos factures si elles sont renseignées.
+                </p>
+              </div>
+              <form onSubmit={handleSaveBankDetails} className="space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <Input
+                    label="Titulaire du compte"
+                    placeholder="ex : SARL MON AUTO"
+                    value={bankAccountHolder}
+                    onChange={(e) => setBankAccountHolder(e.target.value)}
+                  />
+                  <Input
+                    label="IBAN"
+                    placeholder="FR76 3000 4010 7300 0102 7802 264"
+                    value={iban}
+                    onChange={(e) => setIban(formatIban(e.target.value))}
+                  />
+                  <Input
+                    label="BIC"
+                    placeholder="BNPAFRPPXXX"
+                    value={bic}
+                    onChange={(e) => setBic(e.target.value.replace(/\s+/g, "").toUpperCase())}
+                    maxLength={11}
+                  />
+                </div>
+                <div className="flex justify-end">
+                  <Button type="submit" variant="primary" disabled={savingBank}>
+                    {savingBank ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
+                    Sauvegarder le RIB
+                  </Button>
+                </div>
+              </form>
+            </Card>
+
             <Card className="p-6 space-y-6">
               <div>
                 <h3 className="text-base font-bold text-text flex items-center gap-2">
@@ -807,11 +885,11 @@ export function SettingsPage() {
                             <img
                               src={logoUrl}
                               alt="Logo preview"
-                              className="w-9 h-9 object-contain rounded-lg border border-slate-200 bg-white p-0.5"
+                              className="w-14 h-14 object-contain rounded-lg border border-slate-200 bg-white p-0.5"
                             />
                           ) : (
                             <div
-                              className="w-9 h-9 rounded-lg flex items-center justify-center text-white text-xs font-bold"
+                              className="w-14 h-14 rounded-lg flex items-center justify-center text-white text-sm font-bold"
                               style={{ backgroundColor: accentColor }}
                             >
                               {(commercialName || legalName || "B").slice(0, 2).toUpperCase()}

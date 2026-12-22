@@ -5,6 +5,8 @@ import {
   computeDocumentTotals,
   resolveLineVatRate,
   normalizeDiscountType,
+  normalizeLineType,
+  isItemLine,
   type DiscountType,
   type GlobalDiscountInput,
   type ComputedTotals,
@@ -13,6 +15,8 @@ export {
   computeDocumentTotals,
   resolveLineVatRate,
   normalizeDiscountType,
+  normalizeLineType,
+  isItemLine,
   type DiscountType,
   type GlobalDiscountInput,
   type ComputedTotals,
@@ -35,6 +39,7 @@ import type {
   QuoteStatus,
   InvoiceStatus,
   ItemNature,
+  LineType,
   ClientType,
   PaymentMethod,
   ActivityType,
@@ -67,6 +72,7 @@ export interface ClientWithStats extends Client {
 export interface LineInput {
   id?: string;
   catalog_item_id?: string | null;
+  line_type?: LineType;
   description: string;
   quantity: number;
   unit_price: number;
@@ -330,6 +336,43 @@ export function computeTotals(
   return computeDocumentTotals(lines, vatRegime, globalDiscount);
 }
 
+export function serializeDocumentLines(
+  lines: LineInput[],
+  vatRegime: "franchise" | "vat",
+  options?: { isQuote?: boolean }
+) {
+  return lines.map((l, idx) => {
+    const lineType = normalizeLineType(l.line_type);
+    if (lineType !== "item") {
+      return {
+        catalog_item_id: null,
+        line_type: lineType,
+        description: l.description,
+        quantity: 0,
+        unit_price: 0,
+        nature: "service" as ItemNature,
+        position: l.position ?? idx,
+        vat_rate: options?.isQuote ? null : 0,
+        discount_type: null,
+        discount_value: 0,
+      };
+    }
+    const dt = normalizeDiscountType(l.discount_type);
+    return {
+      catalog_item_id: l.catalog_item_id || null,
+      line_type: "item" as LineType,
+      description: l.description,
+      quantity: l.quantity,
+      unit_price: l.unit_price,
+      nature: l.nature,
+      position: l.position ?? idx,
+      vat_rate: resolveLineVatRate(l.vat_rate, vatRegime),
+      discount_type: dt,
+      discount_value: dt ? Math.max(0, Number(l.discount_value) || 0) : 0,
+    };
+  });
+}
+
 // ---------- Quotes ----------
 
 export async function fetchQuotes(
@@ -340,7 +383,7 @@ export async function fetchQuotes(
   let query = supabase
     .from("quotes")
     .select(
-      "id, company_id, client_id, number, status, issue_date, validity_date, payment_terms, note, total_ht, total_vat, total_ttc, created_at, clients(name)"
+      "id, company_id, client_id, number, status, issue_date, validity_date, payment_terms, note, footer_note, total_ht, total_vat, total_ttc, created_at, clients(name)"
     )
     .eq("company_id", companyId)
     .order("created_at", { ascending: false });
@@ -363,6 +406,7 @@ export async function fetchQuotes(
     validity_date: q.validity_date,
     payment_terms: q.payment_terms,
     note: q.note,
+    footer_note: q.footer_note ?? null,
     total_ht: Number(q.total_ht),
     total_vat: Number(q.total_vat),
     total_ttc: Number(q.total_ttc),
@@ -414,6 +458,7 @@ export async function saveQuote(
     validity_date: string | null;
     payment_terms: PaymentTerms;
     note: string | null;
+    footer_note?: string | null;
     discount_type?: DiscountType;
     discount_value?: number;
     lines: LineInput[];
@@ -445,6 +490,7 @@ export async function saveQuote(
     validity_date: input.validity_date,
     payment_terms: input.payment_terms,
     note: input.note,
+    footer_note: input.footer_note !== undefined ? input.footer_note : null,
     discount_type: globalDiscount.discount_type,
     discount_value: globalDiscount.discount_type ? globalDiscount.discount_value : 0,
     total_ht: totals.total_ht,
@@ -454,19 +500,7 @@ export async function saveQuote(
   if (number) payload.number = number;
   if (input.status) payload.status = input.status;
 
-  const lineRows = input.lines.map((l, idx) => ({
-    catalog_item_id: l.catalog_item_id || null,
-    description: l.description,
-    quantity: l.quantity,
-    unit_price: l.unit_price,
-    nature: l.nature,
-    position: l.position ?? idx,
-    vat_rate: resolveLineVatRate(l.vat_rate, vatRegime),
-    discount_type: normalizeDiscountType(l.discount_type),
-    discount_value: normalizeDiscountType(l.discount_type)
-      ? Math.max(0, Number(l.discount_value) || 0)
-      : 0,
-  }));
+  const lineRows = serializeDocumentLines(input.lines, vatRegime, { isQuote: true });
 
   let quoteId: string;
   if (isNew) {
@@ -545,6 +579,7 @@ export async function duplicateQuote(
   };
   const lineInputs: LineInput[] = lines.map((l, idx) => ({
     catalog_item_id: l.catalog_item_id,
+    line_type: normalizeLineType(l.line_type),
     description: l.description,
     quantity: Number(l.quantity),
     unit_price: Number(l.unit_price),
@@ -569,6 +604,7 @@ export async function duplicateQuote(
       validity_date: null,
       payment_terms: quote.payment_terms,
       note: quote.note,
+      footer_note: quote.footer_note ?? null,
       discount_type: globalDiscount.discount_type,
       discount_value: globalDiscount.discount_type ? globalDiscount.discount_value : 0,
       total_ht: totals.total_ht,
@@ -580,17 +616,9 @@ export async function duplicateQuote(
   if (error) throw error;
   const newQuote = data as Quote;
   if (lineInputs.length > 0) {
-    const rows = lineInputs.map((l) => ({
+    const rows = serializeDocumentLines(lineInputs, vatRegime, { isQuote: true }).map((r) => ({
+      ...r,
       quote_id: newQuote.id,
-      catalog_item_id: l.catalog_item_id || null,
-      description: l.description,
-      quantity: l.quantity,
-      unit_price: l.unit_price,
-      nature: l.nature,
-      position: l.position,
-      vat_rate: l.vat_rate,
-      discount_type: l.discount_type ?? null,
-      discount_value: l.discount_type ? l.discount_value ?? 0 : 0,
     }));
     const { error: lErr } = await supabase.from("quote_lines").insert(rows);
     if (lErr) throw lErr;
@@ -787,6 +815,7 @@ export async function saveInvoice(
     quote_id?: string | null;
     type?: "invoice" | "credit_note";
     note?: string | null;
+    footer_note?: string | null;
     discount_type?: DiscountType;
     discount_value?: number;
     lines: LineInput[];
@@ -820,20 +849,9 @@ export async function saveInvoice(
   if (input.quote_id !== undefined) payload.quote_id = input.quote_id;
   if (input.type) payload.type = input.type;
   if (input.note !== undefined) payload.note = input.note;
+  if (input.footer_note !== undefined) payload.footer_note = input.footer_note;
 
-  const lineRows = input.lines.map((l, idx) => ({
-    catalog_item_id: l.catalog_item_id || null,
-    description: l.description,
-    quantity: l.quantity,
-    unit_price: l.unit_price,
-    nature: l.nature,
-    position: l.position ?? idx,
-    vat_rate: resolveLineVatRate(l.vat_rate, vatRegime),
-    discount_type: normalizeDiscountType(l.discount_type),
-    discount_value: normalizeDiscountType(l.discount_type)
-      ? Math.max(0, Number(l.discount_value) || 0)
-      : 0,
-  }));
+  const lineRows = serializeDocumentLines(input.lines, vatRegime);
 
   let invoiceId: string;
   if (isNew) {
@@ -962,17 +980,21 @@ export async function createCreditNote(
     discount_type: normalizeDiscountType(invoice.discount_type),
     discount_value: Math.max(0, Number(invoice.discount_value) || 0),
   };
-  const cnLines: LineInput[] = lines.map((l: any, idx: number) => ({
-    catalog_item_id: l.catalog_item_id,
-    description: l.description,
-    quantity: Number(l.quantity),
-    unit_price: -Math.abs(Number(l.unit_price)),
-    nature: l.nature,
-    position: l.position ?? idx,
-    vat_rate: resolveLineVatRate(l.vat_rate, vatRegime),
-    discount_type: normalizeDiscountType(l.discount_type),
-    discount_value: Math.max(0, Number(l.discount_value) || 0),
-  }));
+  const cnLines: LineInput[] = lines.map((l: any, idx: number) => {
+    const lineType = normalizeLineType(l.line_type);
+    return {
+      catalog_item_id: l.catalog_item_id,
+      line_type: lineType,
+      description: l.description,
+      quantity: lineType === "item" ? Number(l.quantity) : 0,
+      unit_price: lineType === "item" ? -Math.abs(Number(l.unit_price)) : 0,
+      nature: l.nature,
+      position: l.position ?? idx,
+      vat_rate: lineType === "item" ? resolveLineVatRate(l.vat_rate, vatRegime) : 0,
+      discount_type: lineType === "item" ? normalizeDiscountType(l.discount_type) : null,
+      discount_value: lineType === "item" ? Math.max(0, Number(l.discount_value) || 0) : 0,
+    };
+  });
   const totals = computeTotals(cnLines, vatRegime, globalDiscount);
 
   const draftNumber = `DRAFT-${crypto.randomUUID()}`;
@@ -993,6 +1015,7 @@ export async function createCreditNote(
       total_vat: totals.total_vat,
       total_ttc: totals.total_ttc,
       note: `Avoir sur facture ${invoice.number}`,
+      footer_note: invoice.footer_note ?? null,
       credited_invoice_id: sourceInvoiceId,
     })
     .select("*")
@@ -1001,18 +1024,7 @@ export async function createCreditNote(
   const cn = data as Invoice;
 
   if (cnLines.length > 0) {
-    const rows = cnLines.map((l) => ({
-      invoice_id: cn.id,
-      catalog_item_id: l.catalog_item_id || null,
-      description: l.description,
-      quantity: l.quantity,
-      unit_price: l.unit_price,
-      nature: l.nature,
-      position: l.position,
-      vat_rate: l.vat_rate,
-      discount_type: l.discount_type ?? null,
-      discount_value: l.discount_type ? l.discount_value ?? 0 : 0,
-    }));
+    const rows = serializeDocumentLines(cnLines, vatRegime).map((r) => ({ ...r, invoice_id: cn.id }));
     const { error: lErr } = await supabase.from("invoice_lines").insert(rows);
     if (lErr) throw lErr;
   }
@@ -1036,7 +1048,7 @@ export async function convertQuoteToInvoice(
 
   const vatDefaulted =
     vatRegime === "vat" &&
-    lines.some((l: any) => l.vat_rate === null || l.vat_rate === undefined);
+    lines.some((l: any) => isItemLine(l) && (l.vat_rate === null || l.vat_rate === undefined));
 
   const globalDiscount: GlobalDiscountInput = {
     discount_type: normalizeDiscountType(quote.discount_type),
@@ -1045,14 +1057,15 @@ export async function convertQuoteToInvoice(
 
   const invLines: LineInput[] = lines.map((l: any, idx: number) => ({
     catalog_item_id: l.catalog_item_id,
+    line_type: normalizeLineType(l.line_type),
     description: l.description,
-    quantity: Number(l.quantity),
-    unit_price: Number(l.unit_price),
+    quantity: isItemLine(l) ? Number(l.quantity) : 0,
+    unit_price: isItemLine(l) ? Number(l.unit_price) : 0,
     nature: l.nature,
     position: l.position ?? idx,
-    vat_rate: resolveLineVatRate(l.vat_rate, vatRegime),
-    discount_type: normalizeDiscountType(l.discount_type),
-    discount_value: Math.max(0, Number(l.discount_value) || 0),
+    vat_rate: isItemLine(l) ? resolveLineVatRate(l.vat_rate, vatRegime) : 0,
+    discount_type: isItemLine(l) ? normalizeDiscountType(l.discount_type) : null,
+    discount_value: isItemLine(l) ? Math.max(0, Number(l.discount_value) || 0) : 0,
   }));
   const totals = computeTotals(invLines, vatRegime, globalDiscount);
 
@@ -1076,6 +1089,7 @@ export async function convertQuoteToInvoice(
       total_vat: totals.total_vat,
       total_ttc: totals.total_ttc,
       note: quote.note,
+      footer_note: quote.footer_note ?? null,
     })
     .select("*")
     .single();
@@ -1083,18 +1097,7 @@ export async function convertQuoteToInvoice(
   const inv = data as Invoice & { vat_defaulted?: boolean };
 
   if (invLines.length > 0) {
-    const rows = invLines.map((l) => ({
-      invoice_id: inv.id,
-      catalog_item_id: l.catalog_item_id || null,
-      description: l.description,
-      quantity: l.quantity,
-      unit_price: l.unit_price,
-      nature: l.nature,
-      position: l.position,
-      vat_rate: l.vat_rate,
-      discount_type: l.discount_type ?? null,
-      discount_value: l.discount_type ? l.discount_value ?? 0 : 0,
-    }));
+    const rows = serializeDocumentLines(invLines, vatRegime).map((r) => ({ ...r, invoice_id: inv.id }));
     const { error: lErr } = await supabase.from("invoice_lines").insert(rows);
     if (lErr) throw lErr;
   }
@@ -1409,15 +1412,16 @@ export async function fetchDashboardData(
     payments = payments.filter((p) => electronicInvoiceIds.has(p.invoice_id));
   }
 
-  // fetch invoice lines for per-nature CA split
-  let lineNatures: Record<string, ItemNature> = {};
+  // fetch invoice lines for per-nature CA split (exclude section/comment rows)
+  const lineNatures: Record<string, ItemNature> = {};
   if (invoiceIds.length > 0) {
     const { data: lines, error: lErr } = await supabase
       .from("invoice_lines")
-      .select("invoice_id, nature")
+      .select("invoice_id, nature, line_type")
       .in("invoice_id", invoiceIds);
     if (lErr) throw lErr;
-    for (const l of (lines || []) as { invoice_id: string; nature: ItemNature }[]) {
+    for (const l of (lines || []) as { invoice_id: string; nature: ItemNature; line_type?: string | null }[]) {
+      if (l.line_type === "section" || l.line_type === "comment") continue;
       lineNatures[l.invoice_id] = l.nature;
     }
   }

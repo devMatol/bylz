@@ -33,6 +33,7 @@ interface LineRow {
   unit_price: number;
   nature: string;
   position: number;
+  line_type?: string | null;
 }
 
 const DEFAULT_ACCENT_COLOR = "#7C6FE0";
@@ -196,6 +197,17 @@ async function renderPdf(
   y -= 16;
 
   for (const l of (lines || []) as LineRow[]) {
+    const lineType = l.line_type === "section" || l.line_type === "comment" ? l.line_type : "item";
+    if (lineType === "section") {
+      safeDrawText(page, (l.description || "").slice(0, 80), { x: colX.desc, y, size: 10, font: fontBold, color: accentRgb });
+      y -= 18;
+      continue;
+    }
+    if (lineType === "comment") {
+      safeDrawText(page, (l.description || "").slice(0, 85), { x: colX.desc, y, size: 8.5, font, color: gray });
+      y -= 15;
+      continue;
+    }
     const lineTotal = Number(l.quantity) * Number(l.unit_price);
     safeDrawText(page, (l.description || "").slice(0, 45), { x: colX.desc, y, size: 9, font, color: black });
     const qtyStr = String(Number(l.quantity));
@@ -250,6 +262,15 @@ async function renderPdf(
       y -= 12;
     }
     y -= 10;
+  }
+
+  if (doc.footer_note) {
+    const footerNoteLines = (doc.footer_note as string).split("\n").slice(0, 5);
+    for (const fnl of footerNoteLines) {
+      safeDrawText(page, fnl.slice(0, 80), { x: 50, y, size: 9, font, color: gray });
+      y -= 12;
+    }
+    y -= 8;
   }
 
   // Footer

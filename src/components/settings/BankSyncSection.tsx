@@ -1,23 +1,18 @@
 import { useState, useEffect, useCallback } from "react";
+import { Link } from "react-router-dom";
 import {
   Building2,
   RefreshCw,
   Link2,
   CheckCircle2,
   AlertTriangle,
-  ArrowRight,
   ShieldCheck,
   Zap,
   RotateCcw,
-  Check,
-  XCircle,
-  Search,
 } from "lucide-react";
 import { Card } from "../ui/Card";
 import { Button } from "../ui/Button";
 import { Modal } from "../ui/Modal";
-import { Badge } from "../ui/Badge";
-import { Input } from "../ui/Input";
 import { useAuth } from "../../contexts/AuthContext";
 import { useToast } from "../ui/Toast";
 import { formatAmount, cn } from "../../lib/utils";
@@ -27,9 +22,6 @@ import { UpgradeModal } from "../shared/UpgradeModal";
 import {
   fetchBankConnections,
   fetchBankTransactions,
-  createBridgeConnectSession,
-  createGoCardlessConnectSession,
-  createEnableBankingConnectSession,
   exchangeEnableBankingCode,
   triggerBankSync,
   manualMatchBankTransaction,
@@ -40,55 +32,23 @@ import {
 } from "../../lib/api";
 import type { BankConnection, BankTransaction, Invoice } from "../../types/database";
 
-const POPULAR_FRENCH_BANKS = [
-  { name: "Boursorama Banque", label: "BoursoBank / Boursorama", badge: "Populaire" },
-  { name: "Revolut", label: "Revolut Business", badge: "Populaire" },
-  { name: "Qonto", label: "Qonto", badge: "Pro" },
-  { name: "Shine", label: "Shine", badge: "Pro" },
-  { name: "Crédit Agricole de Paris et d'Ile de France", label: "Crédit Agricole (IDF / Paris)", badge: "" },
-  { name: "Crédit Agricole d'Aquitaine", label: "Crédit Agricole (Aquitaine / Sud-Ouest)", badge: "" },
-  { name: "BNP Paribas", label: "BNP Paribas", badge: "" },
-  { name: "Société Générale", label: "Société Générale", badge: "" },
-  { name: "LCL", label: "LCL", badge: "" },
-  { name: "CIC", label: "CIC", badge: "" },
-  { name: "Crédit Mutuel", label: "Crédit Mutuel", badge: "" },
-  { name: "La Banque Postale", label: "La Banque Postale", badge: "" },
-  { name: "N26", label: "N26", badge: "" },
-  { name: "Wise", label: "Wise", badge: "" },
-  { name: "Fortuneo", label: "Fortuneo", badge: "" },
-  { name: "Banque Populaire Rives de Paris", label: "Banque Populaire", badge: "" },
-  { name: "Caisse d'Epargne Ile De France", label: "Caisse d'Épargne", badge: "" },
-  { name: "Trade Republic", label: "Trade Republic", badge: "" },
-  { name: "Hello Bank", label: "Hello Bank!", badge: "" },
-  { name: "SumUp", label: "SumUp", badge: "" },
-  { name: "Finom", label: "Finom", badge: "" },
-  { name: "Swan", label: "Swan", badge: "" },
-];
-
 export function BankSyncSection() {
   const { profile, company } = useAuth();
   const { toast } = useToast();
 
   const [connections, setConnections] = useState<BankConnection[]>([]);
   const [transactions, setTransactions] = useState<Array<BankTransaction & { matched_invoice_number?: string }>>([]);
-  const [loading, setLoading] = useState(true);
+  const [, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
-  const [connecting, setConnecting] = useState(false);
-  const [connectingBankName, setConnectingBankName] = useState<string | null>(null);
-
-  // Bank Selection Modal State
-  const [bankSelectorOpen, setBankSelectorOpen] = useState(false);
-  const [bankSearch, setBankSearch] = useState("");
+  const [upgradeModalOpen, setUpgradeModalOpen] = useState(false);
+  const canUseBankSync = canUseFeature(profile?.plan, "paymentLinks");
 
   // Manual Match Modal State
   const [matchModalOpen, setMatchModalOpen] = useState(false);
   const [selectedTx, setSelectedTx] = useState<BankTransaction | null>(null);
   const [pendingInvoices, setPendingInvoices] = useState<Invoice[]>([]);
-  const [matchingBusy, setMatchingBusy] = useState(false);
-  const [upgradeModalOpen, setUpgradeModalOpen] = useState(false);
+  const [, setMatchingBusy] = useState(false);
   const [showAutoMatched, setShowAutoMatched] = useState(false);
-
-  const canUseBankSync = canUseFeature(profile?.plan, "paymentLinks"); // Pro plan feature
 
   const loadData = useCallback(async () => {
     if (!company) return;
@@ -134,55 +94,6 @@ export function BankSyncSection() {
       void loadData();
     }
   }, [loadData, toast]);
-
-  const handleOpenBankSelector = () => {
-    if (!canUseBankSync) {
-      setUpgradeModalOpen(true);
-      return;
-    }
-    setBankSelectorOpen(true);
-  };
-
-  const handleSelectBankToConnect = async (bankName: string) => {
-    setConnecting(true);
-    setConnectingBankName(bankName);
-    try {
-      const url = await createEnableBankingConnectSession(bankName);
-      if (url.includes("enablebanking=success") || url.includes("mock_bank=")) {
-        toast("Compte bancaire pro connecté avec succès (Enable Banking Open Banking) !", "success");
-        setBankSelectorOpen(false);
-        void loadData();
-      } else {
-        window.location.href = url;
-      }
-    } catch (err: any) {
-      toast(err.message || "Erreur lors de la connexion à la banque.", "danger");
-    } finally {
-      setConnecting(false);
-      setConnectingBankName(null);
-    }
-  };
-
-  const handleConnectBridgeAlternative = async () => {
-    if (!canUseBankSync) {
-      setUpgradeModalOpen(true);
-      return;
-    }
-    setConnecting(true);
-    try {
-      const url = await createBridgeConnectSession();
-      if (url.includes("mock_bank=")) {
-        toast("Compte bancaire connecté avec succès (Mode Alternative Bridge) !", "success");
-        void loadData();
-      } else {
-        window.location.href = url;
-      }
-    } catch (err: any) {
-      toast(err.message || "Erreur lors de la connexion via Bridge API.", "danger");
-    } finally {
-      setConnecting(false);
-    }
-  };
 
   const handleTriggerSync = async () => {
     if (!company) return;
@@ -298,16 +209,30 @@ export function BankSyncSection() {
         ) : (
           <Button
             type="button"
-            variant="primary"
+            variant="outline"
             size="sm"
-            onClick={handleOpenBankSelector}
-            loading={connecting && !connectingBankName}
-            className="bylz-glow-cta text-xs font-bold whitespace-nowrap"
+            disabled
+            title="La connexion bancaire automatique sera bientôt disponible"
+            className="text-xs font-semibold whitespace-nowrap opacity-75 cursor-not-allowed"
           >
-            Connecter ma banque
+            Bientôt disponible
           </Button>
         )}
       </div>
+
+      {connections.length === 0 && (
+        <div className="p-3.5 rounded-xl border border-border bg-surface-hover/50 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+          <span className="text-text">
+            La synchronisation bancaire automatique arrive bientôt. Pour afficher votre RIB sur vos factures dès maintenant, renseignez votre IBAN, BIC et titulaire dans Paramètres.
+          </span>
+          <Link
+            to="/settings?tab=company#bank-rib"
+            className="text-primary font-semibold hover:underline whitespace-nowrap"
+          >
+            Renseigner mon RIB →
+          </Link>
+        </div>
+      )}
 
       {/* Visual Workflow Steps & Security Guarantee */}
       <div className="p-4 rounded-card bg-surface-hover/40 border border-border space-y-4">
@@ -618,59 +543,6 @@ export function BankSyncSection() {
         </div>
       </Modal>
 
-      {/* Bank Selector Modal */}
-      <Modal
-        open={bankSelectorOpen}
-        onClose={() => setBankSelectorOpen(false)}
-        title="Choisissez votre banque professionnelle"
-      >
-        <div className="space-y-4">
-          <p className="text-xs text-muted">
-            Sélectionnez votre banque dans la liste ci-dessous pour être redirigé vers l'interface d'authentification sécurisée (DSP2).
-          </p>
-
-          <Input
-            placeholder="Rechercher une banque (ex: BoursoBank, Qonto, Revolut, Crédit Agricole...)"
-            value={bankSearch}
-            onChange={(e: React.ChangeEvent<HTMLInputElement>) => setBankSearch(e.target.value)}
-            className="text-xs"
-          />
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-72 overflow-y-auto pr-1">
-            {POPULAR_FRENCH_BANKS.filter(
-              (b) =>
-                b.label.toLowerCase().includes(bankSearch.toLowerCase()) ||
-                b.name.toLowerCase().includes(bankSearch.toLowerCase())
-            ).map((bank) => (
-              <button
-                key={bank.name}
-                type="button"
-                disabled={connecting}
-                onClick={() => handleSelectBankToConnect(bank.name)}
-                className="p-3 rounded-card border border-border hover:border-primary bg-surface hover:bg-primary/5 text-left cursor-pointer transition-all flex items-center justify-between group disabled:opacity-50"
-              >
-                <div>
-                  <p className="text-xs font-bold text-text group-hover:text-primary transition-colors">
-                    {bank.label}
-                  </p>
-                  <p className="text-[10px] text-muted">Connexion directe Open Banking</p>
-                </div>
-                {connecting && connectingBankName === bank.name ? (
-                  <RefreshCw className="w-3.5 h-3.5 text-primary animate-spin" />
-                ) : bank.badge ? (
-                  <span className="text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-primary/10 text-primary">
-                    {bank.badge}
-                  </span>
-                ) : (
-                  <span className="text-xs text-muted group-hover:text-primary transition-colors">➔</span>
-                )}
-              </button>
-            ))}
-          </div>
-        </div>
-      </Modal>
-
-      {/* Upgrade Modal */}
       <UpgradeModal
         open={upgradeModalOpen}
         onClose={() => setUpgradeModalOpen(false)}

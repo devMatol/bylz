@@ -43,10 +43,10 @@ export function OnboardingChecklist({
       title: "Coordonnées bancaires (IBAN)",
       desc: "Requis pour le règlement et la facturation",
       completed: Boolean(
-        (company as any)?.iban ||
+        company?.iban ||
         (company?.invoice_footer && /IBAN/i.test(company.invoice_footer))
       ),
-      link: "/settings?tab=bank",
+      link: "/settings?tab=company#bank-rib",
       actionText: "Renseigner",
     },
     {

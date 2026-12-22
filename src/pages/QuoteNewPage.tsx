@@ -21,6 +21,8 @@ import {
   fetchClients,
   fetchCatalog,
   computeTotals,
+  isItemLine,
+  normalizeLineType,
   type LineInput,
   type DiscountType,
 } from "../lib/api";
@@ -45,6 +47,7 @@ export function QuoteNewPage() {
     company?.default_payment_terms || "30d"
   );
   const [note, setNote] = useState("");
+  const [footerNote, setFooterNote] = useState("");
   const [discountType, setDiscountType] = useState<DiscountType>(null);
   const [discountValue, setDiscountValue] = useState<number>(0);
   const [lines, setLines] = useState<LineInput[]>([]);
@@ -85,21 +88,26 @@ export function QuoteNewPage() {
         setValidityDate(data.quote.validity_date || addDaysISO(todayISO(), 30));
         setPaymentTerms(data.quote.payment_terms);
         setNote(data.quote.note || "");
+        setFooterNote(data.quote.footer_note || "");
         setDiscountType(data.quote.discount_type ?? null);
         setDiscountValue(Number(data.quote.discount_value) || 0);
         setLines(
-          data.lines.map((l) => ({
-            id: l.id,
-            catalog_item_id: l.catalog_item_id,
-            description: l.description,
-            quantity: Number(l.quantity),
-            unit_price: Number(l.unit_price),
-            nature: l.nature,
-            position: l.position,
-            vat_rate: l.vat_rate !== undefined && l.vat_rate !== null ? Number(l.vat_rate) : undefined,
-            discount_type: l.discount_type ?? null,
-            discount_value: Number(l.discount_value) || 0,
-          }))
+          data.lines.map((l) => {
+            const lineType = normalizeLineType(l.line_type);
+            return {
+              id: l.id,
+              catalog_item_id: l.catalog_item_id,
+              line_type: lineType,
+              description: l.description,
+              quantity: lineType === "item" ? Number(l.quantity) : 0,
+              unit_price: lineType === "item" ? Number(l.unit_price) : 0,
+              nature: l.nature,
+              position: l.position,
+              vat_rate: l.vat_rate !== undefined && l.vat_rate !== null ? Number(l.vat_rate) : undefined,
+              discount_type: l.discount_type ?? null,
+              discount_value: Number(l.discount_value) || 0,
+            };
+          })
         );
       }
     } catch (err) {
@@ -127,10 +135,13 @@ export function QuoteNewPage() {
     discount_value: discountValue,
   });
   const selectedClient = clients.find((c) => c.id === clientId) || null;
+  const itemLinesCount = lines.filter(isItemLine).length;
   const canSubmit =
-    clientId &&
-    lines.length > 0 &&
-    lines.every((l) => l.description && l.quantity > 0);
+    !!clientId &&
+    itemLinesCount > 0 &&
+    lines.every((l) =>
+      isItemLine(l) ? l.description.trim() && l.quantity > 0 && l.unit_price >= 0 : l.description.trim().length > 0
+    );
 
   async function submit(status: "draft" | "sent") {
     if (!company || !canSubmit) return;
@@ -143,6 +154,7 @@ export function QuoteNewPage() {
         validity_date: validityDate,
         payment_terms: paymentTerms,
         note: note.trim() || null,
+        footer_note: footerNote.trim() || null,
         discount_type: discountValue > 0 ? (discountType || "percent") : null,
         discount_value: discountValue > 0 ? discountValue : 0,
         lines: lines.map((l, i) => ({ ...l, position: i })),
@@ -199,7 +211,7 @@ export function QuoteNewPage() {
     >
       <form
         onSubmit={handleSubmit}
-        className="flex flex-col gap-6 max-w-[880px] mx-auto w-full"
+        className="flex flex-col gap-6 max-w-[960px] mx-auto w-full"
       >
         {/* Client */}
         <section className="border border-border rounded-card p-4 card-shadow">
@@ -229,16 +241,16 @@ export function QuoteNewPage() {
           </div>
         </section>
 
-        {/* Note */}
+        {/* Note du haut */}
         <section className="border border-border rounded-card p-4 card-shadow">
           <label className="text-sm font-bold text-text mb-2 block">
-            Note (optionnel)
+            Note (haut du document, optionnel)
           </label>
           <textarea
             value={note}
             onChange={(e) => setNote(e.target.value)}
             rows={3}
-            placeholder="Note pour le client…"
+            placeholder="Note affichée avant le tableau des lignes (ex. véhicule, référence chantier…)"
             className="w-full rounded bg-bg border border-border px-3 py-2 text-sm text-text placeholder:text-muted focus:border-primary resize-none"
           />
         </section>
@@ -299,9 +311,9 @@ export function QuoteNewPage() {
                 </div>
               )}
               {totals.global_discount_ht !== 0 && (
-                <div className="flex justify-between text-emerald-600 dark:text-emerald-400 text-xs">
-                  <span className="font-normal">
-                    Remise globale
+                <div className="flex justify-between text-emerald-600 dark:text-emerald-400 text-xs font-medium">
+                  <span>
+                    Remise
                     {totals.global_discount_type === "percent" ? ` (${totals.global_discount_value}%)` : ""}
                   </span>
                   <span className="tabular-nums">-{Math.abs(totals.global_discount_ht).toFixed(2)} €</span>
@@ -335,6 +347,20 @@ export function QuoteNewPage() {
               )}
             </div>
           )}
+        </section>
+
+        {/* Note de bas de document */}
+        <section className="border border-border rounded-card p-4 card-shadow">
+          <label className="text-sm font-bold text-text mb-2 block">
+            Note de bas de document (optionnel)
+          </label>
+          <textarea
+            value={footerNote}
+            onChange={(e) => setFooterNote(e.target.value)}
+            rows={3}
+            placeholder="Note affichée sous les totaux, avant les conditions de règlement…"
+            className="w-full rounded bg-bg border border-border px-3 py-2 text-sm text-text placeholder:text-muted focus:border-primary resize-none"
+          />
         </section>
 
         {/* Details */}
@@ -387,7 +413,7 @@ export function QuoteNewPage() {
             </Button>
           )}
           <span className="text-sm text-muted tabular-nums">
-            {lines.length} ligne{lines.length > 1 ? "s" : ""} · Total TTC{" "}
+            {itemLinesCount} ligne{itemLinesCount > 1 ? "s" : ""} · Total TTC{" "}
             <span className="font-bold text-text">
               {formatAmount(totals.total_ttc)}
             </span>
@@ -443,6 +469,7 @@ export function QuoteNewPage() {
           validityDate={validityDate}
           paymentTerms={paymentTerms}
           note={note.trim() || null}
+          footerNote={footerNote.trim() || null}
           lines={lines}
           discountType={discountValue > 0 ? (discountType || "percent") : null}
           discountValue={discountValue}

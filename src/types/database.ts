@@ -7,6 +7,7 @@ export type VatOption = "encaissements" | "debits" | "non_renseigne";
 export type UrssafFreq = "monthly" | "quarterly";
 export type ClientType = "b2b" | "b2c";
 export type ItemNature = "goods" | "service";
+export type LineType = "item" | "section" | "comment";
 export type DiscountType = "percent" | "amount";
 export type QuoteStatus = "draft" | "sent" | "accepted" | "refused";
 export type InvoiceStatus = "draft" | "pending" | "late" | "paid" | "partially_paid" | "rejected";
@@ -66,6 +67,9 @@ export interface Company {
   logo_url: string | null;
   accent_color: string;
   invoice_footer: string | null;
+  iban?: string | null;
+  bic?: string | null;
+  bank_account_holder?: string | null;
   default_payment_terms: PaymentTerms;
   stripe_connect_account_id: string | null;
   previous_ca: number;
@@ -125,6 +129,7 @@ export interface Quote {
   validity_date: string | null;
   payment_terms: PaymentTerms;
   note: string | null;
+  footer_note?: string | null;
   total_ht: number;
   total_vat: number;
   total_ttc: number;
@@ -139,6 +144,7 @@ export interface QuoteLine {
   id: string;
   quote_id: string;
   catalog_item_id: string | null;
+  line_type?: LineType;
   description: string;
   quantity: number;
   unit_price: number;
@@ -185,6 +191,7 @@ export interface Invoice {
   facturx_xml_url?: string | null;
   ereporting_status: EreportingStatus | null;
   note: string | null;
+  footer_note?: string | null;
   public_token?: string | null;
   signature_data?: SignatureData | null;
   auto_reminders_disabled?: boolean;
@@ -196,6 +203,7 @@ export interface InvoiceLine {
   id: string;
   invoice_id: string;
   catalog_item_id: string | null;
+  line_type?: LineType;
   description: string;
   quantity: number;
   unit_price: number;
